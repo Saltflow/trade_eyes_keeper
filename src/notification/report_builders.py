@@ -10,6 +10,9 @@ import numpy as np
 import pandas as pd
 from zoneinfo import ZoneInfo
 
+from ..data.fund_announcements import classify_fund_notice
+from ..instruments.classifier import classify_instrument
+from ..instruments.models import InstrumentType
 from ..markets import _detect_fine_group
 
 
@@ -69,6 +72,44 @@ EVENT_CATEGORIES = (
     "其他",
 )
 EVENT_MARKETS = {"a_share": "A股", "hk": "港股", "us": "美股", "sg": "新加坡"}
+
+# User-approved Q22 mapping for mainland funds only. These are the existing
+# presentation category indexes, not new priorities or selection thresholds.
+FUND_EVENT_CATEGORIES = {
+    "distribution": 2,
+    "periodic_report": 1,
+    "annual_audit": 1,
+    "unit_change": 3,
+    "offering": 3,
+    "unlock": 3,
+    "related_transaction": 0,
+    "holder_meeting": 4,
+}
+
+
+def _is_mainland_fund(code: str) -> bool:
+    return (
+        code.isdigit()
+        and len(code) == 6
+        and classify_instrument(code) != InstrumentType.EQUITY
+    )
+
+
+def _fund_event_category(item: dict, code: str) -> tuple[int, str] | None:
+    """Use the acquisition policy's kind, without changing other instruments.
+
+    The enclosing announcement group supplies the instrument identity, including
+    for older rows without stock_code. Do not mutate the original source record
+    or apply a second acquisition filter in this presentation layer.
+    """
+    if not _is_mainland_fund(code):
+        return None
+    kind = classify_fund_notice({**item, "stock_code": code}).kind
+    category = FUND_EVENT_CATEGORIES.get(kind)
+    if category is None:
+        return None
+    # Meetings stay individual rows, never the two legacy routine merge kinds.
+    return category, EVENT_CATEGORIES[category]
 
 
 def _event_category(item):
@@ -268,6 +309,7 @@ def build_daily_event_rows(
         if stock_data is not None and hasattr(stock_data, "iterrows")
         else {}
     )
+    seen_fund_dividends = []
     for item in dividend_events or []:
         if not isinstance(item, dict):
             continue
@@ -275,6 +317,13 @@ def build_daily_event_rows(
         if status not in {"未除权", "已除权未派息"}:
             continue
         code = str(item.get("code", "") or "").strip()
+        if _is_mainland_fund(code):
+            # Only identical source records establish a duplicate here. Comparing
+            # all fields preserves distinct sources, event IDs, dates, currencies
+            # and amounts; no rounded display text or nearby-date inference.
+            if item in seen_fund_dividends:
+                continue
+            seen_fund_dividends.append(item)
         ex_date = str(item.get("ex_date", "") or "")
         payment_date = str(item.get("payment_date", "") or "")
         cash_per_share = _event_number(item.get("cash_per_share"))
@@ -326,7 +375,10 @@ def build_daily_event_rows(
                     continue
                 title = str(item.get("title", "未命名公告") or "未命名公告")
                 url = html_lib.unescape(_safe_html_url(item.get("url")))
-                category, subtype = _event_category(item)
+                fund_category = _fund_event_category(item, str(code))
+                category, subtype = (
+                    fund_category if fund_category is not None else _event_category(item)
+                )
             else:
                 date, title, url = "", str(item), ""
                 category, subtype = 5, "其他"
@@ -410,6 +462,62 @@ def build_daily_event_rows(
     return combined
 
 
+def build_fund_announcement_notes(diagnostics) -> list[str]:
+    """Project supplied collection evidence; never fetch or reclassify notices.
+
+    Counts are before report display expiry. Only the explicit truncated_count
+    is displayed; consistency checks use reported counters, not rendered rows.
+    Missing diagnostics are normal for historical sessions and produce no text.
+    Returns plain text so each renderer applies its own escaping exactly once.
+    """
+    if not isinstance(diagnostics, dict):
+        return []
+    notes = []
+    for raw_code, state in sorted(diagnostics.items(), key=lambda pair: str(pair[0])):
+        code = str(raw_code).strip()
+        if not _is_mainland_fund(code) or not isinstance(state, dict):
+            continue
+        if state.get("scope", "mainland_fund") != "mainland_fund":
+            continue
+        source = {"sse": "上交所", "cninfo": "巨潮"}.get(
+            str(state.get("source") or ""), "来源未确认"
+        )
+        if state.get("available") is False or (
+            state.get("available") is True and state.get("complete") is False
+        ):
+            # The fetcher records "ExceptionClass: detail". Show the class only;
+            # arbitrary provider response bodies are not report content.
+            error_type = " ".join(
+                str(state.get("error") or "").partition(":")[0].split()
+            )
+            notes.append(
+                f"{code} · {source}：采集失败/覆盖不完整"
+                f"（错误类型：{error_type or '未知错误类型'}）。"
+            )
+            continue
+        count = state.get("truncated_count")
+        eligible = state.get("eligible_count")
+        returned = state.get("returned_count")
+        if (
+            state.get("available") is True
+            and state.get("complete") is True
+            and state.get("status") == "ok"
+            and state.get("selection_applied") is True
+            and not state.get("error")
+            and all(
+                type(value) is int and value >= 0
+                for value in (count, eligible, returned)
+            )
+            and count > 0
+            and eligible == returned + count
+        ):
+            notes.append(
+                f"{code} · {source}：另有 {count} 条通过白名单与采集窗口的公告，"
+                "因条数上限未列入本次公告结果。"
+            )
+    return notes
+
+
 def build_daily_events_text(session, stock_data=None) -> str:
     """Use the same event rows as email, without silently truncating the feed."""
     rows = build_daily_event_rows(
@@ -441,6 +549,12 @@ def build_daily_events_text(session, stock_data=None) -> str:
                         else ""
                     )
                 )
+    lines.extend(
+        _html_escape(note)
+        for note in build_fund_announcement_notes(
+            getattr(session, "announcement_diagnostics", None)
+        )
+    )
     return "\n".join(lines)
 
 

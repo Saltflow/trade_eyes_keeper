@@ -31,6 +31,7 @@ from .report_builders import (  # noqa: F401
     _html_escape,
     _safe_html_url,
     build_daily_event_rows,
+    build_fund_announcement_notes,
     group_daily_event_rows,
 )
 from .report_policy import (
@@ -127,6 +128,9 @@ class EmailNotifier(BaseNotifier):
                 placements=getattr(session, "placements", None),
                 dividend_events=getattr(session, "dividend_events", None),
                 report_as_of=getattr(session, "created_at", None),
+                announcement_diagnostics=getattr(
+                    session, "announcement_diagnostics", None
+                ),
             )
 
             # 发送邮件
@@ -362,6 +366,7 @@ class EmailNotifier(BaseNotifier):
         dividend_events=None,
         *,
         report_as_of=None,
+        announcement_diagnostics=None,
     ) -> str:
         """Render the shared category/market/instrument feed, preserving all source links."""
         events = build_daily_event_rows(
@@ -372,7 +377,8 @@ class EmailNotifier(BaseNotifier):
             as_of=report_as_of,
             config=self.config,
         )
-        if not events:
+        notes = build_fund_announcement_notes(announcement_diagnostics)
+        if not events and not notes:
             return ""
         count = sum(len(item.get("members") or [item]) for item in events)
         months = (
@@ -423,6 +429,9 @@ class EmailNotifier(BaseNotifier):
                 lines.append(
                     f'<div class="event-row"><span class="event-date">{_html_escape(item["date"] or "日期待确认")}</span>{title}</div>'
                 )
+        lines.extend(
+            f'<div class="muted-note">{_html_escape(note)}</div>' for note in notes
+        )
         lines.append(
             f'<div class="muted-note">公告展示近{months}个自然月已采集内容；日期待确认项单独标记。待派息分红、未解禁事项继续保留。例行披露合并展示，每个日期均可查看原文。</div>'
             "</section>"
@@ -436,6 +445,7 @@ class EmailNotifier(BaseNotifier):
         placements=None,
         dividend_events=None,
         report_as_of=None,
+        announcement_diagnostics=None,
     ):
         template_dir = Path(__file__).parent.parent / "templates"
         template = (template_dir / "daily_email_mobile.html").read_text(
@@ -470,6 +480,7 @@ class EmailNotifier(BaseNotifier):
                 stock_data,
                 dividend_events,
                 report_as_of=report_as_of,
+                announcement_diagnostics=announcement_diagnostics,
             ),
         )
 

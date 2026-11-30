@@ -13,6 +13,7 @@ import pandas as pd
 from ..markets import _detect_fine_group
 from .report_builders import (
     build_daily_event_rows,
+    build_fund_announcement_notes,
     group_daily_event_rows,
     report_data_readiness,
 )
@@ -204,7 +205,10 @@ def generate_daily_pdf(
             config=config,
         )
         events_section = ""
-        if events:
+        notes = build_fund_announcement_notes(
+            getattr(session, "announcement_diagnostics", None)
+        )
+        if events or notes:
             event_lines = [
                 r"\begingroup",
                 r"\section*{\color{navy}事件速览}",
@@ -253,6 +257,7 @@ def generate_daily_pdf(
                         event_lines.append(
                             _esc(row["date"] or "日期待确认") + " & " + detail + r" \\"
                         )
+            event_lines.extend("— & " + _esc(note) + r" \\" for note in notes)
             event_lines.extend([r"\bottomrule\end{longtable}", r"\endgroup"])
             events_section = "\n".join(event_lines)
 

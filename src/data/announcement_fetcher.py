@@ -24,6 +24,58 @@ LLMAnalyzer: Any = None
 
 logger = logging.getLogger(__name__)
 
+# Existing report selection policy, explicitly retained by the user 2026-12-01.
+# These limits are mutually exclusive. Diagnostics expose the selected limit and
+# counts before/after it; they do not describe the later report display cutoff.
+IMPORTANT_ANNOUNCEMENT_LIMIT = 5
+OTHER_ANNOUNCEMENT_LIMIT = 3
+
+
+def _is_mainland_fund_code(code: str) -> bool:
+    from ..instruments.classifier import classify_instrument
+    from ..instruments.models import InstrumentType
+
+    return (
+        code.isdigit()
+        and len(code) == 6
+        and classify_instrument(code) != InstrumentType.EQUITY
+    )
+
+
+def _fund_diagnostic(
+    code: str, days: int, dividend_days: int, *, observed_at: datetime
+) -> dict:
+    """Unknown counts are not zero: a failed read proves no complete total."""
+    today = observed_at.date()
+    return {
+        "scope": "mainland_fund",
+        "source": "sse" if code.startswith("5") else "cninfo",
+        "observed_at": observed_at.isoformat(),
+        "coverage_start": (today - timedelta(days=max(days, dividend_days))).isoformat(),
+        "coverage_end": today.isoformat(),
+        "ordinary_days": days,
+        "dividend_days": dividend_days,
+        "available": False,
+        "status": "unavailable",
+        "complete": False,
+        "error": None,
+        "source_count": None,
+        "whitelisted_count": None,
+        "policy_rejected_count": None,
+        "window_rejected_count": None,
+        "eligible_count": None,
+        "returned_count": None,
+        "selection_applied": False,
+        "selection_limit": None,
+        "important_count": None,
+        "other_count": None,
+        "truncated_count": None,
+        "rejection_counts": {},
+        "conflicts": [],
+        "title_fallbacks": [],
+        "title_fallback_count": None,
+    }
+
 
 def _announcement_budget(cancelled, deadline):
     if cancelled is not None and cancelled():
@@ -125,6 +177,10 @@ HK_IMPORTANT_KEYWORDS = (
 
 
 def _is_dividend_announcement(announcement: dict) -> bool:
+    if _is_mainland_fund_code(str(announcement.get("stock_code") or "")):
+        from .fund_announcements import classify_fund_notice
+
+        return classify_fund_notice(announcement).kind == "distribution"
     title = str(announcement.get("title", ""))
     if announcement.get("exchange") == "hkex":
         text = f"{title} {announcement.get('type', '')}".lower()
@@ -301,21 +357,24 @@ class AnnouncementFetcher:
         from .fund_announcements import (
             CninfoFundAnnouncementProvider,
             SseFundAnnouncementProvider,
+            is_fund_report,
         )
 
         http = _AnnouncementBudgetHTTP(self._authority_http(), cancelled, deadline)
         if code.startswith("5"):
-            return SseFundAnnouncementProvider(
+            items = SseFundAnnouncementProvider(
                 http_get=http.get, max_pages=max_pages
             ).fetch_disclosures(code, start, end)
-        return CninfoFundAnnouncementProvider(http=http, max_pages=max_pages).fetch(
-            code,
-            start,
-            end,
-            category="category_ndbg_jjgg;category_bndbg_jjgg;category_jdbg_jjgg;"
-            if reports_only
-            else "",
-        )
+        else:
+            items = CninfoFundAnnouncementProvider(http=http, max_pages=max_pages).fetch(
+                code,
+                start,
+                end,
+                category="category_ndbg_jjgg;category_bndbg_jjgg;category_jdbg_jjgg;"
+                if reports_only
+                else "",
+            )
+        return [item for item in items if is_fund_report(item)] if reports_only else items
 
     def _fetch_cninfo_status_window(
         self, code, start, end, *, max_pages, cancelled=None, deadline=None
@@ -445,6 +504,10 @@ class AnnouncementFetcher:
             config: 配置字典
         """
         self.config = config
+        # Latest ordinary collection only, keyed by mainland fund code. Replaced
+        # (not cleared in place) each run, so saved diagnostic snapshots stay valid.
+        # Strict status reads intentionally do not overwrite this report state.
+        self.announcement_diagnostics: dict[str, dict] = {}
         self.user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         self.timeout = 30
         self.retry_times = 3
@@ -500,6 +563,8 @@ class AnnouncementFetcher:
         Returns:
             dict: 按股票代码组织的公告列表
         """
+        self.announcement_diagnostics = {}
+        observed_at = datetime.now(ZoneInfo("Asia/Shanghai"))
         if dividend_days is None:
             dividend_days = self.dividend_days
 
@@ -512,18 +577,14 @@ class AnnouncementFetcher:
                 stock_code = str(stock_code).strip()
                 logger.info(f"开始获取股票 {stock_code} 的公告（窗口: {fetch_days}天）")
 
-                from ..instruments.classifier import classify_instrument
-                from ..instruments.models import InstrumentType
-
-                fund = (
-                    stock_code.isdigit()
-                    and len(stock_code) == 6
-                    and classify_instrument(stock_code) != InstrumentType.EQUITY
-                )
+                fund = _is_mainland_fund_code(stock_code)
 
                 # 根据股票代码判断交易所
                 if fund:
                     exchange = "fund"
+                    self.announcement_diagnostics[stock_code] = _fund_diagnostic(
+                        stock_code, days, dividend_days, observed_at=observed_at
+                    )
                 elif stock_code.isdigit() and len(stock_code) == 5:
                     exchange = "hkex"
                 elif len(stock_code) == 6 and stock_code.startswith(("6", "5", "9")):
@@ -555,11 +616,18 @@ class AnnouncementFetcher:
             except Exception as e:
                 logger.error(f"获取股票 {stock_code} 公告失败: {e}")
                 announcements[stock_code] = []
+                if stock_code in self.announcement_diagnostics:
+                    # Discard any intermediate counts after a failed collection.
+                    diagnostic = _fund_diagnostic(
+                        stock_code, days, dividend_days, observed_at=observed_at
+                    )
+                    diagnostic["error"] = f"{type(e).__name__}: {e}"
+                    self.announcement_diagnostics[stock_code] = diagnostic
 
         return announcements
 
     def _filter_announcements_by_window(
-        self, announcements, original_days, dividend_days
+        self, announcements, original_days, dividend_days, *, as_of=None
     ):
         """
         根据公告类型和时间窗口过滤公告
@@ -573,7 +641,11 @@ class AnnouncementFetcher:
             list: 过滤后的公告列表
         """
         filtered = []
-        today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
+        today = (
+            as_of
+            if as_of is not None
+            else datetime.now(ZoneInfo("Asia/Shanghai")).date()
+        )
         cutoff_date_original = today - timedelta(days=original_days)
         cutoff_date_dividend = today - timedelta(days=dividend_days)
 
@@ -731,19 +803,74 @@ class AnnouncementFetcher:
         )
 
         if exchange == "fund":
-            from .fund_announcements import is_fund_report
+            from .fund_announcements import classify_fund_notice
 
-            today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
-            result = [
-                item
-                for item in self._fetch_fund_disclosures(
+            diagnostic = self.announcement_diagnostics.get(stock_code)
+            if diagnostic is None:
+                diagnostic = _fund_diagnostic(
                     stock_code,
-                    today - timedelta(days=fetch_days),
-                    today,
-                    reports_only=True,
+                    original_days,
+                    dividend_days,
+                    observed_at=datetime.now(ZoneInfo("Asia/Shanghai")),
                 )
-                if is_fund_report(item)
-            ]
+            # Request bounds, filtering and diagnostics share the run's calendar
+            # snapshot, even if a slow paginated request crosses Shanghai midnight.
+            today = date.fromisoformat(diagnostic["coverage_end"])
+            raw = self._fetch_fund_disclosures(
+                stock_code,
+                today - timedelta(days=fetch_days),
+                today,
+            )
+            result = []
+            for item in raw:
+                decision = classify_fund_notice(item)
+                if decision.kind:
+                    result.append(item)
+                    if decision.reason == "accepted_title_unmapped_subtype":
+                        diagnostic["title_fallbacks"].append(
+                            {
+                                "title": item.get("title"),
+                                "url": item.get("url"),
+                                "date": item.get("date"),
+                                "type": decision.unmapped_subtype,
+                                "category": item.get("category"),
+                                "kind": decision.kind,
+                                "reason": decision.reason,
+                            }
+                        )
+                else:
+                    counts = diagnostic["rejection_counts"]
+                    counts[decision.reason] = counts.get(decision.reason, 0) + 1
+                    if decision.reason == "classification_conflict":
+                        diagnostic["conflicts"].append(
+                            {
+                                "title": item.get("title"),
+                                "url": item.get("url"),
+                                "date": item.get("date"),
+                                "type": item.get("type"),
+                                "category": item.get("category"),
+                                "title_kind": decision.title_kind,
+                                "source_kind": decision.source_kind,
+                            }
+                        )
+            filtered = self._filter_announcements_by_window(
+                result, original_days, dividend_days, as_of=today
+            )
+            diagnostic.update(
+                available=True,
+                status="ok",
+                complete=True,
+                source_count=len(raw),
+                whitelisted_count=len(result),
+                policy_rejected_count=len(raw) - len(result),
+                window_rejected_count=len(result) - len(filtered),
+                eligible_count=len(filtered),
+                returned_count=len(filtered),
+                title_fallback_count=len(diagnostic["title_fallbacks"]),
+            )
+            self.announcement_diagnostics[stock_code] = diagnostic
+            # Fund metadata never enters the equity content/LLM enrichment path.
+            return filtered
         elif exchange == "hkex":
             if self._hk_announcements is None:
                 from .hk_announcements import HkexAnnouncementProvider
@@ -954,6 +1081,7 @@ class AnnouncementFetcher:
         Returns:
             dict: 重要公告列表
         """
+        self.announcement_diagnostics = {}
         if dividend_days is None:
             dividend_days = self.dividend_days
         all_announcements = self.fetch_announcements(stock_codes, days, dividend_days)
@@ -1003,11 +1131,18 @@ class AnnouncementFetcher:
         for stock_code, announcements in all_announcements.items():
             important_list = []
             other_list = []
+            fund = _is_mainland_fund_code(str(stock_code))
 
             for announcement in announcements:
                 title = announcement.get("title", "")
                 # 检查标题是否包含重要关键词
-                if announcement.get("exchange") in {"hkex", "sgx"}:
+                if fund:
+                    from .fund_announcements import classify_fund_notice
+
+                    if not classify_fund_notice(announcement).kind:
+                        continue  # No re-entry via the ordinary fallback bucket.
+                    is_important = True
+                elif announcement.get("exchange") in {"hkex", "sgx"}:
                     text = f"{title} {announcement.get('type', '')}".lower()
                     is_important = any(k in text for k in HK_IMPORTANT_KEYWORDS)
                 elif announcement.get("exchange") == "sec":
@@ -1025,12 +1160,29 @@ class AnnouncementFetcher:
 
             # 如果有重要公告，返回重要公告
             if important_list:
-                important_announcements[stock_code] = important_list[:5]  # 最多5条
+                important_announcements[stock_code] = important_list[
+                    :IMPORTANT_ANNOUNCEMENT_LIMIT
+                ]
             # 如果没有重要公告但其他公告，返回最近的其他公告（最多3条）
             elif other_list:
-                important_announcements[stock_code] = other_list[:3]
+                important_announcements[stock_code] = other_list[:OTHER_ANNOUNCEMENT_LIMIT]
             # 如果完全没有公告，返回空列表
             else:
                 important_announcements[stock_code] = []
+            diagnostic = self.announcement_diagnostics.get(stock_code)
+            if diagnostic and diagnostic["available"]:
+                returned = len(important_announcements[stock_code])
+                diagnostic.update(
+                    selection_applied=True,
+                    selection_limit=(
+                        IMPORTANT_ANNOUNCEMENT_LIMIT
+                        if important_list
+                        else OTHER_ANNOUNCEMENT_LIMIT
+                    ),
+                    important_count=len(important_list),
+                    other_count=len(other_list),
+                    returned_count=returned,
+                    truncated_count=diagnostic["eligible_count"] - returned,
+                )
 
         return important_announcements

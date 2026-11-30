@@ -22,6 +22,7 @@ if __name__ == "__main__" and any(
     raise SystemExit(report_cli_main(sys.argv[1:]))
 
 import logging
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path
 from typing import Callable
@@ -436,6 +437,15 @@ def run_daily_task(
                 )
                 # 存入session
                 session.announcements = announcements
+                # Per-run optional context, like instrument_audit below. Keep a
+                # snapshot instead of coupling renderers to the reusable fetcher.
+                object.__setattr__(
+                    session,
+                    "announcement_diagnostics",
+                    deepcopy(
+                        getattr(announcement_fetcher, "announcement_diagnostics", None)
+                    ),
+                )
                 logger.info(
                     f"公告获取完成，共获取{sum(len(v) for v in announcements.values())}条重要公告"
                 )

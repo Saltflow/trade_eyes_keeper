@@ -142,9 +142,9 @@ def test_public_report_fetch_includes_fund_quarters_and_keeps_scope(
     assert (
         result["VOO"] == []
     )  # Real disclosure date remains outside the ordinary window.
-    assert source._authority_http().categories == [
-        "category_ndbg_jjgg;category_bndbg_jjgg;category_jdbg_jjgg;"
-    ]
+    # The same fixture still has exactly one eligible report. The expanded daily
+    # policy reads the whole fund window instead of restricting source categories.
+    assert source._authority_http().categories == [""]
 
 
 def test_strict_fund_window_uses_the_same_official_adapter(source):
