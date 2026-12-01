@@ -54,7 +54,9 @@ def apply_review_receipt(health, fields, source):
             raise ValueError("receipt_original_pdf_hash_mismatch")
         if not receipt.get("reviewer") or not isinstance(receipt.get("fields"), dict):
             raise ValueError("receipt_review_incomplete")
-        clean = lambda value: re.sub(r"\s+", "", str(value))
+        def clean(value):
+            return re.sub(r"\s+", "", str(value))
+
         for metric, reviewed in receipt["fields"].items():
             if fields.get(metric, {}).get("status") == "obtained":
                 continue
@@ -116,7 +118,10 @@ def verified_optional_disclosure(field, metadata, source, *, source_verified=Fal
         or field.get("scope", "consolidated") != "consolidated"
     ):
         return None
-    clean = lambda value: re.sub(r"\s+", "", str(value))
+
+    def clean(value):
+        return re.sub(r"\s+", "", str(value))
+
     pages = source.get("pages", {})
 
     def literal(quote, page_numbers):

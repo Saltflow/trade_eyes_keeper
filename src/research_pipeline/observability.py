@@ -622,7 +622,9 @@ class ProgressPublisher:
 
     @staticmethod
     def _html(value: dict) -> str:
-        escape = lambda item: html.escape(str(item), quote=True)
+        def escape(item):
+            return html.escape(str(item), quote=True)
+
         run_id, state = value["run_id"], value.get("state", "unknown")
         rows = []
         for key in [

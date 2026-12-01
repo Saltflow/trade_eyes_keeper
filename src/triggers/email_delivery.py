@@ -52,7 +52,9 @@ def _event_url(value):
 
 
 def _trigger_context_html(binding):
-    escape = lambda value: html.escape(str(value or ""), quote=True)
+    def escape(value):
+        return html.escape(str(value or ""), quote=True)
+
     lines = [
         '<section class="trigger-context"><h2>触发报告</h2>',
         f"<p>{escape(binding.get('reason'))}</p>",

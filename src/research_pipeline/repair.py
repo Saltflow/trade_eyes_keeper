@@ -506,9 +506,11 @@ class RepairManager:
                 "status": "test_unavailable",
                 "reason": "configured_docker_sandbox_required",
             }
-        remaining = lambda: (
-            max(0.1, min(600, deadline - time.monotonic())) if deadline else 600
-        )
+        def remaining():
+            return (
+                max(0.1, min(600, deadline - time.monotonic())) if deadline else 600
+            )
+
         inspect = subprocess.run(
             [executable, "image", "inspect", self.image, "--format", "{{.Id}}"],
             capture_output=True,
