@@ -5380,10 +5380,14 @@ fixture收口按内容哈希去除6份重复PDF实体，减少953698字节，保
 
 用户已核实生产BRK.B在`2026-12-03 16:07:11 ET`的腾讯报价（开571.40、高575.00、低568.43、收574.46）因原美股5分钟收盘窗口被判缺口，并于2026-12-04明确决定放宽窗口，不做日线OHLC比对。本次命名常量`TENCENT_US_CLOSE_PUBLICATION_MINUTES=245`覆盖16:00—20:00 ET盘后交易及5分钟发布余量；按最近已完成交易日的ET日期锚定16:00，截止20:05:00（含边界），夏令时与提前收市日均保持该美东截止时刻。
 
-仅腾讯美股收盘分支变化。状态保持`last_close`，但源时间晚于`session_close`时，原因明确为“盘后源时间，按最近收盘处理（可能包含盘后成交价）”。该状态表示最近已完成交易日的报价归类，不声称是16:00整点官方收盘价；可能接受盘后成交价是用户批准的风险。A股75分钟、港股10分钟、非腾讯来源、盘中/午休、20分钟延迟、未来时间、OHLC和标的身份校验不变，不新增配置。
+仅腾讯美股收盘分支变化。状态保持`last_close`，但只有源时间超过`session_close + 5分钟`时，原因才为“盘后源时间，按最近收盘处理（可能包含盘后成交价）”。该状态表示最近已完成交易日的报价归类，不声称是16:00整点官方收盘价；可能接受盘后成交价是用户批准的风险。A股75分钟、港股10分钟、非腾讯来源、盘中/午休、20分钟延迟、未来时间、OHLC和标的身份校验不变，不新增配置。
 
 改动文件：`src/core/report_quotes.py`、`tests/test_report_quote_quality.py`、`tests/notification/test_quote_quality_rendering.py`及本节与`docs/guide/announcements.md`对应新增节。回归覆盖BRK 16:07、16:00:01、20:00/20:05含边界、20:05:01/20:30/21:00拒绝、夏令时/提前收市、其他校验不被绕过；渲染回归从报价评估到邮件、PDF TeX和两种Bot文本，保留真实源时间、完整说明和574.46。BRK OHLC/时间来自用户提供的已核实事实，渲染测试前收为明确标注的构造值；PDF编译器在测试中替换，仅验证TeX，不冒称新做真实PDF编译。本修复已提交并部署，生产报价实测通过；服务重启通知已发送，BRK在下一次日报邮件/PDF中的实际展示仍待验证；不改写前述生产验收历史。
 
 本次验证：广范围 `tests/ -k "quote or report"` 在收集阶段因缺少 pyarrow、bleach、tokenizers、jsonschema、psutil 等依赖出现30项收集错误，未执行用例。按用户允许的替代范围，`tests/test_report_quote_quality.py tests/test_report_quote_entrypoints.py tests/test_realtime_quote.py tests/test_shared_quotes.py tests/notification/ tests/validation/` 最终803项通过（48.60秒，每轮使用新basetemp）；变更Python文件ruff及git diff --check通过。新增PDF断言按既有TeX换行结构核验完整状态、源时间和原因，未修改通知实现、未放宽断言。
 
 部署补记（2026-12-04，验收方提供，本文档轮未重新执行）：提交`7eef2d40`（`fix: 放宽美股盘后报价窗口修复 BRK 缺口`）已推送到生产；生产HEAD为`7eef2d40c1d5ac83ef4aef086b050ce8c1d0eba6`，工作区干净，`build_info` verified，`source_sha256=c7896dbdb116adf0dc335f70791a2a515a6bea4a22b119b36df4fb39c1b23d35`，服务active，部署时间`2026-12-04T21:58:34+08:00`，服务重启通知已发送。本轮采用直接git push、手动写发布清单并重启，未重跑`ci_cd_deploy.py`，pip依赖未变化。服务器Python 3.10运行`tests/test_report_quote_quality.py tests/notification/test_quote_quality_rendering.py`，82 passed。生产真实腾讯报价复核：BRK.B源时间`2026-12-03T16:07:11-05:00`、close `574.46`，结果为`quote_status=last_close`、`quote_reason=盘后源时间，按最近收盘处理（可能包含盘后成交价）`、`quote_as_of=2026-12-03T21:07:11+00:00`。因此状态为“已部署、生产实测通过、待下一次日报展示验证”：生产下一次使用真实腾讯美股报价的日报尚未发生，BRK在邮件/PDF中的实际展示仍待下一次调度验证；没有手动触发日报或发送日报，服务重启通知不等于日报送达。
+
+后续说明修正（2026-12-04，尚未部署）：验收方在生产手动日报run `5f4bef5c730f4c40824dd59c903bdbc4`的邮件/PDF中确认，BRK.B 16:07:11 ET、574.46及盘后说明正确，但NVDA 16:00:01 ET、150.57也被附上同一句说明，VOO同理。原条件仅要求源时间晚于收盘，过于宽泛。本次以命名常量`US_REGULAR_CLOSE_PUBLICATION_MINUTES=5`保留原常规收盘发布余量：原5分钟窗口内（含边界）的准点收盘不标盘后说明，超出后才提示可能含盘后成交价。16:00:01、16:04:49、16:05:00无说明；16:05:01、16:07:11、20:05:00有说明；20:05:01仍拒绝。245分钟接受窗口及`last_close`状态不变，说明阈值以实际`session_close`为基准，提前收市日亦如此。A股/港股、盘中/午休、20分钟延迟、未来时间、OHLC/身份校验保持不变。上述`7eef2d40`部署和当时待验状态保留为历史记录，本段补记后续实际日报及其发现；本次小修未commit、未部署、未发送。
+
+本次小修验证：报价评估/入口/实时源/共享报价测试，加完整`tests/notification/`和`tests/validation/`，新basetemp下810 passed（50.56秒）；变更Python文件ruff通过。四渠道渲染回归分别核验BRK有完整盘后说明、NVDA/VOO无说明，保留精确状态、源时间、OHLC、价格及PDF无CR断言；不代表本次小修已在生产送达。

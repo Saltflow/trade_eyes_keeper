@@ -22,38 +22,43 @@ from src.notification.report_policy import (
 from src.notification.telegram_notifier import TelegramNotifier
 
 
-def test_brk_after_hours_source_reason_reaches_all_report_formats(
-    monkeypatch, tmp_path
+@pytest.mark.parametrize(
+    "code,time,prices,after_hours",
+    [
+        ("BRK.B", "16:07:11", [571.40, 575.00, 568.43, 574.46], True),
+        ("NVDA", "16:00:01", [150.0, 151.0, 149.0, 150.57], False),
+        ("VOO", "16:00:01", [10.0, 11.0, 9.0, 10.5], False),
+    ],
+)
+def test_us_publication_reason_reaches_all_report_formats(
+    monkeypatch, tmp_path, code, time, prices, after_hours
 ):
-    # User-verified Tencent BRK OHLC/time, synthetic previous close for rendering;
-    # all transport/compilation is offline.
-    session = SessionContext(session_id="brk-after-hours", config={"stocks": ["BRK.B"]})
+    # User-verified BRK OHLC/time and NVDA close/time; all other prices are
+    # synthetic rendering inputs. All transport/compilation is offline.
+    session = SessionContext(session_id="us-publication", config={"stocks": [code]})
     prepare_report_quotes(
         session,
         lambda _: {
-            "stock_code": "BRK.B",
+            "stock_code": code,
             "source": "tencent",
-            "quote_time": "2026-12-03T16:07:11-05:00",
-            "open": 571.40,
-            "high": 575.00,
-            "low": 568.43,
-            "close": 574.46,
+            "quote_time": f"2026-12-03T{time}-05:00",
+            "open": prices[0],
+            "high": prices[1],
+            "low": prices[2],
+            "close": prices[3],
             "prev_close": 570.0,
         },
         clock=lambda: datetime.fromisoformat("2026-12-04T20:48:00+08:00"),
     )
     frame = session.get_all_dataframe()
     row = frame.iloc[0]
-    reason = "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
+    warning = "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
+    reason = warning if after_hours else ""
     assert row["quote_status"] == "last_close"
     assert row["quote_reason"] == reason
-    assert [row[key] for key in ("open", "high", "low", "close")] == [
-        571.40,
-        575.00,
-        568.43,
-        574.46,
-    ]
-    expected = "最近收盘 · 截至 2026-12-03 21:07:11+00:00 · " + reason
+    assert [row[key] for key in ("open", "high", "low", "close")] == prices
+    source_time = "2026-12-03 21:" + time[3:] + "+00:00"
+    expected = "最近收盘 · 截至 " + source_time + (" · " + reason if reason else "")
     assert quote_presentation(row)["text"] == expected
     notifier = EmailNotifier({"email": {"archive_dir": str(tmp_path / "mail")}})
     sources = [
@@ -77,11 +82,15 @@ def test_brk_after_hours_source_reason_reaches_all_report_formats(
     for source in sources[:-1]:
         assert expected in source
     assert (
-        r"{\tiny 最近收盘\newline 2026-12-03 21:07:11+00:00\newline " + reason + "}"
+        r"{\tiny 最近收盘\newline "
+        + source_time
+        + (r"\newline " + reason if reason else "")
+        + "}"
         in sources[-1]
     )
     for source in sources:
-        assert "574.46" in source
+        assert format_price(prices[3]) in source
+        assert (warning in source) is after_hours
         assert "缺少最近已完成交易日的收盘报价" not in source
     assert "\r" not in sources[-1]
 

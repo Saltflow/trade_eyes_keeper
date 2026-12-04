@@ -28,6 +28,10 @@ PRICE_FIELDS = ("open", "close", "high", "low", "prev_close")
 # trade, not the official regular-session close. Keep last_close as the report's
 # latest-completed-session bucket, with an explicit reason, without bar matching.
 TENCENT_US_CLOSE_PUBLICATION_MINUTES = 245
+# Original five-minute publication allowance, retained by user decision
+# 2026-12-04 as the explanation threshold only. Within it, a source clock does
+# not warrant an after-hours warning; the 245-minute acceptance window remains.
+US_REGULAR_CLOSE_PUBLICATION_MINUTES = 5
 US_REGULAR_CLOSE_HOUR = 16  # ET anchor for the user-approved 20:05 cutoff.
 # Existing A-share (16:14 publication observed) and HK windows are unchanged.
 TENCENT_CLOSE_PUBLICATION_MINUTES = {
@@ -154,7 +158,9 @@ def assess_quote(code, quote, as_of):
                 result["quote_reason"] = "缺少最近已完成交易日的收盘报价"
                 return result
             status, reason = "last_close", ""
-            if market == "us" and stamp > cutoff.session_close:
+            if market == "us" and stamp > cutoff.session_close + timedelta(
+                minutes=US_REGULAR_CLOSE_PUBLICATION_MINUTES
+            ):
                 reason = "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
     except (ValueError, KeyError, TypeError, OverflowError) as exc:
         result["quote_reason"] = "交易日历或时效无法确认：" + type(exc).__name__

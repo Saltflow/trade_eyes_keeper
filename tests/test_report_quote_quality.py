@@ -163,6 +163,9 @@ def test_tencent_close_publication_window_is_bounded(code, stamp, status):
     [
         ("16:00:00", "last_close"),
         ("16:00:01", "last_close"),
+        ("16:04:49", "last_close"),
+        ("16:05:00", "last_close"),
+        ("16:05:01", "last_close"),
         ("16:07:11", "last_close"),
         ("20:00:00", "last_close"),
         ("20:05:00", "last_close"),
@@ -190,7 +193,7 @@ def test_us_after_hours_publication_cutoff_and_explanation(time, status):
         "缺少最近已完成交易日的收盘报价"
         if status == "unavailable"
         else ""
-        if time == "16:00:00"
+        if time <= "16:05:00"
         else "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
     )
 
@@ -208,6 +211,22 @@ def test_us_dst_and_early_close_use_completed_session_et_date(day, offset, obser
             "BRK.B", quote(f"{day}T{time}{offset}", source="tencent"), clock(observed)
         )
         assert result["quote_status"] == status
+
+
+@pytest.mark.parametrize(
+    "time,warning",
+    [
+        ("13:05:00", ""),
+        ("13:05:01", "盘后源时间，按最近收盘处理（可能包含盘后成交价）"),
+    ],
+)
+def test_us_early_close_explanation_uses_actual_session_close(time, warning):
+    result = assess_quote(
+        "BRK.B",
+        quote(f"2026-11-27T{time}-05:00", source="tencent"),
+        clock("2026-11-28T09:55:00+08:00"),
+    )
+    assert (result["quote_status"], result["quote_reason"]) == ("last_close", warning)
 
 
 @pytest.mark.parametrize(
