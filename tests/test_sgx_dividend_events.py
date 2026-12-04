@@ -4,6 +4,7 @@ import hashlib
 import json
 from copy import deepcopy
 from datetime import date, datetime
+from fractions import Fraction
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -26,6 +27,7 @@ FIXTURES = Path(__file__).parent / "fixtures/report_fixes/sgx"
 AS_OF = date(2026, 12, 3)
 AUGUST_REFS = {"SG260812CAPDBBKH", "SG260812DVCAO8O4", "SG260812DVCA5MOU"}
 APRIL_REFS = {"SG260420CAPDOO06", "SG260420DVCAD3P4", "SG260420DVCA1Z3C"}
+CUMULATIVE_REFS = {"SG250805CAPDHSDG", "SG250805DVCAZ2HA", "SG250805DVCAVIMH"}
 RATE = "declared dividend/ distribution rate (per share/ unit)"
 
 
@@ -109,6 +111,179 @@ def august(source):
 
 def g3b(source):
     return next(d for d in source.details["G3B.SI"] if d["date"] == "2026-11-30")
+
+
+def cumulative_text():
+    manifest = read("c38u_20250815_cumulative_manifest.json")
+    raw = (FIXTURES / manifest["file"]).read_bytes()
+    assert hashlib.sha256(raw).hexdigest() == manifest["sha256"]
+    assert set(manifest["refs"]) == CUMULATIVE_REFS
+    return raw.decode("utf-8")
+
+
+def cumulative_details():
+    """Constructed detail adapters, NOT captured 2025 official detail records.
+
+    Text/rates/period and ref set are evidenced; per-ref role bindings, ex date
+    and provider metadata here are test inputs. URLs are synthetic, never fetched.
+    """
+    result = []
+    bindings = {
+        "capital": ("SG250805CAPDHSDG", "0.0015"),
+        "cash_mandatory": ("SG250805DVCAZ2HA", "0.0033"),
+        "cash_choice": ("SG250805DVCAVIMH", "0.0649"),
+    }
+    for template in august(CapturedSource()):
+        detail = deepcopy(template)
+        ref, rate = bindings[_sgx_component(detail)["kind"]]
+        detail.update(
+            date="2025-08-15",
+            published_at="2025-08-15T12:00:00+08:00",
+            url="https://links.sgx.com/1.0.0/corporate-announcements/test-adapter/"
+            + ref,
+            source_record={},
+            attachments=[],
+        )
+        detail["attachments"] = [
+            {
+                "name": "SYNTHETIC transport for captured cumulative text.pdf",
+                "url": detail["url"] + "/text-adapter.pdf",
+            }
+        ]
+        fields = detail["fields"]
+        fields.update(
+            {
+                "corporate action reference": [ref],
+                "financial year end": ["31/12/2025"],
+                "dividend/ distribution period": ["01/01/2025 TO 13/08/2025"],
+                "ex date": ["13/08/2025"],
+                "record date": ["13/08/2025"],
+                "pay date": ["18/09/2025"],
+            }
+        )
+        for key in (RATE, "gross rate (per share)", "net rate (per share)"):
+            if key in fields:
+                fields[key] = ["SGD " + rate] * len(fields[key])
+        result.append(detail)
+    return result
+
+
+def test_real_cumulative_text_proves_exact_total_components_and_period():
+    proof = _sgx_notice_proof(
+        cumulative_text(), [_sgx_component(d) for d in cumulative_details()]
+    )
+    assert proof["distribution_period"] == "2025-01-01/2025-08-13"
+    assert proof["total_cents"] == "6.97"
+    assert proof["total_per_share"] == 0.0697
+    assert proof["currency"] == "SGD"
+    assert proof["currency_basis"] == "official_attachment"
+    assert {c["kind"]: c["cents"] for c in proof["components"]} == {
+        "cash_choice": "6.49",
+        "cash_mandatory": "0.33",
+        "capital": "0.15",
+    }
+    assert Fraction(proof["total_exact_fraction"]) == Fraction(697, 10000)
+
+
+@pytest.mark.parametrize(
+    "old,new,reason",
+    [
+        (
+            "actual Cumulative",
+            "estimated Cumulative",
+            "attachment_explicit_composition_missing",
+        ),
+        ("actual Cumulative", "actual", "attachment_explicit_composition_missing"),
+        ("per unit", "per ten units", "attachment_explicit_composition_missing"),
+        ("1 January 2025", "2 January 2025", "attachment_period_mismatch"),
+        (
+            "6.97 Singapore cents",
+            "6.97000001 Singapore cents",
+            "attachment_rate_mismatch",
+        ),
+        ("6.49 Singapore cents", "6.48 Singapore cents", "attachment_rate_mismatch"),
+        ("6.97 Singapore cents", "6.97 US cents", "attachment_currency_ambiguous"),
+        ("0.33 Singapore cents", "0.33 US cents", "attachment_currency_ambiguous"),
+        (
+            "6.97 Singapore cents",
+            "6.97 dollars",
+            "attachment_explicit_composition_missing",
+        ),
+        (
+            "comprises the three",
+            "may comprise the three",
+            "attachment_explicit_composition_missing",
+        ),
+    ],
+)
+def test_cumulative_form_keeps_strict_evidence_requirements(old, new, reason):
+    text = " ".join(cumulative_text().split())
+    assert old in text
+    with pytest.raises(_SGXDividendError) as caught:
+        _sgx_notice_proof(
+            text.replace(old, new), [_sgx_component(d) for d in cumulative_details()]
+        )
+    assert caught.value.reason == reason
+
+
+def test_cumulative_bare_cents_require_unanimous_detail_currency():
+    text = cumulative_text().replace("Singapore cents", "cents")
+    members = [_sgx_component(d) for d in cumulative_details()]
+    proof = _sgx_notice_proof(text, members)
+    assert proof["currency_basis"] == "unanimous_directly_linked_official_detail_rates"
+    assert proof["total_cents"] == "6.97"
+    members[0]["currency"] = "USD"
+    with pytest.raises(_SGXDividendError) as caught:
+        _sgx_notice_proof(text, members)
+    assert caught.value.reason == "attachment_currency_ambiguous"
+
+
+@pytest.mark.parametrize(
+    "as_of,amounts", [(date(2026, 9, 1), [0.0204]), (date(2026, 12, 4), [])]
+)
+@pytest.mark.parametrize("corrupt", [False, True])
+def test_historical_cumulative_group_preserves_whole_symbol_availability(
+    replay, monkeypatch, as_of, amounts, corrupt
+):
+    resolver, source = replay
+    # Include the 2025 group at BOTH report dates; do not pass merely because
+    # the default 420-day window would exclude it in December.
+    resolver.config["announcements"] = {
+        "dividend_days": (date(2026, 12, 4) - date(2025, 8, 1)).days
+    }
+    source.details["C38U.SI"].extend(cumulative_details())
+    original = resolver._sgx_verify_notice
+    verified = []
+
+    def verify(provider, members, diagnostic, before_read=None):
+        if {m["ref"] for m in members} == CUMULATIVE_REFS:
+            verified.append(True)
+            text = cumulative_text()
+            if corrupt:
+                text = text.replace("6.97 Singapore cents", "6.98 Singapore cents")
+            # Only the absent 2025 PDF transport is adapted. Its real production
+            # extracted text goes through the unchanged proof/aggregation path.
+            proof = _sgx_notice_proof(text, members)
+            return {"rule": "test_text_adapter", "proof": proof}
+        return original(provider, members, diagnostic, before_read)
+
+    monkeypatch.setattr(resolver, "_sgx_verify_notice", verify)
+    result = schedule(resolver, ("C38U.SI",), as_of)
+    assert verified == [True]
+    coverage = sgx_coverage(result, "C38U.SI")
+    if corrupt:
+        assert coverage["status"] == "unavailable"
+        assert coverage["reason"] == "attachment_rate_mismatch"
+        assert result["events"] == resolver.pending_events(result) == []
+    else:
+        assert result["status"] == coverage["status"] == "available"
+        assert coverage["complete"] is True
+        assert [e["cash_per_share"] for e in resolver.pending_events(result)] == amounts
+        historical = [
+            e for e in result["events"] if set(e["component_refs"]) == CUMULATIVE_REFS
+        ]
+        assert len(historical) == 1
+        assert historical[0]["cash_per_share"] == 0.0697
 
 
 def assert_unavailable(resolver, reason, code="C38U.SI", field=None):

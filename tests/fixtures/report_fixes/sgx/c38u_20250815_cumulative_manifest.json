@@ -1,0 +1,16 @@
+{
+  "file": "c38u_20250815_cumulative_text.txt",
+  "sha256": "e9e88718f5961a59a3f33b831a673747aec75cbc1b21e7f54bfbe7bea1429fbd",
+  "source": "user-supplied production PDF extraction",
+  "source_path": ".codex-jobs/20261203-2315-report-fixes/sgx_proof_4.txt",
+  "refs": [
+    "SG250805CAPDHSDG",
+    "SG250805DVCAZ2HA",
+    "SG250805DVCAVIMH"
+  ],
+  "local_source_modified_at_utc": "2026-12-04T12:49:41.346431+00:00",
+  "fixture_recorded_at_utc": "2026-12-04T12:52:43.391118+00:00",
+  "original_official_download_time": null,
+  "official_pdf_url": null,
+  "provenance_limit": "Original PDF URL and acquisition timestamp were not supplied. Local file timestamp is not an asserted official download time. Detail adapter in tests is constructed, not a captured 2025 official detail."
+}

@@ -583,7 +583,8 @@ def _sgx_notice_proof(text: str, members: list[dict]) -> dict:
         re.IGNORECASE,
     )
     advanced = re.compile(
-        r"\bis pleased to announce that the actual Advanced Distribution per unit "
+        r"\bis pleased to announce that the actual (?:Advanced|Cumulative) "
+        r"Distribution per unit "
         rf'in {issuer} \("Unit"\) for the period from '
         rf"(?P<start>{day}) to (?P<end>{day}) "
         r"(?:\(being the date immediately prior to the date on which the New Units "
