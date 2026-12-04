@@ -23,11 +23,18 @@ ZONES = {
     "sg": "Asia/Singapore",
 }
 PRICE_FIELDS = ("open", "close", "high", "low", "prev_close")
-# Tencent's source clock is publication time: production returns A-share
-# closing snapshots at 16:14 and US regular closes at 16:00:02 / 16:04:49.
-# Bound that source-specific publication window; never accept arbitrary
-# same-day bars or extended-hours quotes as the last regular close.
-TENCENT_CLOSE_PUBLICATION_MINUTES = {"a_share": 75, "hk": 10, "us": 5}
+# User decision 2026-12-04: accept Tencent US source clocks throughout 16:00–20:00
+# ET plus five minutes of publication delay. The price may be an after-hours
+# trade, not the official regular-session close. Keep last_close as the report's
+# latest-completed-session bucket, with an explicit reason, without bar matching.
+TENCENT_US_CLOSE_PUBLICATION_MINUTES = 245
+US_REGULAR_CLOSE_HOUR = 16  # ET anchor for the user-approved 20:05 cutoff.
+# Existing A-share (16:14 publication observed) and HK windows are unchanged.
+TENCENT_CLOSE_PUBLICATION_MINUTES = {
+    "a_share": 75,
+    "hk": 10,
+    "us": TENCENT_US_CLOSE_PUBLICATION_MINUTES,
+}
 
 
 def positive(value):
@@ -130,13 +137,25 @@ def assess_quote(code, quote, as_of):
             grace = (
                 TENCENT_CLOSE_PUBLICATION_MINUTES.get(market, 0)
                 if quote.get("source") == "tencent"
-                else 10 if market == "hk" else 0
+                else 10
+                if market == "hk"
+                else 0
             )
             upper = cutoff.session_close + timedelta(minutes=grace)
+            if market == "us" and quote.get("source") == "tencent":
+                # Anchor to the completed session's ET date, including DST and
+                # early closes: the after-hours deadline remains 20:05 ET.
+                upper = cutoff.session_close.astimezone(
+                    ZoneInfo(ZONES[market])
+                ).replace(
+                    hour=US_REGULAR_CLOSE_HOUR, minute=0, second=0, microsecond=0
+                ) + timedelta(minutes=grace)
             if not cutoff.session_close <= stamp <= upper:
                 result["quote_reason"] = "缺少最近已完成交易日的收盘报价"
                 return result
             status, reason = "last_close", ""
+            if market == "us" and stamp > cutoff.session_close:
+                reason = "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
     except (ValueError, KeyError, TypeError, OverflowError) as exc:
         result["quote_reason"] = "交易日历或时效无法确认：" + type(exc).__name__
         return result

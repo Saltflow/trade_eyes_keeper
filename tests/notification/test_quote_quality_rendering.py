@@ -1,11 +1,14 @@
 """All report channels render the same frozen quote quality without re-dating it."""
 
 import json
+from datetime import datetime
 from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
+from src.core.report_quotes import prepare_report_quotes
+from src.models.schemas import SessionContext
 from src.notification import daily_pdf
 from src.notification.email_notifier import EmailNotifier
 from src.notification.feishu_notifier import FeishuNotifier
@@ -17,6 +20,70 @@ from src.notification.report_policy import (
     quote_status_summary,
 )
 from src.notification.telegram_notifier import TelegramNotifier
+
+
+def test_brk_after_hours_source_reason_reaches_all_report_formats(
+    monkeypatch, tmp_path
+):
+    # User-verified Tencent BRK OHLC/time, synthetic previous close for rendering;
+    # all transport/compilation is offline.
+    session = SessionContext(session_id="brk-after-hours", config={"stocks": ["BRK.B"]})
+    prepare_report_quotes(
+        session,
+        lambda _: {
+            "stock_code": "BRK.B",
+            "source": "tencent",
+            "quote_time": "2026-12-03T16:07:11-05:00",
+            "open": 571.40,
+            "high": 575.00,
+            "low": 568.43,
+            "close": 574.46,
+            "prev_close": 570.0,
+        },
+        clock=lambda: datetime.fromisoformat("2026-12-04T20:48:00+08:00"),
+    )
+    frame = session.get_all_dataframe()
+    row = frame.iloc[0]
+    reason = "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
+    assert row["quote_status"] == "last_close"
+    assert row["quote_reason"] == reason
+    assert [row[key] for key in ("open", "high", "low", "close")] == [
+        571.40,
+        575.00,
+        568.43,
+        574.46,
+    ]
+    expected = "最近收盘 · 截至 2026-12-03 21:07:11+00:00 · " + reason
+    assert quote_presentation(row)["text"] == expected
+    notifier = EmailNotifier({"email": {"archive_dir": str(tmp_path / "mail")}})
+    sources = [
+        notifier._build_daily_watchlist_section(notifier._daily_watchlist_rows(frame)),
+        notifier._prepare_brief_report(session, {})[1],
+        json.dumps(
+            FeishuNotifier({})._prepare_brief_report(session, {}), ensure_ascii=False
+        ),
+        TelegramNotifier({})._prepare_brief_report(session, {})[1],
+    ]
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path))
+    monkeypatch.setattr(
+        daily_pdf,
+        "_compile_pdf",
+        lambda path: sources.append(path.read_text(encoding="utf-8")) or b"%PDF-test",
+    )
+    assert (
+        daily_pdf.generate_daily_pdf(session, frame, get_server_info=dict)
+        == b"%PDF-test"
+    )
+    for source in sources[:-1]:
+        assert expected in source
+    assert (
+        r"{\tiny 最近收盘\newline 2026-12-03 21:07:11+00:00\newline " + reason + "}"
+        in sources[-1]
+    )
+    for source in sources:
+        assert "574.46" in source
+        assert "缺少最近已完成交易日的收盘报价" not in source
+    assert "\r" not in sources[-1]
 
 
 @pytest.fixture

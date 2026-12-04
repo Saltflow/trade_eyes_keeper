@@ -145,13 +145,100 @@ def test_declared_delayed_feed_never_becomes_realtime():
         ("601088", "2026-11-06T16:15:01+08:00", "unavailable"),
         ("VOO", "2026-11-05T16:00:02-05:00", "last_close"),
         ("BRK.B", "2026-11-05T16:04:49-05:00", "last_close"),
-        ("BRK.B", "2026-11-05T16:05:01-05:00", "unavailable"),
-        ("VOO", "2026-11-05T18:00:00-05:00", "unavailable"),
+        ("BRK.B", "2026-11-05T16:05:01-05:00", "last_close"),
+        ("VOO", "2026-11-05T18:00:00-05:00", "last_close"),
+        ("00883", "2026-11-06T16:10:00+08:00", "last_close"),
+        ("00883", "2026-11-06T16:10:01+08:00", "unavailable"),
     ],
 )
 def test_tencent_close_publication_window_is_bounded(code, stamp, status):
     result = assess_quote(
         code, quote(stamp, source="tencent"), clock("2026-11-06T20:00:00+08:00")
+    )
+    assert result["quote_status"] == status
+
+
+@pytest.mark.parametrize(
+    "time,status",
+    [
+        ("16:00:00", "last_close"),
+        ("16:00:01", "last_close"),
+        ("16:07:11", "last_close"),
+        ("20:00:00", "last_close"),
+        ("20:05:00", "last_close"),
+        ("20:05:01", "unavailable"),
+        ("20:30:00", "unavailable"),
+        ("21:00:00", "unavailable"),
+    ],
+)
+def test_us_after_hours_publication_cutoff_and_explanation(time, status):
+    result = assess_quote(
+        "BRK.B",
+        quote(
+            f"2026-12-03T{time}-05:00",
+            source="tencent",
+            stock_code="BRK.B",
+            open=571.40,
+            high=575.00,
+            low=568.43,
+            close=574.46,
+        ),
+        clock("2026-12-04T20:48:00+08:00"),
+    )
+    assert result["quote_status"] == status
+    assert result["quote_reason"] == (
+        "缺少最近已完成交易日的收盘报价"
+        if status == "unavailable"
+        else ""
+        if time == "16:00:00"
+        else "盘后源时间，按最近收盘处理（可能包含盘后成交价）"
+    )
+
+
+@pytest.mark.parametrize(
+    "day,offset,observed",
+    [
+        ("2026-07-02", "-04:00", "2026-07-06T09:55:00+08:00"),
+        ("2026-11-27", "-05:00", "2026-11-28T09:55:00+08:00"),
+    ],
+)
+def test_us_dst_and_early_close_use_completed_session_et_date(day, offset, observed):
+    for time, status in (("20:05:00", "last_close"), ("20:05:01", "unavailable")):
+        result = assess_quote(
+            "BRK.B", quote(f"{day}T{time}{offset}", source="tencent"), clock(observed)
+        )
+        assert result["quote_status"] == status
+
+
+@pytest.mark.parametrize(
+    "changes,observed,reason",
+    [
+        ({}, "2026-12-03T16:06:00-05:00", "报价源时间在未来"),
+        ({"low": 20}, "2026-12-04T20:48:00+08:00", "报价高低价关系无效"),
+        ({"stock_code": "NVDA"}, "2026-12-04T20:48:00+08:00", "报价标的不匹配"),
+        (
+            {"source": "other"},
+            "2026-12-04T20:48:00+08:00",
+            "缺少最近已完成交易日的收盘报价",
+        ),
+        ({}, "2026-12-04T10:00:00-05:00", "报价超出本交易时段或延迟超过20分钟"),
+    ],
+)
+def test_us_extended_window_does_not_bypass_existing_guards(changes, observed, reason):
+    payload = quote("2026-12-03T16:07:11-05:00", source="tencent")
+    payload.update(changes)
+    result = assess_quote("BRK.B", payload, clock(observed))
+    assert (result["quote_status"], result["quote_reason"]) == ("unavailable", reason)
+
+
+@pytest.mark.parametrize(
+    "time,status", [("09:40:00", "delayed"), ("09:39:59", "unavailable")]
+)
+def test_us_intraday_twenty_minute_boundary_is_unchanged(time, status):
+    result = assess_quote(
+        "BRK.B",
+        quote(f"2026-12-04T{time}-05:00", source="tencent"),
+        clock("2026-12-04T10:00:00-05:00"),
     )
     assert result["quote_status"] == status
 
