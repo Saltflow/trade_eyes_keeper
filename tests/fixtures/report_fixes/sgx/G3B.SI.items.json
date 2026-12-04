@@ -1,0 +1,3035 @@
+[
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-11-30",
+    "published_at": "2026-11-30T17:22:31+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+    "document_id": "UBP3WJVT1SMZ45HB",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261130DVCA91C9",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261130",
+      "submission_date_time": 1796030551000,
+      "broadcast_date_time": 1796030551000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "UBP3WJVT1SMZ45HB",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-11-27",
+    "published_at": "2026-11-27T18:28:10+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/AHTB5UFHSAB2Q5I3/fad489ff3171c6f9343355190281bb2eb3e36487b54221d4477d27ba3b5e73a4",
+    "document_id": "AHTB5UFHSAB2Q5I3",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261127OTHRBTCC",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/AHTB5UFHSAB2Q5I3/fad489ff3171c6f9343355190281bb2eb3e36487b54221d4477d27ba3b5e73a4",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261127",
+      "submission_date_time": 1795775290000,
+      "broadcast_date_time": 1795775290000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "AHTB5UFHSAB2Q5I3",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-11-20",
+    "published_at": "2026-11-20T17:43:19+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/LT3EYUPPVBQO7W23/64cb8fc2c236335e92141b7d9cedeef2d825209da5e4627c7d04b77c3996db41",
+    "document_id": "LT3EYUPPVBQO7W23",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261120OTHR889D",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/LT3EYUPPVBQO7W23/64cb8fc2c236335e92141b7d9cedeef2d825209da5e4627c7d04b77c3996db41",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261120",
+      "submission_date_time": 1795167799000,
+      "broadcast_date_time": 1795167799000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "LT3EYUPPVBQO7W23",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-11-13",
+    "published_at": "2026-11-13T17:46:26+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/5RAIHGIT1NR5NJAU/f556c60690aaaaaaa36c8a78d3d1b0a91037153b1cf772941fce77b2a6baac3c",
+    "document_id": "5RAIHGIT1NR5NJAU",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261113OTHRIP22",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/5RAIHGIT1NR5NJAU/f556c60690aaaaaaa36c8a78d3d1b0a91037153b1cf772941fce77b2a6baac3c",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261113",
+      "submission_date_time": 1794563186000,
+      "broadcast_date_time": 1794563186000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "5RAIHGIT1NR5NJAU",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-11-06",
+    "published_at": "2026-11-06T17:19:35+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/SHY03YOS92QWBMFT/e271f5a24dd894afe5b26469f074d71f2c1ec96ab80b40592151d04eb3bc0cab",
+    "document_id": "SHY03YOS92QWBMFT",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261106OTHR9O8C",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/SHY03YOS92QWBMFT/e271f5a24dd894afe5b26469f074d71f2c1ec96ab80b40592151d04eb3bc0cab",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261106",
+      "submission_date_time": 1793956775000,
+      "broadcast_date_time": 1793956775000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "SHY03YOS92QWBMFT",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-10-30",
+    "published_at": "2026-10-30T17:23:59+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/T5MBKTKYKEPQVSWF/37417de7ac765ec16ae9f2b1565fb1753f945cc2624812b8d2d2eae0afdf005a",
+    "document_id": "T5MBKTKYKEPQVSWF",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261030OTHRLZRP",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/T5MBKTKYKEPQVSWF/37417de7ac765ec16ae9f2b1565fb1753f945cc2624812b8d2d2eae0afdf005a",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261030",
+      "submission_date_time": 1793352239000,
+      "broadcast_date_time": 1793352239000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "T5MBKTKYKEPQVSWF",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::Appointment of New Designated Market Maker",
+    "type": "General Announcement",
+    "summary": "General Announcement::Appointment of New Designated Market Maker",
+    "date": "2026-10-29",
+    "published_at": "2026-10-29T18:01:07+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/MWDMETXNCLC4Y8MG/941ff3821d0770651d372b0ad6e1497456c53c28e4991e5082a1b35997da8668",
+    "document_id": "MWDMETXNCLC4Y8MG",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261029OTHRQJTF",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::Appointment of New Designated Market Maker",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/MWDMETXNCLC4Y8MG/941ff3821d0770651d372b0ad6e1497456c53c28e4991e5082a1b35997da8668",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261029",
+      "submission_date_time": 1793268066000,
+      "broadcast_date_time": 1793268067000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "MWDMETXNCLC4Y8MG",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Cessation::Resignation of Non-Executive Director",
+    "type": "Announcement of Cessation",
+    "summary": "Change - Announcement of Cessation::Resignation of Non-Executive Director",
+    "date": "2026-10-26",
+    "published_at": "2026-10-26T17:26:51+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/83FZ8N2NM5WM5U8M/056ba7562e10b0174c25b0665bcddd6ed693fd9e8e9692bc422944f0da6cfde8",
+    "document_id": "83FZ8N2NM5WM5U8M",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261026OTHRGH9V",
+      "sub": "ANNC04",
+      "category_name": "Announcement of Cessation",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Change - Announcement of Cessation::Resignation of Non-Executive Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1DE9000003",
+          "stock_code": "CFA",
+          "security_name": "AMOVA-STC ASIA_XJ REIT ETF",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1DE9"
+        },
+        {
+          "isin_code": "SG1DE9000003",
+          "stock_code": "COI",
+          "security_name": "AMOVA-STC ASIA_XJ REIT ETF",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1DE9"
+        },
+        {
+          "isin_code": "SGXC70121915",
+          "stock_code": "MBH",
+          "security_name": "AMOVA SGD IG CORP BOND ETF",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1EG0"
+        },
+        {
+          "isin_code": "SGXC29409643",
+          "stock_code": "ZHY",
+          "security_name": "AMOVA-ICBCSG CN BD ETF RMB",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3D1B"
+        },
+        {
+          "isin_code": "SGXC29409643",
+          "stock_code": "ZHD",
+          "security_name": "AMOVA-ICBCSG CN BD ETF RMB",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3D1B"
+        },
+        {
+          "isin_code": "SGXC30096447",
+          "stock_code": "ZHS",
+          "security_name": "AMOVA-ICBCSG CN BD ETF SGD",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "6CA8"
+        },
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        },
+        {
+          "isin_code": "SG1S08926457",
+          "stock_code": "A35",
+          "security_name": "ABF SPORE BOND INDEX FUND ETF",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1S08"
+        },
+        {
+          "isin_code": "SGXPU03C7780",
+          "stock_code": "GAB",
+          "security_name": "AMOVA SINGAPORE STI ETF S$A",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3J6B"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/83FZ8N2NM5WM5U8M/056ba7562e10b0174c25b0665bcddd6ed693fd9e8e9692bc422944f0da6cfde8",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261026",
+      "submission_date_time": 1793006810000,
+      "broadcast_date_time": 1793006811000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "83FZ8N2NM5WM5U8M",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-10-23",
+    "published_at": "2026-10-23T18:40:25+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/ICHJRE0W0DE31QWJ/876cc3d71564365f12b977a85662737bd9024f4a053e81fcd4f76c3180fea7cd",
+    "document_id": "ICHJRE0W0DE31QWJ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261023OTHROBSB",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/ICHJRE0W0DE31QWJ/876cc3d71564365f12b977a85662737bd9024f4a053e81fcd4f76c3180fea7cd",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261023",
+      "submission_date_time": 1792752025000,
+      "broadcast_date_time": 1792752025000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "ICHJRE0W0DE31QWJ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-10-16",
+    "published_at": "2026-10-16T17:25:50+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/BAR4UTVZAKALWICG/bdcea5e60605dc475f34fa08a31ddf2ad6e66281142e2aad9d70781c6fb66149",
+    "document_id": "BAR4UTVZAKALWICG",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261016OTHR60U5",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/BAR4UTVZAKALWICG/bdcea5e60605dc475f34fa08a31ddf2ad6e66281142e2aad9d70781c6fb66149",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261016",
+      "submission_date_time": 1792142750000,
+      "broadcast_date_time": 1792142750000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "BAR4UTVZAKALWICG",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-10-09",
+    "published_at": "2026-10-09T17:21:31+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/SWPS2FVX7EL4ZL1C/de3e102d37f02c17da9317a024883cd79e9fbdc3c05cf1022c8d6f1cde68c567",
+    "document_id": "SWPS2FVX7EL4ZL1C",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261009OTHRZCWE",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/SWPS2FVX7EL4ZL1C/de3e102d37f02c17da9317a024883cd79e9fbdc3c05cf1022c8d6f1cde68c567",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261009",
+      "submission_date_time": 1791537690000,
+      "broadcast_date_time": 1791537691000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "SWPS2FVX7EL4ZL1C",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-10-02",
+    "published_at": "2026-10-02T18:11:36+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/8D7KJTU6AKVVZB8G/043b4487520877098b532c772697a55702d19de4456d777f4e4cc10220cbd055",
+    "document_id": "8D7KJTU6AKVVZB8G",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261002OTHRX09P",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/8D7KJTU6AKVVZB8G/043b4487520877098b532c772697a55702d19de4456d777f4e4cc10220cbd055",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261002",
+      "submission_date_time": 1790935896000,
+      "broadcast_date_time": 1790935896000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "8D7KJTU6AKVVZB8G",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Financial Statements and Related Announcement::Full Yearly Results",
+    "type": "Financial Statements",
+    "summary": "Financial Statements and Related Announcement::Full Yearly Results",
+    "date": "2026-09-28",
+    "published_at": "2026-09-28T17:42:52+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/VCPNR9KRJGTHXPVY/4fc92de87c9899beaff3c293188b9d0a0afe7d06d0022178751009a260ea59d1",
+    "document_id": "VCPNR9KRJGTHXPVY",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260928OTHR8E3E",
+      "sub": "ANNC17",
+      "category_name": "Financial Statements",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Financial Statements and Related Announcement::Full Yearly Results",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        },
+        {
+          "isin_code": "SGXPU03C7780",
+          "stock_code": "GAB",
+          "security_name": "AMOVA SINGAPORE STI ETF S$A",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3J6B"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/VCPNR9KRJGTHXPVY/4fc92de87c9899beaff3c293188b9d0a0afe7d06d0022178751009a260ea59d1",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260928",
+      "submission_date_time": 1790588572000,
+      "broadcast_date_time": 1790588572000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "VCPNR9KRJGTHXPVY",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-09-25",
+    "published_at": "2026-09-25T17:46:09+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/KXOHR2RTNGTSL3MJ/cd5fb9d8322fd02c917537bc58a853653c5608cc045cfdb0b5af66be306b26be",
+    "document_id": "KXOHR2RTNGTSL3MJ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260925OTHRMR9D",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/KXOHR2RTNGTSL3MJ/cd5fb9d8322fd02c917537bc58a853653c5608cc045cfdb0b5af66be306b26be",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260925",
+      "submission_date_time": 1790329569000,
+      "broadcast_date_time": 1790329569000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "KXOHR2RTNGTSL3MJ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-09-18",
+    "published_at": "2026-09-18T17:52:27+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/C1ZLXYD1P8NXUHP1/654949c5d985a1e6b741b29df9549fbe6e1996110cd12649a0108faf9d296de9",
+    "document_id": "C1ZLXYD1P8NXUHP1",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260918OTHR1BUY",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/C1ZLXYD1P8NXUHP1/654949c5d985a1e6b741b29df9549fbe6e1996110cd12649a0108faf9d296de9",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260918",
+      "submission_date_time": 1789725147000,
+      "broadcast_date_time": 1789725147000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "C1ZLXYD1P8NXUHP1",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-09-11",
+    "published_at": "2026-09-11T17:28:16+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/30Q8VZEOU081QLKZ/3f84c08c15d3f0638bd29d5957c4e92bf7390d90dfc690644872f603ad5a8aa7",
+    "document_id": "30Q8VZEOU081QLKZ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260911OTHR60HL",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/30Q8VZEOU081QLKZ/3f84c08c15d3f0638bd29d5957c4e92bf7390d90dfc690644872f603ad5a8aa7",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260911",
+      "submission_date_time": 1789118895000,
+      "broadcast_date_time": 1789118896000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "30Q8VZEOU081QLKZ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-09-04",
+    "published_at": "2026-09-04T17:22:11+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/BV8E81044GTEM5TH/620c04746a1c0dffc04ed42030a790edec0181d063772eb42a562e9e137ca643",
+    "document_id": "BV8E81044GTEM5TH",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260904OTHRE774",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/BV8E81044GTEM5TH/620c04746a1c0dffc04ed42030a790edec0181d063772eb42a562e9e137ca643",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260904",
+      "submission_date_time": 1788513730000,
+      "broadcast_date_time": 1788513731000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "BV8E81044GTEM5TH",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-08-28",
+    "published_at": "2026-08-28T18:02:47+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/39P6VBVNZ3IFMC0N/d0f646d3e56cb814c4f38829d51c7786abfef65fb97eefa8c7272908d8ed5ed3",
+    "document_id": "39P6VBVNZ3IFMC0N",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260828OTHR61V0",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/39P6VBVNZ3IFMC0N/d0f646d3e56cb814c4f38829d51c7786abfef65fb97eefa8c7272908d8ed5ed3",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260828",
+      "submission_date_time": 1787911367000,
+      "broadcast_date_time": 1787911367000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "39P6VBVNZ3IFMC0N",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::Change of Key Executive",
+    "type": "General Announcement",
+    "summary": "General Announcement::Change of Key Executive",
+    "date": "2026-08-28",
+    "published_at": "2026-08-28T17:25:59+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/TPR13A8BHL9O0814/b3a9b05a20b8ce6aa732348e50743664f95e6b0884617009d7c947869bada9ab",
+    "document_id": "TPR13A8BHL9O0814",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260828OTHRJ3I1",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::Change of Key Executive",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1DE9000003",
+          "stock_code": "CFA",
+          "security_name": "AMOVA-STC ASIA_XJ REIT ETF",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1DE9"
+        },
+        {
+          "isin_code": "SG1DE9000003",
+          "stock_code": "COI",
+          "security_name": "AMOVA-STC ASIA_XJ REIT ETF",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1DE9"
+        },
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        },
+        {
+          "isin_code": "SGXPU03C7780",
+          "stock_code": "GAB",
+          "security_name": "AMOVA SINGAPORE STI ETF S$A",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3J6B"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/TPR13A8BHL9O0814/b3a9b05a20b8ce6aa732348e50743664f95e6b0884617009d7c947869bada9ab",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260828",
+      "submission_date_time": 1787909159000,
+      "broadcast_date_time": 1787909159000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "TPR13A8BHL9O0814",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-08-21",
+    "published_at": "2026-08-21T17:33:01+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/Y3DUNCDFMUJM4NUZ/9b567cc97c1aeb99527da198667e9fbcc4bad9ca8431d5198601cd4ac979763a",
+    "document_id": "Y3DUNCDFMUJM4NUZ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260821OTHR8L31",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/Y3DUNCDFMUJM4NUZ/9b567cc97c1aeb99527da198667e9fbcc4bad9ca8431d5198601cd4ac979763a",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260821",
+      "submission_date_time": 1787304781000,
+      "broadcast_date_time": 1787304781000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "Y3DUNCDFMUJM4NUZ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-08-14",
+    "published_at": "2026-08-14T17:34:46+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/N5ZMVC82G90E4UH3/7828b5cc5bb12488af663753cea318043afbf348a5be8150a5481e1a6e98912d",
+    "document_id": "N5ZMVC82G90E4UH3",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260814OTHRKKHR",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/N5ZMVC82G90E4UH3/7828b5cc5bb12488af663753cea318043afbf348a5be8150a5481e1a6e98912d",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260814",
+      "submission_date_time": 1786700085000,
+      "broadcast_date_time": 1786700086000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "N5ZMVC82G90E4UH3",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-08-07",
+    "published_at": "2026-08-07T17:34:49+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/Z6RFLMUMDT27LG0X/d575e3ae9ee8cb409019895050d587427bff72efc06dae149591d6f5c6c826d8",
+    "document_id": "Z6RFLMUMDT27LG0X",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260807OTHR7ZF4",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/Z6RFLMUMDT27LG0X/d575e3ae9ee8cb409019895050d587427bff72efc06dae149591d6f5c6c826d8",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260807",
+      "submission_date_time": 1786095289000,
+      "broadcast_date_time": 1786095289000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "Z6RFLMUMDT27LG0X",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::Appointment of New Designated Market Maker",
+    "type": "General Announcement",
+    "summary": "General Announcement::Appointment of New Designated Market Maker",
+    "date": "2026-08-07",
+    "published_at": "2026-08-07T17:26:14+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/4WA1DJ4700KM89QH/1efd3e0b95c1ef20a0285af25418c8a6a5c2cadc90308917cdba288d98896abd",
+    "document_id": "4WA1DJ4700KM89QH",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260807OTHR1YAF",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::Appointment of New Designated Market Maker",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        },
+        {
+          "isin_code": "SGXPU03C7780",
+          "stock_code": "GAB",
+          "security_name": "AMOVA SINGAPORE STI ETF S$A",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3J6B"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/4WA1DJ4700KM89QH/1efd3e0b95c1ef20a0285af25418c8a6a5c2cadc90308917cdba288d98896abd",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260807",
+      "submission_date_time": 1786094774000,
+      "broadcast_date_time": 1786094774000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "4WA1DJ4700KM89QH",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-07-31",
+    "published_at": "2026-07-31T17:50:16+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/235GAU9YDDH41B2K/6015356e32d796755115f0ae46b3dae15669bc20e310f45102903eedeade7cc1",
+    "document_id": "235GAU9YDDH41B2K",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260731OTHRGMMR",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/235GAU9YDDH41B2K/6015356e32d796755115f0ae46b3dae15669bc20e310f45102903eedeade7cc1",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260731",
+      "submission_date_time": 1785491415000,
+      "broadcast_date_time": 1785491416000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "235GAU9YDDH41B2K",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-07-24",
+    "published_at": "2026-07-24T17:52:09+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/HM5DYI3MJSL8ALLA/a6c6a14778522566a6ed6be46f7377a564ece648dc07ed9afcf33ef71fa2e6c3",
+    "document_id": "HM5DYI3MJSL8ALLA",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260724OTHR4ASZ",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/HM5DYI3MJSL8ALLA/a6c6a14778522566a6ed6be46f7377a564ece648dc07ed9afcf33ef71fa2e6c3",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260724",
+      "submission_date_time": 1784886729000,
+      "broadcast_date_time": 1784886729000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "HM5DYI3MJSL8ALLA",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-07-17",
+    "published_at": "2026-07-17T17:44:03+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/NB1O7V4YEZTCD3HT/c6abb0b0bca56ce1033e64400b8383d856fbafb113717487aaedb30d50590c18",
+    "document_id": "NB1O7V4YEZTCD3HT",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260717OTHR0TE7",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/NB1O7V4YEZTCD3HT/c6abb0b0bca56ce1033e64400b8383d856fbafb113717487aaedb30d50590c18",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260717",
+      "submission_date_time": 1784281443000,
+      "broadcast_date_time": 1784281443000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "NB1O7V4YEZTCD3HT",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-07-10",
+    "published_at": "2026-07-10T17:36:02+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/0YUP578KHIJDGKPR/b59aec174c0a6d2932123aaed284b0dc9577c4dc9f4e67356c0a45a5fe91cb19",
+    "document_id": "0YUP578KHIJDGKPR",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260710OTHR85SM",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/0YUP578KHIJDGKPR/b59aec174c0a6d2932123aaed284b0dc9577c4dc9f4e67356c0a45a5fe91cb19",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260710",
+      "submission_date_time": 1783676162000,
+      "broadcast_date_time": 1783676162000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "0YUP578KHIJDGKPR",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-07-03",
+    "published_at": "2026-07-03T17:56:18+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/FBU5W0G0SKW439TH/77a6dfe809c97625114ecb6ea72f93ace2d1b78daa9bf8aa138b33793244d612",
+    "document_id": "FBU5W0G0SKW439TH",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260703OTHRJSQN",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/FBU5W0G0SKW439TH/77a6dfe809c97625114ecb6ea72f93ace2d1b78daa9bf8aa138b33793244d612",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260703",
+      "submission_date_time": 1783072578000,
+      "broadcast_date_time": 1783072578000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "FBU5W0G0SKW439TH",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-06-26",
+    "published_at": "2026-06-26T17:29:47+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/HBHUAZX7BXUPQPCR/8cb0f8f630f1350a47dfb4746f716f647b277b7a24a507baaae75d9f810113dc",
+    "document_id": "HBHUAZX7BXUPQPCR",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260626OTHR0PIL",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/HBHUAZX7BXUPQPCR/8cb0f8f630f1350a47dfb4746f716f647b277b7a24a507baaae75d9f810113dc",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260626",
+      "submission_date_time": 1782466187000,
+      "broadcast_date_time": 1782466187000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "HBHUAZX7BXUPQPCR",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-06-19",
+    "published_at": "2026-06-19T17:29:29+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/TR7XRZYDGJMOR66Y/ff92d0822cf296cb5781aaf758377df0123d60ae5d04a9d513f5985631eea2cb",
+    "document_id": "TR7XRZYDGJMOR66Y",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260619OTHRU5PV",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/TR7XRZYDGJMOR66Y/ff92d0822cf296cb5781aaf758377df0123d60ae5d04a9d513f5985631eea2cb",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260619",
+      "submission_date_time": 1781861368000,
+      "broadcast_date_time": 1781861369000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "TR7XRZYDGJMOR66Y",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-06-16",
+    "published_at": "2026-06-16T17:39:02+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/O41MSC7AZI8W4J2S/a9799fe3c6e0f01c760ed8f38772dc092cd50dbffd58e410efe6dfa32f5d9af6",
+    "document_id": "O41MSC7AZI8W4J2S",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260616DVCA5VTH",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/O41MSC7AZI8W4J2S/a9799fe3c6e0f01c760ed8f38772dc092cd50dbffd58e410efe6dfa32f5d9af6",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260616",
+      "submission_date_time": 1781602742000,
+      "broadcast_date_time": 1781602742000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "O41MSC7AZI8W4J2S",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-06-12",
+    "published_at": "2026-06-12T17:30:35+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/DGAG0QDBG5AP803E/516cec6a0f2bc387c39e0f905c68e2124cdc9cf85ae11784160d17aee9d5e528",
+    "document_id": "DGAG0QDBG5AP803E",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260612OTHRMSJD",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/DGAG0QDBG5AP803E/516cec6a0f2bc387c39e0f905c68e2124cdc9cf85ae11784160d17aee9d5e528",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260612",
+      "submission_date_time": 1781256635000,
+      "broadcast_date_time": 1781256635000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "DGAG0QDBG5AP803E",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-06-05",
+    "published_at": "2026-06-05T17:20:15+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/J0NVN6V4YY2UZ4HZ/20ba822081f40dc3ec11b8d2d336f8e389a94d1f9a4cef9cdf8dced51e08c0ae",
+    "document_id": "J0NVN6V4YY2UZ4HZ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260605OTHR3DZF",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/J0NVN6V4YY2UZ4HZ/20ba822081f40dc3ec11b8d2d336f8e389a94d1f9a4cef9cdf8dced51e08c0ae",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260605",
+      "submission_date_time": 1780651215000,
+      "broadcast_date_time": 1780651215000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "J0NVN6V4YY2UZ4HZ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-05-29",
+    "published_at": "2026-05-29T18:01:23+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/A46ASTN0YIDUVECW/bbb4b518e14d1f34a89db1563f9b11133dddd96da98c70df213dc0ff7c20f548",
+    "document_id": "A46ASTN0YIDUVECW",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260529OTHR7CFV",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/A46ASTN0YIDUVECW/bbb4b518e14d1f34a89db1563f9b11133dddd96da98c70df213dc0ff7c20f548",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260529",
+      "submission_date_time": 1780048883000,
+      "broadcast_date_time": 1780048883000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "A46ASTN0YIDUVECW",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-05-22",
+    "published_at": "2026-05-22T17:51:04+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/5E2RT3MUYJUT3EPS/a9e865b3bed96170a7370b511c538848c0b1bdd171051eaccaa111a22b41f6c3",
+    "document_id": "5E2RT3MUYJUT3EPS",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260522OTHRWM8S",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/5E2RT3MUYJUT3EPS/a9e865b3bed96170a7370b511c538848c0b1bdd171051eaccaa111a22b41f6c3",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260522",
+      "submission_date_time": 1779443464000,
+      "broadcast_date_time": 1779443464000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "5E2RT3MUYJUT3EPS",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-05-15",
+    "published_at": "2026-05-15T17:34:26+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/RJ4AEE9VU14WMXZC/a414edc983e0e349da2187893d48a73657827292a1c2965b16e7b57cb83c8bbd",
+    "document_id": "RJ4AEE9VU14WMXZC",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260515OTHRV5YV",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/RJ4AEE9VU14WMXZC/a414edc983e0e349da2187893d48a73657827292a1c2965b16e7b57cb83c8bbd",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260515",
+      "submission_date_time": 1778837666000,
+      "broadcast_date_time": 1778837666000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "RJ4AEE9VU14WMXZC",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-05-08",
+    "published_at": "2026-05-08T17:20:30+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/HG4ADXD57CU8X6TS/cecee4e231d7c1643de41fc9f3b9f0523b2546bb45e712b8f1af28e582ace753",
+    "document_id": "HG4ADXD57CU8X6TS",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260508OTHRK6F3",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/HG4ADXD57CU8X6TS/cecee4e231d7c1643de41fc9f3b9f0523b2546bb45e712b8f1af28e582ace753",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260508",
+      "submission_date_time": 1778232029000,
+      "broadcast_date_time": 1778232030000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "HG4ADXD57CU8X6TS",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-04-30",
+    "published_at": "2026-04-30T17:42:28+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/TNXUGFMIL76TYFX2/3d4fb0856cb1ebb7043874ce302ac083c5eca8b8073c0f7e6114b395c6f7273e",
+    "document_id": "TNXUGFMIL76TYFX2",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260430OTHR3WQM",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/TNXUGFMIL76TYFX2/3d4fb0856cb1ebb7043874ce302ac083c5eca8b8073c0f7e6114b395c6f7273e",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260430",
+      "submission_date_time": 1777542147000,
+      "broadcast_date_time": 1777542148000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "TNXUGFMIL76TYFX2",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-04-24",
+    "published_at": "2026-04-24T17:49:37+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/TKODQD8DKKE8GZAF/9fc245ba9737edde0031d41ae9840101a4cf8fc71f780615d289858bcda357cd",
+    "document_id": "TKODQD8DKKE8GZAF",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260424OTHR7THZ",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/TKODQD8DKKE8GZAF/9fc245ba9737edde0031d41ae9840101a4cf8fc71f780615d289858bcda357cd",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260424",
+      "submission_date_time": 1777024177000,
+      "broadcast_date_time": 1777024177000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "TKODQD8DKKE8GZAF",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-04-17",
+    "published_at": "2026-04-17T18:36:52+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/DN8SIRSB4RAWUTKZ/cd98785e2fdbb958bd1a7b7c87545c8b1eb96a1e4c550bb4848198851510137d",
+    "document_id": "DN8SIRSB4RAWUTKZ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260417OTHR756V",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/DN8SIRSB4RAWUTKZ/cd98785e2fdbb958bd1a7b7c87545c8b1eb96a1e4c550bb4848198851510137d",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260417",
+      "submission_date_time": 1776422212000,
+      "broadcast_date_time": 1776422212000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "DN8SIRSB4RAWUTKZ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-04-10",
+    "published_at": "2026-04-10T17:32:54+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7ZCFTNXKO9DQ86M/9e3d700a1c5e6696bdb06c1c36013c78946c0524e111504b82fcd4d36b5c951e",
+    "document_id": "A7ZCFTNXKO9DQ86M",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260410OTHR5E11",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7ZCFTNXKO9DQ86M/9e3d700a1c5e6696bdb06c1c36013c78946c0524e111504b82fcd4d36b5c951e",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260410",
+      "submission_date_time": 1775813574000,
+      "broadcast_date_time": 1775813574000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "A7ZCFTNXKO9DQ86M",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-04-02",
+    "published_at": "2026-04-02T17:45:58+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/HA2M0RCZ6ORJHAPZ/dc3cf39bc375958c18b627be84d4a8fd3ae37b40c6c2db2d880db029e062e85e",
+    "document_id": "HA2M0RCZ6ORJHAPZ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260402OTHRTD6H",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/HA2M0RCZ6ORJHAPZ/dc3cf39bc375958c18b627be84d4a8fd3ae37b40c6c2db2d880db029e062e85e",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260402",
+      "submission_date_time": 1775123158000,
+      "broadcast_date_time": 1775123158000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "HA2M0RCZ6ORJHAPZ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-03-27",
+    "published_at": "2026-03-27T17:35:59+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/PSO5FR4FTD9NO551/029ca410adccef98bd10cb148f17a5f9632ee2077fa8c001c4f9171c390f4701",
+    "document_id": "PSO5FR4FTD9NO551",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260327OTHRG32O",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/PSO5FR4FTD9NO551/029ca410adccef98bd10cb148f17a5f9632ee2077fa8c001c4f9171c390f4701",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260327",
+      "submission_date_time": 1774604159000,
+      "broadcast_date_time": 1774604159000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "PSO5FR4FTD9NO551",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-03-20",
+    "published_at": "2026-03-20T17:19:23+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/198WXR033CU4O9TY/3fc224a27884f0d9d4492b498a615dd2affd4ea2a639fd996e9abafeae38a15e",
+    "document_id": "198WXR033CU4O9TY",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260320OTHR3WLA",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/198WXR033CU4O9TY/3fc224a27884f0d9d4492b498a615dd2affd4ea2a639fd996e9abafeae38a15e",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260320",
+      "submission_date_time": 1773998363000,
+      "broadcast_date_time": 1773998363000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "198WXR033CU4O9TY",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-03-13",
+    "published_at": "2026-03-13T17:39:32+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/O6WG0556965J2437/59de92aa91f60525c2b1fa60bb3a61cbf06e3c9fa4c44604e9eff160400f3d46",
+    "document_id": "O6WG0556965J2437",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260313OTHRTR2G",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/O6WG0556965J2437/59de92aa91f60525c2b1fa60bb3a61cbf06e3c9fa4c44604e9eff160400f3d46",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260313",
+      "submission_date_time": 1773394772000,
+      "broadcast_date_time": 1773394772000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "O6WG0556965J2437",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-03-06",
+    "published_at": "2026-03-06T17:20:34+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/27HKZLGC03SQB4F7/ae6e836b4ca2da0d839c058874c8f0c2826b651bba2e95b570cb9abaa53ed6f4",
+    "document_id": "27HKZLGC03SQB4F7",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260306OTHROI7U",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/27HKZLGC03SQB4F7/ae6e836b4ca2da0d839c058874c8f0c2826b651bba2e95b570cb9abaa53ed6f4",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260306",
+      "submission_date_time": 1772788834000,
+      "broadcast_date_time": 1772788834000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "27HKZLGC03SQB4F7",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-02-27",
+    "published_at": "2026-02-27T17:58:58+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/9ZSTWIRJAJPCHOQ3/9c7fc191f483d68c097cf9dfd1e6e240bec18f608b10eddbc70ae1ab7e596cf2",
+    "document_id": "9ZSTWIRJAJPCHOQ3",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260227OTHRM6F4",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/9ZSTWIRJAJPCHOQ3/9c7fc191f483d68c097cf9dfd1e6e240bec18f608b10eddbc70ae1ab7e596cf2",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260227",
+      "submission_date_time": 1772186338000,
+      "broadcast_date_time": 1772186338000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "9ZSTWIRJAJPCHOQ3",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Financial Statements and Related Announcement::Half Yearly Results",
+    "type": "Financial Statements",
+    "summary": "Financial Statements and Related Announcement::Half Yearly Results",
+    "date": "2026-02-26",
+    "published_at": "2026-02-26T17:26:52+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/DR23WPE5GNYXXVGF/6e14707bddc87865751c2c2cbfd1be8152e6efbdac88ec103ea0a54b135e60ef",
+    "document_id": "DR23WPE5GNYXXVGF",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260226OTHRQW0J",
+      "sub": "ANNC17",
+      "category_name": "Financial Statements",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Financial Statements and Related Announcement::Half Yearly Results",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        },
+        {
+          "isin_code": "SGXPU03C7780",
+          "stock_code": "GAB",
+          "security_name": "AMOVA SINGAPORE STI ETF S$A",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3J6B"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/DR23WPE5GNYXXVGF/6e14707bddc87865751c2c2cbfd1be8152e6efbdac88ec103ea0a54b135e60ef",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260226",
+      "submission_date_time": 1772098012000,
+      "broadcast_date_time": 1772098012000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "DR23WPE5GNYXXVGF",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-02-20",
+    "published_at": "2026-02-20T17:26:38+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/1PMZDJICG51J97DJ/3daafccc3049d440dc5c8ad901f1bb9ca50525fbb7cc32f857e1d0f9e546fc50",
+    "document_id": "1PMZDJICG51J97DJ",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260220OTHRVSNU",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/1PMZDJICG51J97DJ/3daafccc3049d440dc5c8ad901f1bb9ca50525fbb7cc32f857e1d0f9e546fc50",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260220",
+      "submission_date_time": 1771579597000,
+      "broadcast_date_time": 1771579598000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "1PMZDJICG51J97DJ",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-02-13",
+    "published_at": "2026-02-13T17:25:23+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/P9J3SGSV92MXU5KM/0bb672dca09d7d8ec4fc22c6e47ca138ae7e18540b24277c0e32c549fb603788",
+    "document_id": "P9J3SGSV92MXU5KM",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260213OTHREGNK",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/P9J3SGSV92MXU5KM/0bb672dca09d7d8ec4fc22c6e47ca138ae7e18540b24277c0e32c549fb603788",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260213",
+      "submission_date_time": 1770974723000,
+      "broadcast_date_time": 1770974723000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "P9J3SGSV92MXU5KM",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::Changes to the Issue and Redemption Price Calculation Method and Amendment to the Trust Deed",
+    "type": "General Announcement",
+    "summary": "General Announcement::Changes to the Issue and Redemption Price Calculation Method and Amendment to the Trust Deed",
+    "date": "2026-02-13",
+    "published_at": "2026-02-13T17:24:49+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/9UVM7HJN63HUQVUS/9a0286322e7ad6a88870e8c2eb2f73d8c2ca68b11e54e03fdffbe9ad7e389a1a",
+    "document_id": "9UVM7HJN63HUQVUS",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260213OTHRJOO4",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::Changes to the Issue and Redemption Price Calculation Method and Amendment to the Trust Deed",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        },
+        {
+          "isin_code": "SGXPU03C7780",
+          "stock_code": "GAB",
+          "security_name": "AMOVA SINGAPORE STI ETF S$A",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "3J6B"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/9UVM7HJN63HUQVUS/9a0286322e7ad6a88870e8c2eb2f73d8c2ca68b11e54e03fdffbe9ad7e389a1a",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260213",
+      "submission_date_time": 1770974689000,
+      "broadcast_date_time": 1770974689000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "9UVM7HJN63HUQVUS",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-02-06",
+    "published_at": "2026-02-06T17:44:39+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/4X7RU03AT8IGLJEL/3d11c8ed7bc54e70a95438f3174ed4a73ac0772980a5f6fd660d6d6169c5f591",
+    "document_id": "4X7RU03AT8IGLJEL",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260206OTHR843D",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/4X7RU03AT8IGLJEL/3d11c8ed7bc54e70a95438f3174ed4a73ac0772980a5f6fd660d6d6169c5f591",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260206",
+      "submission_date_time": 1770371078000,
+      "broadcast_date_time": 1770371079000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "4X7RU03AT8IGLJEL",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-01-30",
+    "published_at": "2026-01-30T17:39:25+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/YWFCAA7JDXUUIZ04/28af13e030be7882d39af56141451ca748000887eb0b52b65ae3a64285e49e09",
+    "document_id": "YWFCAA7JDXUUIZ04",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260130OTHRY621",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/YWFCAA7JDXUUIZ04/28af13e030be7882d39af56141451ca748000887eb0b52b65ae3a64285e49e09",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260130",
+      "submission_date_time": 1769765965000,
+      "broadcast_date_time": 1769765965000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "YWFCAA7JDXUUIZ04",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-01-23",
+    "published_at": "2026-01-23T17:41:31+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/REBXKLW94HM732S1/f01e5b8272233267ee5ab0909369e996dbf204878d59546a52a76df301402a21",
+    "document_id": "REBXKLW94HM732S1",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260123OTHRIVSK",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/REBXKLW94HM732S1/f01e5b8272233267ee5ab0909369e996dbf204878d59546a52a76df301402a21",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260123",
+      "submission_date_time": 1769161290000,
+      "broadcast_date_time": 1769161291000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "REBXKLW94HM732S1",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-01-16",
+    "published_at": "2026-01-16T17:41:01+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/3N9UI427LO2TEL68/887056e6d2eea5630a1499ce64a05f20af7b026e9517b2fdb8d48bc2e0d1da1c",
+    "document_id": "3N9UI427LO2TEL68",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260116OTHRLPCZ",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3N9UI427LO2TEL68/887056e6d2eea5630a1499ce64a05f20af7b026e9517b2fdb8d48bc2e0d1da1c",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260116",
+      "submission_date_time": 1768556461000,
+      "broadcast_date_time": 1768556461000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "3N9UI427LO2TEL68",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-01-09",
+    "published_at": "2026-01-09T17:19:20+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/AZA43O181FW2BO1I/aeb022c75a39f0914851dbf5f87dbaf09d0511d3df402d69417dfa37326f6142",
+    "document_id": "AZA43O181FW2BO1I",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260109OTHR5D01",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/AZA43O181FW2BO1I/aeb022c75a39f0914851dbf5f87dbaf09d0511d3df402d69417dfa37326f6142",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260109",
+      "submission_date_time": 1767950360000,
+      "broadcast_date_time": 1767950360000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "AZA43O181FW2BO1I",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2026-01-02",
+    "published_at": "2026-01-02T17:28:05+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/RL9SMWUGO5VG86QV/9fd31edab6eb1213e5a36eeb420a5931a3859aaa57e11f7279374b405acb3b73",
+    "document_id": "RL9SMWUGO5VG86QV",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260102OTHR6NQS",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/RL9SMWUGO5VG86QV/9fd31edab6eb1213e5a36eeb420a5931a3859aaa57e11f7279374b405acb3b73",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260102",
+      "submission_date_time": 1767346085000,
+      "broadcast_date_time": 1767346085000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "RL9SMWUGO5VG86QV",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2025-12-26",
+    "published_at": "2025-12-26T17:23:02+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/RZ35ISEL2TSFDD0B/d8885fa4fb9cdaec7c9b1ffb6fd06108b4a16856c721df5f13f0bd48826cd725",
+    "document_id": "RZ35ISEL2TSFDD0B",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG251226OTHR7BKW",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/RZ35ISEL2TSFDD0B/d8885fa4fb9cdaec7c9b1ffb6fd06108b4a16856c721df5f13f0bd48826cd725",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20251226",
+      "submission_date_time": 1766740982000,
+      "broadcast_date_time": 1766740982000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "RZ35ISEL2TSFDD0B",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2025-12-19",
+    "published_at": "2025-12-19T17:34:20+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/Y9D1QQTSU9H88EO9/c6cd52a20386c5fba74062f223c538a198cef7db2275a71b2b209db41ca7fae2",
+    "document_id": "Y9D1QQTSU9H88EO9",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG251219OTHRIMIV",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/Y9D1QQTSU9H88EO9/c6cd52a20386c5fba74062f223c538a198cef7db2275a71b2b209db41ca7fae2",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20251219",
+      "submission_date_time": 1766136860000,
+      "broadcast_date_time": 1766136860000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "Y9D1QQTSU9H88EO9",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2025-12-12",
+    "published_at": "2025-12-12T17:39:18+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/2RHCPQD6TIGLU0II/b9f6695dac28704b31c4ef7772a12548be0e2b58197aae127347cb478486b788",
+    "document_id": "2RHCPQD6TIGLU0II",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG251212OTHRB3W0",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/2RHCPQD6TIGLU0II/b9f6695dac28704b31c4ef7772a12548be0e2b58197aae127347cb478486b788",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20251212",
+      "submission_date_time": 1765532358000,
+      "broadcast_date_time": 1765532358000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "2RHCPQD6TIGLU0II",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "type": "General Announcement",
+    "summary": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+    "date": "2025-12-05",
+    "published_at": "2025-12-05T17:47:08+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/O0ZBF1OI9QEDUXP7/4f6ca195a5251d07a2ca0cdb881042c44ac9cfe940b9102fcfcd5441403f9fe1",
+    "document_id": "O0ZBF1OI9QEDUXP7",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG251205OTHR04FD",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "General Announcement::NET TANGIBLE ASSETS (\"NTA\") PER UNIT",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/O0ZBF1OI9QEDUXP7/4f6ca195a5251d07a2ca0cdb881042c44ac9cfe940b9102fcfcd5441403f9fe1",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20251205",
+      "submission_date_time": 1764928028000,
+      "broadcast_date_time": 1764928028000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "O0ZBF1OI9QEDUXP7",
+      "sn": null,
+      "product_category": null
+    }
+  }
+]

@@ -1,0 +1,82 @@
+{
+  "evidence_kind": "original_production_email_records",
+  "source": {
+    "file": ".codex-jobs\\20261203-2315-report-fixes\\evidence\\production-run\\email-20261202.html",
+    "sha256": "25a89412bfa6f2db84b618676eefeae07fab203280977aa16b77440586d2fd16",
+    "kind": "original production email rendered records",
+    "run_id": "3cb9419121bc448a95ebd17ceed75520",
+    "as_of": "2026-12-02"
+  },
+  "extracted_source": "tests\\fixtures\\report_fixes\\display\\production-extracted.json",
+  "extracted_source_sha256": "59fed91fc9917020c609ece8d5701d38edb8a8ec269f808bc58691435c150e4f",
+  "raw_records": [
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "market": "A股",
+      "production_category": "重组并购与重大事项",
+      "date": "2026-11-26",
+      "title": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-26/510300_20261126_DXNY.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "market": "A股",
+      "production_category": "重组并购与重大事项",
+      "date": "2026-11-27",
+      "title": "南方基金管理股份有限公司关于旗下基金投资关联方承销证券的关联交易公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-27/510500_20261127_QP05.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "588510",
+      "name": "科创创业人工智能ETF华夏",
+      "market": "A股",
+      "production_category": "重组并购与重大事项",
+      "date": "2026-12-02",
+      "title": "华夏基金管理有限公司关于旗下基金投资关联方承销证券的公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-02/588510_20261202_46C1.pdf",
+      "record_kind": "ordinary_announcement"
+    }
+  ],
+  "as_of": "2026-12-02",
+  "stock_data": [
+    {
+      "stock_code": "510300",
+      "stock_name": "沪深300ETF华泰柏瑞"
+    },
+    {
+      "stock_code": "510500",
+      "stock_name": "中证500ETF南方"
+    },
+    {
+      "stock_code": "588510",
+      "stock_name": "科创创业人工智能ETF华夏"
+    }
+  ],
+  "announcements": {
+    "510300": [
+      {
+        "date": "2026-11-26",
+        "title": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-26/510300_20261126_DXNY.pdf"
+      }
+    ],
+    "510500": [
+      {
+        "date": "2026-11-27",
+        "title": "南方基金管理股份有限公司关于旗下基金投资关联方承销证券的关联交易公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-27/510500_20261127_QP05.pdf"
+      }
+    ],
+    "588510": [
+      {
+        "date": "2026-12-02",
+        "title": "华夏基金管理有限公司关于旗下基金投资关联方承销证券的公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-02/588510_20261202_46C1.pdf"
+      }
+    ]
+  }
+}

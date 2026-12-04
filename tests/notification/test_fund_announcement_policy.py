@@ -10,7 +10,10 @@ import pytest
 from zoneinfo import ZoneInfo
 
 from src.data import announcement_fetcher
-from src.data.announcement_fetcher import AnnouncementFetcher
+from src.data.announcement_fetcher import (
+    AnnouncementFetcher,
+    announcement_display_window,
+)
 from src.data.fund_announcements import classify_fund_notice, is_fund_report
 
 NOW = datetime(2026, 12, 1, 12, tzinfo=ZoneInfo("Asia/Shanghai"))
@@ -447,11 +450,16 @@ def test_explicit_shenzhen_reit_name_can_establish_audit_subject(monkeypatch):
     assert fetcher.get_recent_important_announcements(["180101"])["180101"] == [row]
 
 
-def test_cross_midnight_preserves_actual_request_window_and_boundary(monkeypatch):
+@pytest.mark.parametrize("explicit_session_date", [False, True])
+def test_cross_midnight_preserves_actual_request_window_and_boundary(
+    monkeypatch, explicit_session_date
+):
     row = notice("基金季度报告", age=7)
     start_of_run = NOW.replace(hour=23, minute=59)
     clock = Mock(wraps=datetime)
-    clock.now.return_value = start_of_run
+    clock.now.return_value = (
+        NOW + timedelta(days=1) if explicit_session_date else start_of_run
+    )
     monkeypatch.setattr(announcement_fetcher, "datetime", clock)
     fetcher = AnnouncementFetcher({})
     requests = []
@@ -462,14 +470,141 @@ def test_cross_midnight_preserves_actual_request_window_and_boundary(monkeypatch
         return [{**row, "stock_code": code}]
 
     monkeypatch.setattr(fetcher, "_fetch_fund_disclosures", read)
-    result = fetcher.get_recent_important_announcements(["508091", "159655"], 7, 420)
+    result = fetcher.get_recent_important_announcements(
+        ["508091", "159655"],
+        7,
+        420,
+        **({"as_of": start_of_run} if explicit_session_date else {}),
+    )
     for code in ("508091", "159655"):
         assert result[code] == [{**row, "stock_code": code}]
         diagnostic = fetcher.announcement_diagnostics[code]
         assert diagnostic["coverage_end"] == "2026-12-01"
         assert diagnostic["observed_at"] == start_of_run.isoformat()
         assert diagnostic["coverage_start"] == requests[0][0].isoformat()
+        assert diagnostic["display_as_of"] == "2026-12-01"
+        assert diagnostic["display_cutoff"] == "2026-10-01"
     assert requests == [(NOW.date() - timedelta(days=420), NOW.date())] * 2
+
+
+@pytest.mark.parametrize(
+    "code,title,limit",
+    [
+        ("601985", "普通事项", 3),
+        ("601985", "分红公告", 5),
+        ("508091", "基金收益分配公告", 5),
+    ],
+)
+@pytest.mark.parametrize("dated_count", [0, 2, 5, 7])
+def test_undated_fill_slots_after_dated_notices_but_never_increase_n(
+    monkeypatch, code, title, limit, dated_count
+):
+    from src.notification.report_builders import (
+        _display_truncation_count,
+        build_daily_events_text,
+        build_fund_announcement_notes,
+    )
+
+    dated = [notice(f"{title}{i}", code=code, age=i) for i in range(dated_count)]
+    undated = [
+        {**notice(f"{title}无日期{i}", code=code), "date": value}
+        for i, value in enumerate((None, "", "not-a-date"))
+    ]
+    raw = [undated[0]] + list(reversed(dated)) + undated[1:]
+    fetcher = AnnouncementFetcher({})
+    monkeypatch.setattr(
+        fetcher,
+        "_fetch_fund_disclosures" if code == "508091" else "_fetch_from_sse_backup",
+        lambda *a: raw,
+    )
+    result = fetcher.get_recent_important_announcements([code], 200, 420, as_of=NOW)
+    filled = undated[: max(0, limit - dated_count)]
+    assert result[code] == dated[:limit] + filled
+    state = fetcher.announcement_diagnostics[code]
+    assert state["undated_candidate_count"] == 3
+    assert state["display_invalid_date_count"] == 1
+    assert state["display_candidate_count"] == dated_count
+    assert state["pre_display_candidate_count"] == dated_count + 3
+    assert state["selection_candidate_count"] == dated_count + 3
+    assert state["selection_undated_count"] == 3
+    assert state["returned_undated_count"] == len(filled)
+    expected_n = max(0, dated_count - limit)
+    assert state["display_truncated_count"] == state["truncated_count"] == expected_n
+    assert _display_truncation_count(state) == expected_n
+    text = build_daily_events_text(
+        SimpleNamespace(
+            announcements=result,
+            created_at=NOW,
+            config={},
+            announcement_diagnostics=fetcher.announcement_diagnostics,
+            get_all_dataframe=lambda: None,
+        )
+    )
+    assert text.count("日期待确认") == len(filled)
+    notes = build_fund_announcement_notes(fetcher.announcement_diagnostics)
+    if code == "508091" and expected_n:
+        assert len(notes) == 1 and f"另有 {expected_n} 条" in notes[0]
+    else:
+        assert notes == []
+
+
+def test_one_undated_stock_notice_is_selected_and_rendered(monkeypatch):
+    from src.notification.report_builders import build_daily_events_text
+
+    item = notice("普通事项日期未定", code="601985")
+    item.pop("date")
+    fetcher = AnnouncementFetcher({})
+    monkeypatch.setattr(fetcher, "_fetch_from_sse_backup", lambda *a: [item])
+    result = fetcher.get_recent_important_announcements(["601985"], as_of=NOW)
+    assert result == {"601985": [item]}
+    state = fetcher.announcement_diagnostics["601985"]
+    assert state["display_candidate_count"] == state["truncated_count"] == 0
+    assert state["undated_candidate_count"] == state["returned_undated_count"] == 1
+    text = build_daily_events_text(
+        SimpleNamespace(
+            announcements=result,
+            created_at=NOW,
+            config={},
+            announcement_diagnostics=fetcher.announcement_diagnostics,
+            get_all_dataframe=lambda: None,
+        )
+    )
+    assert text.splitlines() == [
+        "其他",
+        "日期待确认 · A股 · 601985 · 601985 · 普通事项日期未定",
+        "原文：https://example.test/601985/0/普通事项日期未定.pdf",
+    ]
+    assert "另有" not in text
+
+
+def test_cross_midnight_as_of_keeps_collection_selection_and_display_boundary(
+    monkeypatch,
+):
+    from src.notification.report_builders import build_daily_event_rows
+
+    session_date = NOW.replace(hour=23, minute=59)
+    clock = Mock(wraps=datetime)
+    clock.now.return_value = NOW + timedelta(days=1)
+    monkeypatch.setattr(announcement_fetcher, "datetime", clock)
+    rows = [{**notice("基金收益分配公告"), "date": "2026-10-01"}]
+    bounds = []
+    fetcher = AnnouncementFetcher({})
+
+    def read(code, start, end):
+        bounds.append((start, end))
+        return rows
+
+    monkeypatch.setattr(fetcher, "_fetch_fund_disclosures", read)
+    result = fetcher.get_recent_important_announcements(
+        ["508091"], 200, 420, as_of=session_date
+    )
+    assert result == {"508091": rows}
+    assert bounds == [(session_date.date() - timedelta(days=420), session_date.date())]
+    state = fetcher.announcement_diagnostics["508091"]
+    assert state["coverage_end"] == state["display_as_of"] == "2026-12-01"
+    assert state["display_cutoff"] == "2026-10-01"
+    events = build_daily_event_rows(result, {}, None, as_of=session_date)
+    assert len(events) == 1 and events[0]["date"] == "2026-10-01"
 
 
 def test_one_fund_failure_does_not_erase_other_fund_success(monkeypatch):
@@ -504,7 +639,7 @@ def test_inclusive_windows_for_every_class(title, kind, monkeypatch):
     assert fetcher.announcement_diagnostics["508091"]["window_rejected_count"] == 2
 
 
-def test_selection_counts_are_exact_before_report_display_cutoff(monkeypatch):
+def test_selection_counts_are_exact_after_report_display_cutoff(monkeypatch):
     distributions = [notice(f"基金第{i}次收益分配公告", age=i * 20) for i in range(6)]
     raw = distributions + [
         notice("基金季度报告", age=8),
@@ -514,7 +649,7 @@ def test_selection_counts_are_exact_before_report_display_cutoff(monkeypatch):
     fetcher = AnnouncementFetcher({})
     monkeypatch.setattr(fetcher, "_fetch_fund_disclosures", lambda *a: raw)
     assert fetcher.get_recent_important_announcements(["508091"], 7, 420) == {
-        "508091": distributions[:5]
+        "508091": distributions[:4]
     }
     diagnostic = fetcher.announcement_diagnostics["508091"]
     assert {
@@ -530,6 +665,12 @@ def test_selection_counts_are_exact_before_report_display_cutoff(monkeypatch):
             "other_count",
             "selection_limit",
             "truncated_count",
+            "selection_count_version",
+            "display_cutoff",
+            "display_candidate_count",
+            "display_excluded_count",
+            "selection_candidate_count",
+            "display_truncated_count",
         )
     } == {
         "source_count": 9,
@@ -537,20 +678,24 @@ def test_selection_counts_are_exact_before_report_display_cutoff(monkeypatch):
         "policy_rejected_count": 2,
         "window_rejected_count": 1,
         "eligible_count": 6,
-        "returned_count": 5,
-        "important_count": 6,
+        "returned_count": 4,
+        "important_count": 4,
         "other_count": 0,
         "selection_limit": 5,
-        "truncated_count": 1,
+        "truncated_count": 0,
+        "selection_count_version": "display_window_v1",
+        "display_cutoff": "2026-10-01",
+        "display_candidate_count": 4,
+        "display_excluded_count": 2,
+        "selection_candidate_count": 4,
+        "display_truncated_count": 0,
     }
     assert diagnostic["available"] and diagnostic["complete"]
     assert (
         diagnostic["coverage_start"] == (NOW.date() - timedelta(days=420)).isoformat()
     )
     assert diagnostic["coverage_end"] == NOW.date().isoformat()
-    assert (
-        distributions[4]["date"] < "2026-10-01"
-    )  # Later report cutoff is not applied.
+    assert distributions[4]["date"] < diagnostic["display_cutoff"]
     assert set(distributions[0]) == {
         "stock_code",
         "exchange",
@@ -600,6 +745,154 @@ def test_stock_important_and_other_limits_remain_mutually_exclusive(monkeypatch)
         fetcher.get_recent_important_announcements(["601088"])["601088"]
         == important[:5]
     )
+
+
+def test_seven_in_window_notices_return_five_and_only_two_are_truncated(monkeypatch):
+    from src.notification.report_builders import build_fund_announcement_notes
+
+    rows = [notice(f"基金第{i}次收益分配公告", age=i) for i in range(7)]
+    raw = list(reversed(rows)) + [rows[0], notice("基金招募说明书")]
+    fetcher = AnnouncementFetcher({})
+    monkeypatch.setattr(fetcher, "_fetch_fund_disclosures", lambda *a: raw)
+    result = fetcher.get_recent_important_announcements(["508091"], 200, 420, as_of=NOW)
+    assert result["508091"] == rows[:5]
+    state = fetcher.announcement_diagnostics["508091"]
+    assert state["eligible_count"] == 8
+    assert state["policy_rejected_count"] == 1
+    assert state["selection_duplicate_count"] == 1
+    assert state["display_candidate_count"] == state["selection_candidate_count"] == 7
+    assert state["returned_count"] == 5
+    assert state["display_excluded_count"] == 0
+    assert state["display_truncated_count"] == state["truncated_count"] == 2
+    assert build_fund_announcement_notes(fetcher.announcement_diagnostics) == [
+        (
+            "508091 · 上交所：另有 2 条通过白名单、采集与展示窗口的公告，"
+            "因条数上限未列入本次公告结果。"
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    "code,exchange",
+    [("601088", "sse"), ("00700", "hkex"), ("G3B.SI", "sgx"), ("VOO", "sec")],
+)
+def test_old_important_notice_cannot_block_in_window_other_fallback(
+    monkeypatch, code, exchange
+):
+    from src.notification.report_builders import build_fund_announcement_notes
+
+    old = {
+        **notice("分红 Dividend", code=code, age=100),
+        "exchange": exchange,
+        "type": "8-K",
+    }
+    recent = [
+        {
+            **notice(f"ordinary notice {i}", code=code, age=i),
+            "exchange": exchange,
+            "type": "OTHER",
+        }
+        for i in range(5)
+    ]
+    fetcher = AnnouncementFetcher({})
+    # Retain actual acquisition policy; only the source transport is substituted.
+    raw = [old] + list(reversed(recent))
+    if exchange == "sse":
+        monkeypatch.setattr(fetcher, "_fetch_from_sse_backup", lambda *a: raw)
+    elif exchange == "sgx":
+        monkeypatch.setattr(
+            fetcher, "_sgx_provider", lambda: SimpleNamespace(fetch=lambda *a: raw)
+        )
+    else:
+        setattr(
+            fetcher,
+            "_hk_announcements" if exchange == "hkex" else "_us_announcements",
+            SimpleNamespace(fetch=lambda *a: raw),
+        )
+    result = fetcher.get_recent_important_announcements([code], 200, 420, as_of=NOW)
+    assert result[code] == recent[:3]
+    state = fetcher.announcement_diagnostics[code]
+    assert state["ordinary_days"] == 200
+    assert state["dividend_days"] == 420
+    assert state["display_excluded_count"] == 1
+    assert state["important_count"] == 0
+    assert state["other_count"] == state["selection_candidate_count"] == 5
+    assert state["truncated_count"] == 2
+    assert state["selection_branch"] == "other"
+    assert build_fund_announcement_notes(fetcher.announcement_diagnostics) == []
+
+
+@pytest.mark.parametrize(
+    "as_of,months,expected",
+    [
+        ("2026-12-02", 2, "2026-10-02"),
+        ("2024-03-31", 1, "2024-02-29"),
+        ("2025-03-31", 1, "2025-02-28"),
+        ("2026-12-01T16:01:00Z", 24, "2024-12-02"),
+    ],
+)
+def test_display_window_uses_inclusive_shanghai_calendar_months(
+    as_of, months, expected
+):
+    _, actual_months, cutoff = announcement_display_window(
+        {"report": {"events": {"announcement_lookback_months": months}}}, as_of
+    )
+    assert actual_months == months
+    assert cutoff.isoformat() == expected
+
+
+def test_legacy_stock_empty_result_does_not_claim_complete_source_coverage(monkeypatch):
+    fetcher = AnnouncementFetcher({})
+    monkeypatch.setattr(
+        announcement_fetcher.requests,
+        "get",
+        lambda *args, **kwargs: SimpleNamespace(status_code=503),
+    )
+    assert fetcher.get_recent_important_announcements(["601985"], as_of=NOW) == {
+        "601985": []
+    }
+    state = fetcher.announcement_diagnostics["601985"]
+    assert state["source"] == "sina"
+    assert state["available"] is state["complete"] is None
+    assert state["status"] == "selection_only"
+    assert state["selection_candidate_count"] == state["truncated_count"] == 0
+
+
+@pytest.mark.parametrize("months", [0, 25, True, "2", 2.0, None])
+def test_invalid_display_window_fails_before_collection(monkeypatch, months):
+    fetcher = AnnouncementFetcher(
+        {"report": {"events": {"announcement_lookback_months": months}}}
+    )
+    read = Mock()
+    monkeypatch.setattr(fetcher, "fetch_announcements", read)
+    with pytest.raises(ValueError, match="1–24"):
+        fetcher.get_recent_important_announcements(["508091"], as_of=NOW)
+    read.assert_not_called()
+
+
+def test_disclosure_timestamp_and_cutoff_override_report_period_and_date(monkeypatch):
+    rows = [
+        {
+            **notice("基金2025年年度报告"),
+            "published_at": "2026-10-01T16:00:00Z",
+            "date": "2025-12-31",
+        },
+        {**notice("基金2026年年度报告"), "published_at": "2026-10-01T15:59:59Z"},
+        {**notice("基金收益分配公告"), "published_at": "2026-12-03T00:00:00+08:00"},
+    ]
+    fetcher = AnnouncementFetcher({})
+    monkeypatch.setattr(fetcher, "_fetch_fund_disclosures", lambda *a: rows)
+    result = fetcher.get_recent_important_announcements(
+        ["508091"], 200, 420, as_of="2026-12-02"
+    )
+    assert result["508091"] == [rows[0]]
+    state = fetcher.announcement_diagnostics["508091"]
+    assert state["display_cutoff"] == "2026-10-02"
+    assert state["display_excluded_count"] == 1
+    assert (
+        state["window_rejected_count"] == 1
+    )  # Future disclosure rejected at acquisition.
+    assert state["truncated_count"] == 0
 
 
 class Response:

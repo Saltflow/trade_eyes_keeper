@@ -1,0 +1,311 @@
+{
+  "source": {
+    "file": ".codex-jobs\\20261203-2315-report-fixes\\evidence\\production-run\\email-20261202.html",
+    "sha256": "25a89412bfa6f2db84b618676eefeae07fab203280977aa16b77440586d2fd16",
+    "kind": "original production email rendered records",
+    "run_id": "3cb9419121bc448a95ebd17ceed75520",
+    "as_of": "2026-12-02"
+  },
+  "records": [
+    {
+      "code": "09999",
+      "name": "网易",
+      "market": "港股",
+      "production_category": "已除权未派息",
+      "date": "2026-12-02",
+      "title": "2026-12-02 网易 · 金额待公告 · 除权 2026-12-02 · 派息 2026-12-14",
+      "url": "",
+      "record_kind": "rendered_pending_or_placement"
+    },
+    {
+      "code": "000958",
+      "name": "电投产融",
+      "market": "A股",
+      "production_category": "未解禁定增",
+      "date": "2026-12-09",
+      "title": "2026-12-09 电投产融 · 9.43亿股 · 占总股本 5.15% · 定增价 5.30元 · 解禁 2026-12-09",
+      "url": "",
+      "record_kind": "rendered_pending_or_placement"
+    },
+    {
+      "code": "601985",
+      "name": "中国核电",
+      "market": "A股",
+      "production_category": "未解禁定增",
+      "date": "2028-01-10",
+      "title": "2028-01-10 中国核电 · 16.85亿股 · 占总股本 8.19% · 定增价 8.31元 · 解禁 2028-01-10",
+      "url": "",
+      "record_kind": "rendered_pending_or_placement"
+    },
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "market": "A股",
+      "production_category": "重组并购与重大事项",
+      "date": "2026-11-26",
+      "title": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-26/510300_20261126_DXNY.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "market": "A股",
+      "production_category": "重组并购与重大事项",
+      "date": "2026-11-27",
+      "title": "南方基金管理股份有限公司关于旗下基金投资关联方承销证券的关联交易公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-27/510500_20261127_QP05.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "588510",
+      "name": "科创创业人工智能ETF华夏",
+      "market": "A股",
+      "production_category": "重组并购与重大事项",
+      "date": "2026-12-02",
+      "title": "华夏基金管理有限公司关于旗下基金投资关联方承销证券的公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-02/588510_20261202_46C1.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "002594",
+      "name": "比亚迪",
+      "market": "A股",
+      "production_category": "财报业绩",
+      "date": "2026-12-02",
+      "title": "比亚迪：2026年11月产销快报",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002594&id=12736105",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "000958",
+      "name": "电投产融",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-10-26",
+      "title": "电投产融：关于2026年特别分红权益分派实施的公告",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=000958&id=12659108",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "159209",
+      "name": "红利质量ETF招商",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-11-11",
+      "title": "招商中证全指红利质量交易型开放式指数证券投资基金2026年度第十次分红公告",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-11-11/1225665928.PDF",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "159209",
+      "name": "红利质量ETF招商",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-10-19",
+      "title": "招商中证全指红利质量交易型开放式指数证券投资基金2026年度第九次分红公告",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-10-19/1225608396.PDF",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "508091",
+      "name": "华夏凯德消费REIT",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-11-26",
+      "title": "华夏基金管理有限公司关于华夏凯德消费封闭式基础设施证券投资基金收益分配的公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-26/508091_20261126_781Y.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "520550",
+      "name": "港股红利低波ETF招商",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-11-11",
+      "title": "招商恒生港股通红利低波动交易型开放式指数证券投资基金2026年度第十次分红公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-11/520550_20261111_NST6.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "520550",
+      "name": "港股红利低波ETF招商",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-10-19",
+      "title": "招商恒生港股通红利低波动交易型开放式指数证券投资基金2026年度第九次分红公告",
+      "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-10-19/520550_20261019_DQ8N.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "601088",
+      "name": "中国神华",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-10-16",
+      "title": "中国神华：2026年半年度权益分派实施公告",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=601088&id=12643793",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "601985",
+      "name": "中国核电",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-10-16",
+      "title": "中国核电：2026年半年度权益分派实施公告",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=601985&id=12643770",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "601985",
+      "name": "中国核电",
+      "market": "A股",
+      "production_category": "分红派息",
+      "date": "2026-10-16",
+      "title": "中国核电：北京市中伦律师事务所关于中国核能电力股份有限公司差异化分红事项的法律意见书",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=601985&id=12643769",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "01339",
+      "name": "中国人民保险集团",
+      "market": "港股",
+      "production_category": "分红派息",
+      "date": "2026-10-29",
+      "title": "海外監管公告 - 中國人保2026年半年度權益分派實施公告",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1029/2026102901281_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "09999",
+      "name": "网易",
+      "market": "港股",
+      "production_category": "分红派息",
+      "date": "2026-11-19",
+      "title": "2026年9月30日止第三季度股息公告",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1119/2026111900511_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "G3B.SI",
+      "name": "Amova STI ETF S$D",
+      "market": "新加坡",
+      "production_category": "分红派息",
+      "date": "2026-11-30",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "01088",
+      "name": "中国神华",
+      "market": "港股",
+      "production_category": "股权融资与解禁",
+      "date": "2026-12-01",
+      "title": "完成根據一般授權配售新H股",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120102077_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "01088",
+      "name": "中国神华",
+      "market": "港股",
+      "production_category": "股权融资与解禁",
+      "date": "2026-11-27",
+      "title": "根據一般授權配售新H股",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1127/2026112700004_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "002594",
+      "name": "比亚迪",
+      "market": "A股",
+      "production_category": "例行披露",
+      "date": "2026-12-02",
+      "title": "比亚迪：H股公告(股份发行人及根据《上市规则》第十九B章上市的香港预托证券发行人的证券变动月报表)",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002594&id=12736106",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "01088",
+      "name": "中国神华",
+      "market": "港股",
+      "production_category": "例行披露",
+      "date": "2026-12-01",
+      "title": "建議註冊發行債務融資工具和公司債券及2026年第四次臨時股東會通告",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120102267_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "09999",
+      "name": "网易",
+      "market": "港股",
+      "production_category": "例行披露",
+      "date": "2026-12-01",
+      "title": "翌日披露報表",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120101343_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "09999",
+      "name": "网易",
+      "market": "港股",
+      "production_category": "例行披露",
+      "date": "2026-11-30",
+      "title": "翌日披露報表",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1130/2026113000377_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "09999",
+      "name": "网易",
+      "market": "港股",
+      "production_category": "例行披露",
+      "date": "2026-11-26",
+      "title": "翌日披露報表",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1126/2026112600302_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "09999",
+      "name": "网易",
+      "market": "港股",
+      "production_category": "例行披露",
+      "date": "2026-11-25",
+      "title": "翌日披露報表",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1125/2026112500269_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "002594",
+      "name": "比亚迪",
+      "market": "A股",
+      "production_category": "其他",
+      "date": "2026-11-28",
+      "title": "比亚迪：关于2024年员工持股计划第二个锁定期届满的公告",
+      "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002594&id=12728750",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "01816",
+      "name": "中广核电力",
+      "market": "港股",
+      "production_category": "其他",
+      "date": "2026-12-01",
+      "title": "海外監管公告 - 國浩律師（深圳）事務所關於中國廣核電力股份有限公司提前贖回A股可轉換公司債券之法律意見書",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120103389_c.pdf",
+      "record_kind": "ordinary_announcement"
+    },
+    {
+      "code": "VOO",
+      "name": "标普500 ETF-Vanguard",
+      "market": "美股",
+      "production_category": "其他",
+      "date": "2026-11-27",
+      "title": "NPORT-P · 基金投资组合披露",
+      "url": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000657/0000036405-26-000657-index.htm",
+      "record_kind": "ordinary_announcement"
+    }
+  ]
+}

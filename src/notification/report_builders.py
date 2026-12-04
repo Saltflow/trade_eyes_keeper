@@ -3,13 +3,20 @@
 from __future__ import annotations
 
 import html as html_lib
-from datetime import date, datetime
+import re
+from datetime import date
+from decimal import Decimal, InvalidOperation
 from itertools import groupby
 
 import numpy as np
 import pandas as pd
-from zoneinfo import ZoneInfo
 
+from ..data.announcement_fetcher import (
+    ANNOUNCEMENT_SELECTION_VERSION,
+    IMPORTANT_ANNOUNCEMENT_LIMIT,
+    OTHER_ANNOUNCEMENT_LIMIT,
+    announcement_display_window,
+)
 from ..data.fund_announcements import classify_fund_notice
 from ..instruments.classifier import classify_instrument
 from ..instruments.models import InstrumentType
@@ -93,6 +100,25 @@ def _is_mainland_fund(code: str) -> bool:
         and len(code) == 6
         and classify_instrument(code) != InstrumentType.EQUITY
     )
+
+
+def _is_legal_opinion_document(item: dict) -> bool:
+    """Q40–45: explicit Chinese legal document forms override display categories.
+
+    Check each title/provider label separately: isolated lawyer/law/opinion
+    words (or words split across fields) are not document-form evidence. This
+    does not change acquisition eligibility, selection, or English form rules.
+    """
+    simplified = str.maketrans("師務見書", "师务见书")
+    for field in ("title", "category", "type"):
+        text = str(item.get(field) or "").translate(simplified)
+        # Do not connect a lawyer mention to another document across clauses
+        # or combined provider labels (e.g. "律师参与... / 保荐机构意见书").
+        if "法律意见书" in text or re.search(
+            r"律师(?:事务所)?[^。；;，,、/|\\\r\n]*意见书", text
+        ):
+            return True
+    return False
 
 
 def _fund_event_category(item: dict, code: str) -> tuple[int, str] | None:
@@ -277,20 +303,141 @@ def _event_date(value):
 
 
 def group_daily_event_rows(events):
-    """Stable category/market/instrument groups for every presentation channel."""
+    """Category groups preserve the shared cross-market date order."""
     for _, rows in groupby(
         events,
-        key=lambda row: (row["priority"], row["category"], row["market"], row["code"]),
+        key=lambda row: (row["priority"], row["category"]),
     ):
         rows = list(rows)
         first = rows[0]
         yield {
             "category": first["category_label"],
-            "market": first["market_label"],
-            "code": first["code"],
-            "name": first["name"],
             "rows": rows,
         }
+
+
+def _event_cash_text(value):
+    """Format the supplied amount without display rounding or float conversion."""
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    if not amount.is_finite():
+        return None
+    if amount == 0:
+        return "0"
+    text = format(amount, "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def _event_source_links(item):
+    """Keep every supplied source URL and its explicit component reference."""
+    urls = item.get("source_urls")
+    urls = list(urls) if isinstance(urls, (list, tuple)) else []
+    refs = {}
+    for component in item.get("components") or []:
+        if not isinstance(component, dict):
+            continue
+        url = html_lib.unescape(_safe_html_url(component.get("source_url")))
+        if url:
+            urls.append(url)
+            ref = str(component.get("ref") or "")
+            refs.setdefault(url, [])
+            if ref and ref not in refs[url]:
+                refs[url].append(ref)
+    urls.append(item.get("source_url") or item.get("url"))
+    links, seen = [], set()
+    for raw in urls:
+        url = html_lib.unescape(_safe_html_url(raw))
+        if not url or url in seen:
+            continue
+        seen.add(url)
+        for ref in refs.get(url) or [""]:
+            links.append({"url": url, "ref": ref})
+    return links
+
+
+def daily_event_display_rows(row):
+    """Plain display facts shared by HTML, TeX and both Bot channels.
+
+    A routine summary is positioned at its latest member date; all members keep
+    their full identity and links. Display lines do not affect event counting.
+    """
+    members = row.get("members") or [row]
+    entries = []
+    if len(members) > 1:
+        entries.append((row, f"{row['kind']} · {len(members)}份", []))
+    entries.extend(
+        (
+            member,
+            member["title"],
+            member.get("source_links", _event_source_links(member)),
+        )
+        for member in members
+    )
+    result = []
+    for member, title, links in entries:
+        code = str(member.get("code") or "")
+        codes = member.get("codes") or [code]
+        names = member.get("names") or {code: member.get("name") or code}
+        market = member.get("market_label") or EVENT_MARKETS.get(
+            _detect_fine_group(code), "其他"
+        )
+        result.append(
+            {
+                "date": member.get("date") or "日期待确认",
+                "detail": " · ".join(
+                    (
+                        market,
+                        "/".join(codes),
+                        "/".join(names.get(c) or c for c in codes),
+                        title,
+                    )
+                ),
+                "source_links": links,
+            }
+        )
+    return result
+
+
+def _merge_fund_document_rows(events):
+    """Merge selected mainland fund documents, never selection slots or N.
+
+    Only an exact title, full HTML-unescaped URL and valid date establish shared
+    evidence. ``codes``/``names`` describe one document, unlike routine ``members``
+    which count separate documents. Existing per-instrument dedup stays upstream.
+    """
+    result, documents = [], {}
+    for row in events:
+        if (
+            row["priority"] != 3
+            or not _is_mainland_fund(row["code"])
+            or not row["url"]
+            or not _event_date(row["date"])
+        ):
+            result.append(row)
+            continue
+        url = html_lib.unescape(row["url"])
+        key = (row["title"], url, row["date"])
+        target = documents.get(key)
+        if target is None:
+            documents[key] = row
+        elif row["code"] not in target.get("codes", [target["code"]]):
+            names = dict(target.get("names") or {target["code"]: target["name"]})
+            names[row["code"]] = row["name"]
+            # The lowest code supplies the representative row, independent of
+            # directory iteration order. Every participating identity is retained.
+            if row["code"] < target["code"]:
+                target.update(row)
+            target.update(
+                codes=sorted(names),
+                names={code: names[code] for code in sorted(names)},
+                url=url,
+                source_links=[{"url": url, "ref": ""}],
+            )
+            continue
+        result.append(row)
+    return result
 
 
 def build_daily_event_rows(
@@ -326,11 +473,10 @@ def build_daily_event_rows(
             seen_fund_dividends.append(item)
         ex_date = str(item.get("ex_date", "") or "")
         payment_date = str(item.get("payment_date", "") or "")
-        cash_per_share = _event_number(item.get("cash_per_share"))
+        cash_per_share = _event_cash_text(item.get("cash_per_share"))
         currency = str(item.get("currency", "") or "").strip().upper()
-        name = row_map.get(code, {}).get("stock_name", "")
         amount = (
-            f"每股/份现金 {currency + ' ' if currency else ''}{cash_per_share:.4f}"
+            f"每股/份现金 {currency + ' ' if currency else ''}{cash_per_share}"
             if cash_per_share is not None
             else "金额待公告"
         )
@@ -342,27 +488,14 @@ def build_daily_event_rows(
                 "date": ex_date,
                 "code": code,
                 "kind": status,
-                "title": f"{name} · {amount} · {schedule}",
-                "url": str(item.get("source_url") or ""),
+                "title": f"{amount} · {schedule}",
+                "url": html_lib.unescape(_safe_html_url(item.get("source_url"))),
+                "source_links": _event_source_links(item),
                 "category": 2,
                 "priority": 0 if status == "已除权未派息" else 1,
             }
         )
-    months = (
-        ((config or {}).get("report") or {})
-        .get("events", {})
-        .get("announcement_lookback_months", 2)
-    )
-    if type(months) is not int or not 1 <= months <= 24:
-        raise ValueError("公告展示期限要求1–24个自然月")
-    report_date = (
-        _event_date(as_of)
-        if as_of is not None
-        else datetime.now(ZoneInfo("Asia/Shanghai")).date()
-    )
-    if report_date is None:
-        raise ValueError("报表日期无效")
-    cutoff = (pd.Timestamp(report_date) - pd.DateOffset(months=months)).date()
+    _, _, cutoff = announcement_display_window(config, as_of)
     seen = set()
     for code, items in (announcements or {}).items():
         for item in items or []:
@@ -375,10 +508,15 @@ def build_daily_event_rows(
                     continue
                 title = str(item.get("title", "未命名公告") or "未命名公告")
                 url = html_lib.unescape(_safe_html_url(item.get("url")))
-                fund_category = _fund_event_category(item, str(code))
-                category, subtype = (
-                    fund_category if fund_category is not None else _event_category(item)
-                )
+                if _is_legal_opinion_document(item):
+                    category, subtype = 5, "其他"
+                else:
+                    fund_category = _fund_event_category(item, str(code))
+                    category, subtype = (
+                        fund_category
+                        if fund_category is not None
+                        else _event_category(item)
+                    )
             else:
                 date, title, url = "", str(item), ""
                 category, subtype = 5, "其他"
@@ -393,6 +531,7 @@ def build_daily_event_rows(
                     "kind": subtype,
                     "title": title,
                     "url": url,
+                    "source_links": [{"url": url, "ref": ""}] if url else [],
                     "category": category,
                     "priority": 3,
                 }
@@ -401,7 +540,6 @@ def build_daily_event_rows(
         if not isinstance(item, dict):
             continue
         unlock_date = str(item.get("unlock_date", "") or "")
-        name = row_map.get(str(code), {}).get("stock_name", "")
         issue_num = _event_number(item.get("issue_num"))
         issue_price = _event_number(item.get("issue_price"))
         pct_of_total = _event_number(item.get("pct_of_total"))
@@ -416,12 +554,13 @@ def build_daily_event_rows(
                 "code": str(code),
                 "kind": "未解禁定增",
                 "title": (
-                    f"{name} · {issue_num_text} · "
+                    f"{issue_num_text} · "
                     f"占总股本 {_fmt(pct_of_total, '%', '.2f')} · "
                     f"定增价 {_fmt(issue_price, '元', '.2f')} · "
                     f"解禁 {unlock_date or '待确认'}"
                 ),
                 "url": "",
+                "source_links": [],
                 "category": 3,
                 "priority": 2,
             }
@@ -434,24 +573,31 @@ def build_daily_event_rows(
         )
         event["market"] = _detect_fine_group(event["code"])
         event["market_label"] = EVENT_MARKETS[event["market"]]
-        event["name"] = str(
-            row_map.get(event["code"], {}).get("stock_name") or event["code"]
+        raw_name = row_map.get(event["code"], {}).get("stock_name")
+        event["name"] = (
+            str(raw_name).strip()
+            if isinstance(raw_name, str) and raw_name.strip()
+            else event["code"]
         )
+    events = _merge_fund_document_rows(events)
     events.sort(
         key=lambda row: (
             row["priority"],
             row["category"],
-            tuple(EVENT_MARKETS).index(row["market"]),
-            row["code"],
             not bool(_event_date(row["date"])),
             -(_event_date(row["date"]).toordinal() if _event_date(row["date"]) else 0),
+            row["code"],
             row["title"],
             row["url"],
         )
     )
     combined, routine = [], {}
     for row in events:
-        if row["category"] == 4 and row["kind"] in {"翌日披露", "证券变动月报表"}:
+        if (
+            "codes" not in row
+            and row["category"] == 4
+            and row["kind"] in {"翌日披露", "证券变动月报表"}
+        ):
             key = (row["market"], row["code"], row["kind"])
             if key in routine:
                 routine[key]["members"].append(row)
@@ -462,12 +608,98 @@ def build_daily_event_rows(
     return combined
 
 
+def _display_truncation_count(state):
+    """Validate the saved selection contract; never consult current config/rows."""
+    if state.get("selection_count_version") != ANNOUNCEMENT_SELECTION_VERSION:
+        return None
+    keys = (
+        "selection_input_count",
+        "eligible_count",
+        "pre_display_candidate_count",
+        "display_candidate_count",
+        "undated_candidate_count",
+        "display_excluded_count",
+        "display_invalid_date_count",
+        "display_future_count",
+        "selection_duplicate_count",
+        "selection_policy_rejected_count",
+        "important_count",
+        "other_count",
+        "important_undated_count",
+        "other_undated_count",
+        "selection_candidate_count",
+        "selection_undated_count",
+        "returned_count",
+        "returned_undated_count",
+        "display_truncated_count",
+        "truncated_count",
+    )
+    if any(type(state.get(k)) is not int or state[k] < 0 for k in keys):
+        return None
+    months = state.get("display_lookback_months")
+    if not isinstance(state.get("display_as_of"), str):
+        return None
+    try:
+        _, _, cutoff = announcement_display_window(
+            {"report": {"events": {"announcement_lookback_months": months}}},
+            state["display_as_of"],
+        )
+    except (TypeError, ValueError):
+        return None
+    if state.get("display_cutoff") != cutoff.isoformat():
+        return None
+    important, other = state["important_count"], state["other_count"]
+    branch = "important" if important else "other" if other else "none"
+    limit = IMPORTANT_ANNOUNCEMENT_LIMIT if important else OTHER_ANNOUNCEMENT_LIMIT
+    candidates = important if important else other
+    important_undated = state["important_undated_count"]
+    other_undated = state["other_undated_count"]
+    undated = important_undated if important else other_undated
+    dated_candidates = candidates - undated
+    returned = state["returned_count"]
+    returned_undated = state["returned_undated_count"]
+    count = state["display_truncated_count"]
+    if (
+        state.get("selection_branch") != branch
+        or type(state.get("selection_limit")) is not int
+        or state["selection_limit"] != limit
+        or state["selection_candidate_count"] != candidates
+        or important_undated > important
+        or other_undated > other
+        or state["undated_candidate_count"] != important_undated + other_undated
+        or state["selection_undated_count"] != undated
+        or returned != min(limit, candidates)
+        or returned_undated != min(undated, max(0, limit - dated_candidates))
+        or count != dated_candidates - (returned - returned_undated)
+        or state["truncated_count"] != count
+        or state["display_candidate_count"]
+        != important + other - state["undated_candidate_count"]
+        or state["display_invalid_date_count"] > state["undated_candidate_count"]
+        or state["pre_display_candidate_count"]
+        != (
+            state["display_candidate_count"]
+            + state["display_excluded_count"]
+            + state["undated_candidate_count"]
+            + state["display_future_count"]
+        )
+        or state["selection_input_count"]
+        != (
+            state["pre_display_candidate_count"]
+            + state["selection_duplicate_count"]
+            + state["selection_policy_rejected_count"]
+        )
+        or state["eligible_count"] != state["selection_input_count"]
+    ):
+        return None
+    return count
+
+
 def build_fund_announcement_notes(diagnostics) -> list[str]:
     """Project supplied collection evidence; never fetch or reclassify notices.
 
-    Counts are before report display expiry. Only the explicit truncated_count
-    is displayed; consistency checks use reported counters, not rendered rows.
-    Missing diagnostics are normal for historical sessions and produce no text.
+    Only versioned, internally consistent window/branch counters establish N.
+    Old sessions remain readable, but old pre-display counts never become new N.
+    Missing diagnostics produce neither a number nor an invented coverage gap.
     Returns plain text so each renderer applies its own escaping exactly once.
     """
     if not isinstance(diagnostics, dict):
@@ -495,24 +727,18 @@ def build_fund_announcement_notes(diagnostics) -> list[str]:
                 f"（错误类型：{error_type or '未知错误类型'}）。"
             )
             continue
-        count = state.get("truncated_count")
-        eligible = state.get("eligible_count")
-        returned = state.get("returned_count")
+        count = _display_truncation_count(state)
         if (
             state.get("available") is True
             and state.get("complete") is True
             and state.get("status") == "ok"
             and state.get("selection_applied") is True
             and not state.get("error")
-            and all(
-                type(value) is int and value >= 0
-                for value in (count, eligible, returned)
-            )
+            and count is not None
             and count > 0
-            and eligible == returned + count
         ):
             notes.append(
-                f"{code} · {source}：另有 {count} 条通过白名单与采集窗口的公告，"
+                f"{code} · {source}：另有 {count} 条通过白名单、采集与展示窗口的公告，"
                 "因条数上限未列入本次公告结果。"
             )
     return notes
@@ -529,26 +755,14 @@ def build_daily_events_text(session, stock_data=None) -> str:
         config=getattr(session, "config", None),
     )
     lines = []
-    last = None
     for group in group_daily_event_rows(rows):
-        heading = (group["category"], group["market"])
-        if heading != last:
-            lines.append(_html_escape(" · ".join(heading)))
-            last = heading
-        lines.append(f"{_html_escape(group['code'])} {_html_escape(group['name'])}")
+        lines.append(_html_escape(group["category"]))
         for row in group["rows"]:
-            members = row.get("members") or [row]
-            if len(members) > 1:
-                lines.append(f"{_html_escape(row['kind'])} {len(members)}份")
-            for member in members:
-                lines.append(
-                    f"{_html_escape(member['date'] or '日期待确认')} · {_html_escape(member['title'])}"
-                    + (
-                        f"\n原文：{_html_escape(member['url'])}"
-                        if member.get("url")
-                        else ""
-                    )
-                )
+            for display in daily_event_display_rows(row):
+                lines.append(_html_escape(display["date"] + " · " + display["detail"]))
+                for link in display["source_links"]:
+                    label = "原文" + (f" · {link['ref']}" if link["ref"] else "")
+                    lines.append(_html_escape(label + "：" + link["url"]))
     lines.extend(
         _html_escape(note)
         for note in build_fund_announcement_notes(

@@ -1,0 +1,1490 @@
+{
+  "schema_version": 1,
+  "source": "etnet firstshanghai quote_dividend public pages",
+  "capture_kind": "live_http_get_original_response_bytes",
+  "samples": [
+    {
+      "code": "09999",
+      "file": "09999_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=9999",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=9999",
+      "retrieved_at": "2026-12-03T15:36:33.723758+00:00",
+      "sha256": "80e02b8b9936be4daa2717450910ac905e3ecd2d6c375abc7b9cbb4830e7c1f1",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/11/19",
+          "financial_year": "2026/12",
+          "description": "第三次中期息美元 0.117",
+          "ex_date": "2026/12/02",
+          "payment_date": "2026/12/14"
+        },
+        {
+          "published_at": "2026/08/20",
+          "financial_year": "2026/12",
+          "description": "第二次中期息美元 0.096",
+          "ex_date": "2026/09/02",
+          "payment_date": "2026/09/15"
+        },
+        {
+          "published_at": "2026/05/21",
+          "financial_year": "2026/12",
+          "description": "第一次中期息美元 0.144",
+          "ex_date": "2026/06/04",
+          "payment_date": "2026/06/15"
+        },
+        {
+          "published_at": "2026/02/11",
+          "financial_year": "2025/12",
+          "description": "末期息美元 0.232",
+          "ex_date": "2026/03/13",
+          "payment_date": "2026/03/25"
+        },
+        {
+          "published_at": "2025/11/20",
+          "financial_year": "2025/12",
+          "description": "第三次中期息美元 0.114",
+          "ex_date": "2025/12/04",
+          "payment_date": "2025/12/16"
+        },
+        {
+          "published_at": "2025/08/14",
+          "financial_year": "2025/12",
+          "description": "第二次中期息美元 0.114",
+          "ex_date": "2025/08/27",
+          "payment_date": "2025/09/08"
+        },
+        {
+          "published_at": "2025/05/15",
+          "financial_year": "2025/12",
+          "description": "第一次中期息美元 0.135",
+          "ex_date": "2025/05/29",
+          "payment_date": "2025/06/10"
+        },
+        {
+          "published_at": "2025/02/20",
+          "financial_year": "2024/12",
+          "description": "末期息美元 0.24405",
+          "ex_date": "2025/03/05",
+          "payment_date": "2025/03/17"
+        },
+        {
+          "published_at": "2024/11/14",
+          "financial_year": "2024/12",
+          "description": "第三次中期息美元 0.087",
+          "ex_date": "2024/11/28",
+          "payment_date": "2024/12/10"
+        },
+        {
+          "published_at": "2024/08/22",
+          "financial_year": "2024/12",
+          "description": "第二次中期息美元 0.087",
+          "ex_date": "2024/09/05",
+          "payment_date": "2024/09/17"
+        },
+        {
+          "published_at": "2024/05/23",
+          "financial_year": "2024/12",
+          "description": "第一次中期息美元 0.099",
+          "ex_date": "2024/06/05",
+          "payment_date": "2024/06/17"
+        },
+        {
+          "published_at": "2024/02/29",
+          "financial_year": "2023/12",
+          "description": "末期息美元 0.21597",
+          "ex_date": "2024/03/13",
+          "payment_date": "2024/03/25"
+        },
+        {
+          "published_at": "2023/11/16",
+          "financial_year": "2023/12",
+          "description": "第三次中期息美元 0.099",
+          "ex_date": "2023/11/30",
+          "payment_date": "2023/12/12"
+        },
+        {
+          "published_at": "2023/08/24",
+          "financial_year": "2023/12",
+          "description": "第二次中期息美元 0.105",
+          "ex_date": "2023/09/07",
+          "payment_date": "2023/09/19"
+        },
+        {
+          "published_at": "2023/05/25",
+          "financial_year": "2023/12",
+          "description": "第一次中期息美元 0.093",
+          "ex_date": "2023/06/08",
+          "payment_date": "2023/06/21"
+        },
+        {
+          "published_at": "2023/02/23",
+          "financial_year": "2022/12",
+          "description": "末期息美元 0.054",
+          "ex_date": "2023/03/08",
+          "payment_date": "2023/03/21"
+        },
+        {
+          "published_at": "2022/11/17",
+          "financial_year": "2022/12",
+          "description": "第三次中期息美元 0.087",
+          "ex_date": "2022/12/01",
+          "payment_date": "2022/12/13"
+        },
+        {
+          "published_at": "2022/08/18",
+          "financial_year": "2022/12",
+          "description": "第二次中期息美元 0.072",
+          "ex_date": "2022/08/31",
+          "payment_date": "2022/09/13"
+        },
+        {
+          "published_at": "2022/05/24",
+          "financial_year": "2022/12",
+          "description": "第一次中期息美元 0.0644",
+          "ex_date": "2022/06/07",
+          "payment_date": "2022/06/20"
+        },
+        {
+          "published_at": "2022/02/24",
+          "financial_year": "2021/12",
+          "description": "末期息美元 0.081",
+          "ex_date": "2022/03/10",
+          "payment_date": "2022/03/22"
+        },
+        {
+          "published_at": "2021/11/16",
+          "financial_year": "2021/12",
+          "description": "第三次中期息美元 0.045",
+          "ex_date": "2021/11/30",
+          "payment_date": "2021/12/13"
+        },
+        {
+          "published_at": "2021/08/31",
+          "financial_year": "2021/12",
+          "description": "第二次中期息美元 0.048",
+          "ex_date": "2021/09/13",
+          "payment_date": "2021/09/27"
+        },
+        {
+          "published_at": "2021/05/18",
+          "financial_year": "2021/12",
+          "description": "第一次中期息美元 0.06",
+          "ex_date": "2021/06/02",
+          "payment_date": "2021/06/15"
+        },
+        {
+          "published_at": "2021/02/25",
+          "financial_year": "2020/12",
+          "description": "末期息美元 0.012",
+          "ex_date": "2021/03/11",
+          "payment_date": "2021/03/23"
+        },
+        {
+          "published_at": "2020/11/19",
+          "financial_year": "2020/12",
+          "description": "第三次中期息美元 0.039",
+          "ex_date": "2020/12/03",
+          "payment_date": "2020/12/15"
+        },
+        {
+          "published_at": "2020/08/13",
+          "financial_year": "2020/12",
+          "description": "第二次中期息美元 0.0594",
+          "ex_date": "2020/08/27",
+          "payment_date": "2020/09/14"
+        },
+        {
+          "published_at": "2020/06/02",
+          "financial_year": "2020/12",
+          "description": "第一次中期息美元 0.0464",
+          "ex_date": "2020/06/11",
+          "payment_date": "2020/06/23"
+        }
+      ]
+    },
+    {
+      "code": "00728",
+      "file": "00728_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=728",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=728",
+      "retrieved_at": "2026-12-03T15:36:33.756698+00:00",
+      "sha256": "538db5e3d456f2ce79f1c26c8a880a89b9edfa59cb10805b21c3b5f8475b148b",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/08/20",
+          "financial_year": "2026/12",
+          "description": "中期息人民幣 0.1606 或港元 0.185633",
+          "ex_date": "2026/09/02",
+          "payment_date": "2026/10/13"
+        },
+        {
+          "published_at": "2026/03/24",
+          "financial_year": "2025/12",
+          "description": "末期息人民幣 0.0908 或港元 0.10391",
+          "ex_date": "2026/06/02",
+          "payment_date": "2026/07/08"
+        },
+        {
+          "published_at": "2025/08/14",
+          "financial_year": "2025/12",
+          "description": "中期息人民幣 0.1812 或港元 0.199264",
+          "ex_date": "2025/08/27",
+          "payment_date": "2025/09/30"
+        },
+        {
+          "published_at": "2025/03/25",
+          "financial_year": "2024/12",
+          "description": "末期息人民幣 0.0927 或港元 0.100637",
+          "ex_date": "2025/06/03",
+          "payment_date": "2025/07/18"
+        },
+        {
+          "published_at": "2024/08/20",
+          "financial_year": "2024/12",
+          "description": "中期息人民幣 0.1671 或港元 0.182289",
+          "ex_date": "2024/09/03",
+          "payment_date": "2024/10/18"
+        },
+        {
+          "published_at": "2024/03/26",
+          "financial_year": "2023/12",
+          "description": "末期息人民幣 0.09 或港元 0.098814",
+          "ex_date": "2024/06/05",
+          "payment_date": "2024/07/26"
+        },
+        {
+          "published_at": "2023/08/08",
+          "financial_year": "2023/12",
+          "description": "中期息人民幣 0.1432 或港元 0.156524",
+          "ex_date": "2023/08/23",
+          "payment_date": "2023/09/28"
+        },
+        {
+          "published_at": "2023/03/22",
+          "financial_year": "2022/12",
+          "description": "末期息人民幣 0.076 或港元 0.085065",
+          "ex_date": "2023/05/31",
+          "payment_date": "2023/07/21"
+        },
+        {
+          "published_at": "2022/08/16",
+          "financial_year": "2022/12",
+          "description": "中期息人民幣 0.12 或港元 0.139523",
+          "ex_date": "2022/08/31",
+          "payment_date": "2022/10/14"
+        },
+        {
+          "published_at": "2022/03/17",
+          "financial_year": "2021/12",
+          "description": "末期息人民幣 0.17 或港元 0.197211",
+          "ex_date": "2022/05/31",
+          "payment_date": "2022/07/18"
+        },
+        {
+          "published_at": "2021/08/10",
+          "financial_year": "2021/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/03/09",
+          "financial_year": "2020/12",
+          "description": "末期息港元 0.125 或人民幣 0.104269",
+          "ex_date": "2021/05/11",
+          "payment_date": "2021/06/01"
+        },
+        {
+          "published_at": "2020/08/18",
+          "financial_year": "2020/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/03/24",
+          "financial_year": "2019/12",
+          "description": "末期息港元 0.125 或人民幣 0.114441",
+          "ex_date": "2020/06/01",
+          "payment_date": "2020/07/31"
+        },
+        {
+          "published_at": "2019/08/22",
+          "financial_year": "2019/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/03/19",
+          "financial_year": "2018/12",
+          "description": "末期息港元 0.125 或人民幣 0.109851",
+          "ex_date": "2019/06/03",
+          "payment_date": "2019/07/26"
+        },
+        {
+          "published_at": "2018/08/20",
+          "financial_year": "2018/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/03/28",
+          "financial_year": "2017/12",
+          "description": "末期息港元 0.115 或人民幣 0.093512",
+          "ex_date": "2018/05/31",
+          "payment_date": "2018/07/27"
+        },
+        {
+          "published_at": "2017/08/23",
+          "financial_year": "2017/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/03/21",
+          "financial_year": "2016/12",
+          "description": "末期息港元 0.105 或人民幣 0.093043",
+          "ex_date": "2017/05/26",
+          "payment_date": "2017/07/21"
+        }
+      ]
+    },
+    {
+      "code": "00883",
+      "file": "00883_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=883",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=883",
+      "retrieved_at": "2026-12-03T15:36:33.795968+00:00",
+      "sha256": "8d2c2916ff612a9fa45f826714a50f781b35085b7a2932fb6c8c3ca8585501e7",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/08/26",
+          "financial_year": "2026/12",
+          "description": "中期息港元 0.94",
+          "ex_date": "2026/09/10",
+          "payment_date": "2026/10/16"
+        },
+        {
+          "published_at": "2026/03/26",
+          "financial_year": "2025/12",
+          "description": "末期息港元 0.55",
+          "ex_date": "2026/06/11",
+          "payment_date": "2026/07/10"
+        },
+        {
+          "published_at": "2025/08/27",
+          "financial_year": "2025/12",
+          "description": "中期息港元 0.73",
+          "ex_date": "2025/09/11",
+          "payment_date": "2025/10/17"
+        },
+        {
+          "published_at": "2025/03/27",
+          "financial_year": "2024/12",
+          "description": "末期息港元 0.66",
+          "ex_date": "2025/06/12",
+          "payment_date": "2025/07/11"
+        },
+        {
+          "published_at": "2024/08/28",
+          "financial_year": "2024/12",
+          "description": "中期息港元 0.74",
+          "ex_date": "2024/09/12",
+          "payment_date": "2024/10/18"
+        },
+        {
+          "published_at": "2024/03/21",
+          "financial_year": "2023/12",
+          "description": "末期息港元 0.66",
+          "ex_date": "2024/06/13",
+          "payment_date": "2024/07/12"
+        },
+        {
+          "published_at": "2023/08/17",
+          "financial_year": "2023/12",
+          "description": "中期息港元 0.59",
+          "ex_date": "2023/09/07",
+          "payment_date": "2023/10/18"
+        },
+        {
+          "published_at": "2023/03/29",
+          "financial_year": "2022/12",
+          "description": "末期息港元 0.75",
+          "ex_date": "2023/06/08",
+          "payment_date": "2023/07/14"
+        },
+        {
+          "published_at": "2022/08/25",
+          "financial_year": "2022/12",
+          "description": "中期息港元 0.7",
+          "ex_date": "2022/09/06",
+          "payment_date": "2022/10/13"
+        },
+        {
+          "published_at": "2022/04/28",
+          "financial_year": "2022/12",
+          "description": "特別股息港元 1.18",
+          "ex_date": "2022/06/09",
+          "payment_date": "2022/07/15"
+        },
+        {
+          "published_at": "2022/03/30",
+          "financial_year": "2021/12",
+          "description": "不派末期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/08/19",
+          "financial_year": "2021/12",
+          "description": "中期息港元 0.3",
+          "ex_date": "2021/09/02",
+          "payment_date": "2021/10/13"
+        },
+        {
+          "published_at": "2021/03/25",
+          "financial_year": "2020/12",
+          "description": "末期息港元 0.25",
+          "ex_date": "2021/06/03",
+          "payment_date": "2021/07/09"
+        },
+        {
+          "published_at": "2020/08/19",
+          "financial_year": "2020/12",
+          "description": "中期息港元 0.2",
+          "ex_date": "2020/09/03",
+          "payment_date": "2020/10/16"
+        },
+        {
+          "published_at": "2020/03/25",
+          "financial_year": "2019/12",
+          "description": "末期息港元 0.45",
+          "ex_date": "2020/06/04",
+          "payment_date": "2020/07/10"
+        },
+        {
+          "published_at": "2019/08/29",
+          "financial_year": "2019/12",
+          "description": "中期息港元 0.33",
+          "ex_date": "2019/09/12",
+          "payment_date": "2019/10/16"
+        },
+        {
+          "published_at": "2019/03/21",
+          "financial_year": "2018/12",
+          "description": "末期息港元 0.4",
+          "ex_date": "2019/06/05",
+          "payment_date": "2019/07/10"
+        },
+        {
+          "published_at": "2018/08/23",
+          "financial_year": "2018/12",
+          "description": "中期息港元 0.3",
+          "ex_date": "2018/09/06",
+          "payment_date": "2018/10/16"
+        },
+        {
+          "published_at": "2018/03/29",
+          "financial_year": "2017/12",
+          "description": "末期息港元 0.3",
+          "ex_date": "2018/06/07",
+          "payment_date": "2018/07/10"
+        },
+        {
+          "published_at": "2017/08/24",
+          "financial_year": "2017/12",
+          "description": "中期息港元 0.2",
+          "ex_date": "2017/09/07",
+          "payment_date": "2017/10/12"
+        },
+        {
+          "published_at": "2017/03/23",
+          "financial_year": "2016/12",
+          "description": "末期息港元 0.23",
+          "ex_date": "2017/06/08",
+          "payment_date": "2017/07/18"
+        }
+      ]
+    },
+    {
+      "code": "00700",
+      "file": "00700_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=700",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=700",
+      "retrieved_at": "2026-12-03T15:36:33.764743+00:00",
+      "sha256": "160094408b2580a42c9031285b0ff76bec7011137104e13a3d5f6426962d1ea3",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/11/18",
+          "financial_year": "2026/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2026/08/12",
+          "financial_year": "2026/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2026/05/13",
+          "financial_year": "2026/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2026/03/18",
+          "financial_year": "2025/12",
+          "description": "末期息港元 5.3",
+          "ex_date": "2026/05/15",
+          "payment_date": "2026/06/01"
+        },
+        {
+          "published_at": "2025/11/13",
+          "financial_year": "2025/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2025/08/13",
+          "financial_year": "2025/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2025/05/14",
+          "financial_year": "2025/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2025/03/19",
+          "financial_year": "2024/12",
+          "description": "末期息港元 4.5",
+          "ex_date": "2025/05/16",
+          "payment_date": "2025/05/30"
+        },
+        {
+          "published_at": "2024/11/13",
+          "financial_year": "2024/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2024/08/14",
+          "financial_year": "2024/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2024/05/14",
+          "financial_year": "2024/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2024/03/20",
+          "financial_year": "2023/12",
+          "description": "末期息港元 3.4",
+          "ex_date": "2024/05/17",
+          "payment_date": "2024/05/31"
+        },
+        {
+          "published_at": "2023/11/15",
+          "financial_year": "2023/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/08/16",
+          "financial_year": "2023/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/05/17",
+          "financial_year": "2023/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/03/22",
+          "financial_year": "2022/12",
+          "description": "末期息港元 2.4",
+          "ex_date": "2023/05/19",
+          "payment_date": "2023/06/05"
+        },
+        {
+          "published_at": "2022/11/16",
+          "financial_year": "2022/12",
+          "description": "10 股派一股美團-W B類普通股",
+          "ex_date": "2023/01/05",
+          "payment_date": "2023/03/24"
+        },
+        {
+          "published_at": "2022/11/16",
+          "financial_year": "2022/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/08/17",
+          "financial_year": "2022/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/05/18",
+          "financial_year": "2022/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/03/23",
+          "financial_year": "2021/12",
+          "description": "末期息港元 1.6",
+          "ex_date": "2022/05/20",
+          "payment_date": "2022/06/06"
+        },
+        {
+          "published_at": "2021/12/23",
+          "financial_year": "2021/12",
+          "description": "21 股派一股京東集團-SW A類普通股",
+          "ex_date": "2022/01/20",
+          "payment_date": "2022/03/25"
+        },
+        {
+          "published_at": "2021/11/10",
+          "financial_year": "2021/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/08/18",
+          "financial_year": "2021/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/05/20",
+          "financial_year": "2021/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/03/24",
+          "financial_year": "2020/12",
+          "description": "末期息港元 1.6",
+          "ex_date": "2021/05/24",
+          "payment_date": "2021/06/07"
+        },
+        {
+          "published_at": "2020/11/12",
+          "financial_year": "2020/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/08/12",
+          "financial_year": "2020/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/05/13",
+          "financial_year": "2020/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/03/18",
+          "financial_year": "2019/12",
+          "description": "末期息港元 1.2",
+          "ex_date": "2020/05/15",
+          "payment_date": "2020/05/29"
+        },
+        {
+          "published_at": "2019/11/13",
+          "financial_year": "2019/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/08/14",
+          "financial_year": "2019/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/05/15",
+          "financial_year": "2019/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/03/21",
+          "financial_year": "2018/12",
+          "description": "末期息港元 1.0",
+          "ex_date": "2019/05/17",
+          "payment_date": "2019/05/31"
+        },
+        {
+          "published_at": "2018/12/03",
+          "financial_year": "2018/12",
+          "description": "3900 股派一股騰訊音樂ADS，可選現金",
+          "ex_date": "2018/12/28",
+          "payment_date": "2019/02/20"
+        },
+        {
+          "published_at": "2018/11/14",
+          "financial_year": "2018/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/08/15",
+          "financial_year": "2018/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/05/16",
+          "financial_year": "2018/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/03/21",
+          "financial_year": "2017/12",
+          "description": "末期息港元 0.88",
+          "ex_date": "2018/05/18",
+          "payment_date": "2018/06/01"
+        },
+        {
+          "published_at": "2017/11/15",
+          "financial_year": "2017/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/10/09",
+          "financial_year": "2017/12",
+          "description": "1256 股可優先認購 1 股閱文股份",
+          "ex_date": "2017/10/18",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/08/16",
+          "financial_year": "2017/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/05/17",
+          "financial_year": "2017/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/03/22",
+          "financial_year": "2016/12",
+          "description": "末期息港元 0.61",
+          "ex_date": "2017/05/19",
+          "payment_date": "2017/06/02"
+        }
+      ]
+    },
+    {
+      "code": "01816",
+      "file": "01816_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=1816",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=1816",
+      "retrieved_at": "2026-12-03T15:36:34.892788+00:00",
+      "sha256": "fd894d22526971e90f423c86c28f8b59f78d0649e0602fb65610084403c5522d",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/08/25",
+          "financial_year": "2026/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2026/03/25",
+          "financial_year": "2025/12",
+          "description": "末期息人民幣 0.086 或港元 0.09846",
+          "ex_date": "2026/05/22",
+          "payment_date": "2026/07/10"
+        },
+        {
+          "published_at": "2025/08/27",
+          "financial_year": "2025/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2025/03/26",
+          "financial_year": "2024/12",
+          "description": "末期息人民幣 0.095 或港元 0.10322",
+          "ex_date": "2025/05/23",
+          "payment_date": "2025/07/03"
+        },
+        {
+          "published_at": "2024/08/21",
+          "financial_year": "2024/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2024/03/27",
+          "financial_year": "2023/12",
+          "description": "末期息人民幣 0.094 或港元 0.10324",
+          "ex_date": "2024/06/04",
+          "payment_date": "2024/07/10"
+        },
+        {
+          "published_at": "2023/08/23",
+          "financial_year": "2023/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/03/15",
+          "financial_year": "2022/12",
+          "description": "末期息人民幣 0.087 或港元 0.09674",
+          "ex_date": "2023/05/30",
+          "payment_date": "2023/07/07"
+        },
+        {
+          "published_at": "2022/08/24",
+          "financial_year": "2022/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/03/17",
+          "financial_year": "2021/12",
+          "description": "末期息人民幣 0.084 或港元 0.09869",
+          "ex_date": "2022/05/31",
+          "payment_date": "2022/07/07"
+        },
+        {
+          "published_at": "2021/08/26",
+          "financial_year": "2021/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/03/18",
+          "financial_year": "2020/12",
+          "description": "末期息人民幣 0.08 或港元 0.09658",
+          "ex_date": "2021/05/28",
+          "payment_date": "2021/07/08"
+        },
+        {
+          "published_at": "2020/08/26",
+          "financial_year": "2020/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/03/25",
+          "financial_year": "2019/12",
+          "description": "末期息人民幣 0.076 或港元 0.08302",
+          "ex_date": "2020/05/22",
+          "payment_date": "2020/07/10"
+        },
+        {
+          "published_at": "2019/08/21",
+          "financial_year": "2019/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/03/12",
+          "financial_year": "2018/12",
+          "description": "末期息人民幣 0.072 或港元 0.08426",
+          "ex_date": "2019/04/25",
+          "payment_date": "2019/06/05"
+        },
+        {
+          "published_at": "2018/08/21",
+          "financial_year": "2018/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/03/08",
+          "financial_year": "2017/12",
+          "description": "末期息人民幣 0.068 或港元 0.0834",
+          "ex_date": "2018/06/07",
+          "payment_date": "2018/07/18"
+        },
+        {
+          "published_at": "2017/08/28",
+          "financial_year": "2017/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/03/15",
+          "financial_year": "2016/12",
+          "description": "末期息人民幣 0.051 或港元 0.05779",
+          "ex_date": "2017/06/01",
+          "payment_date": "2017/07/12"
+        }
+      ]
+    },
+    {
+      "code": "01339",
+      "file": "01339_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=1339",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=1339",
+      "retrieved_at": "2026-12-03T15:36:35.121667+00:00",
+      "sha256": "496b937c9517812463b6e3be746e948d4e79b0dccd7b80fc23cfb22394781d42",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/08/28",
+          "financial_year": "2026/12",
+          "description": "中期息人民幣 0.11 或港元 0.12791962",
+          "ex_date": "2026/10/07",
+          "payment_date": "2026/11/06"
+        },
+        {
+          "published_at": "2026/03/26",
+          "financial_year": "2025/12",
+          "description": "末期息人民幣 0.145 或港元 0.16674765",
+          "ex_date": "2026/07/02",
+          "payment_date": "2026/07/31"
+        },
+        {
+          "published_at": "2025/08/27",
+          "financial_year": "2025/12",
+          "description": "中期息人民幣 0.075 或港元 0.08220241",
+          "ex_date": "2025/11/04",
+          "payment_date": "2025/12/12"
+        },
+        {
+          "published_at": "2025/03/27",
+          "financial_year": "2024/12",
+          "description": "末期息人民幣 0.117 或港元 0.12814335",
+          "ex_date": "2025/07/04",
+          "payment_date": "2025/08/08"
+        },
+        {
+          "published_at": "2024/08/28",
+          "financial_year": "2024/12",
+          "description": "中期息人民幣 0.063 或港元 0.06816913",
+          "ex_date": "2024/11/29",
+          "payment_date": "2025/01/10"
+        },
+        {
+          "published_at": "2024/03/26",
+          "financial_year": "2023/12",
+          "description": "末期息人民幣 0.156 或港元 0.17097314",
+          "ex_date": "2024/07/05",
+          "payment_date": "2024/08/09"
+        },
+        {
+          "published_at": "2023/08/29",
+          "financial_year": "2023/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/03/24",
+          "financial_year": "2022/12",
+          "description": "末期息人民幣 0.166 或港元 0.18202433",
+          "ex_date": "2023/06/26",
+          "payment_date": "2023/07/28"
+        },
+        {
+          "published_at": "2022/08/26",
+          "financial_year": "2022/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/03/25",
+          "financial_year": "2021/12",
+          "description": "末期息人民幣 0.147",
+          "ex_date": "2022/06/23",
+          "payment_date": "2022/07/29"
+        },
+        {
+          "published_at": "2021/08/20",
+          "financial_year": "2021/12",
+          "description": "中期息人民幣 0.017",
+          "ex_date": "2021/11/02",
+          "payment_date": "2021/12/09"
+        },
+        {
+          "published_at": "2021/03/23",
+          "financial_year": "2020/12",
+          "description": "末期息人民幣 0.12",
+          "ex_date": "2021/06/23",
+          "payment_date": "2021/07/29"
+        },
+        {
+          "published_at": "2020/08/21",
+          "financial_year": "2020/12",
+          "description": "中期息人民幣 0.036",
+          "ex_date": "2020/11/02",
+          "payment_date": "2020/12/18"
+        },
+        {
+          "published_at": "2020/03/27",
+          "financial_year": "2019/12",
+          "description": "末期息人民幣 0.116",
+          "ex_date": "2020/06/29",
+          "payment_date": "2020/08/21"
+        },
+        {
+          "published_at": "2019/08/23",
+          "financial_year": "2019/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/03/22",
+          "financial_year": "2018/12",
+          "description": "末期息人民幣 0.0457",
+          "ex_date": "2019/06/26",
+          "payment_date": "2019/08/20"
+        },
+        {
+          "published_at": "2018/08/24",
+          "financial_year": "2018/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/03/23",
+          "financial_year": "2017/12",
+          "description": "末期息人民幣 0.0394",
+          "ex_date": "2018/04/24",
+          "payment_date": "2018/05/25"
+        },
+        {
+          "published_at": "2017/09/15",
+          "financial_year": "2017/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/03/24",
+          "financial_year": "2016/12",
+          "description": "末期息人民幣 0.0337881",
+          "ex_date": "2017/06/28",
+          "payment_date": "2017/08/22"
+        }
+      ]
+    },
+    {
+      "code": "01088",
+      "file": "01088_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=1088",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=1088",
+      "retrieved_at": "2026-12-03T15:36:35.131820+00:00",
+      "sha256": "08c462c639edca824338294252e8e0f2c08b5ae73a0d9cfc559ceec69fc09446",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/08/28",
+          "financial_year": "2026/12",
+          "description": "中期息人民幣 0.98 或港元 1.139",
+          "ex_date": "2026/10/08",
+          "payment_date": "2026/11/23"
+        },
+        {
+          "published_at": "2026/03/30",
+          "financial_year": "2025/12",
+          "description": "末期息人民幣 1.03 或港元 1.185",
+          "ex_date": "2026/07/02",
+          "payment_date": "2026/08/26"
+        },
+        {
+          "published_at": "2025/08/29",
+          "financial_year": "2025/12",
+          "description": "中期息人民幣 0.98 或港元 1.074",
+          "ex_date": "2025/10/30",
+          "payment_date": "2025/12/24"
+        },
+        {
+          "published_at": "2025/03/21",
+          "financial_year": "2024/12",
+          "description": "末期息人民幣 2.26 或港元 2.4486",
+          "ex_date": "2025/06/26",
+          "payment_date": "2025/08/20"
+        },
+        {
+          "published_at": "2024/08/30",
+          "financial_year": "2024/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2024/03/22",
+          "financial_year": "2023/12",
+          "description": "末期息人民幣 2.26 或港元 2.491",
+          "ex_date": "2024/06/27",
+          "payment_date": "2024/08/21"
+        },
+        {
+          "published_at": "2023/08/25",
+          "financial_year": "2023/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/03/24",
+          "financial_year": "2022/12",
+          "description": "末期息人民幣 2.55 或港元 2.909",
+          "ex_date": "2023/06/21",
+          "payment_date": "2023/08/16"
+        },
+        {
+          "published_at": "2022/08/26",
+          "financial_year": "2022/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/03/25",
+          "financial_year": "2021/12",
+          "description": "末期息人民幣 2.54 或港元 3.125",
+          "ex_date": "2022/06/29",
+          "payment_date": "2022/08/24"
+        },
+        {
+          "published_at": "2021/08/27",
+          "financial_year": "2021/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/03/26",
+          "financial_year": "2020/12",
+          "description": "末期息人民幣 1.81",
+          "ex_date": "2021/06/30",
+          "payment_date": "2021/08/27"
+        },
+        {
+          "published_at": "2020/08/28",
+          "financial_year": "2020/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/03/27",
+          "financial_year": "2019/12",
+          "description": "末期息人民幣 1.26",
+          "ex_date": "2020/06/04",
+          "payment_date": "2020/07/31"
+        },
+        {
+          "published_at": "2019/08/23",
+          "financial_year": "2019/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/03/22",
+          "financial_year": "2018/12",
+          "description": "末期息人民幣 0.88 或港元 1.030155",
+          "ex_date": "2019/06/27",
+          "payment_date": "2019/08/09"
+        },
+        {
+          "published_at": "2018/10/30",
+          "financial_year": "2018/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/08/24",
+          "financial_year": "2018/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/04/27",
+          "financial_year": "2018/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/03/23",
+          "financial_year": "2017/12",
+          "description": "末期息人民幣 0.91 或港元 1.127745",
+          "ex_date": "2018/06/28",
+          "payment_date": "2018/08/03"
+        },
+        {
+          "published_at": "2017/10/27",
+          "financial_year": "2017/12",
+          "description": "不派第三次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/08/25",
+          "financial_year": "2017/12",
+          "description": "不派第二次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/04/28",
+          "financial_year": "2017/12",
+          "description": "不派第一次中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/03/17",
+          "financial_year": "2016/12",
+          "description": "特別股息人民幣 2.51",
+          "ex_date": "2017/06/29",
+          "payment_date": "2017/08/22"
+        },
+        {
+          "published_at": "2017/03/17",
+          "financial_year": "2016/12",
+          "description": "末期息人民幣 0.46 或港元 0.526955",
+          "ex_date": "2017/06/29",
+          "payment_date": "2017/08/22"
+        }
+      ]
+    },
+    {
+      "code": "00956",
+      "file": "00956_etnet_dividend.html",
+      "url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=956",
+      "final_url": "https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=956",
+      "retrieved_at": "2026-12-03T15:36:35.136638+00:00",
+      "sha256": "7e2a3428445e58c0bed54955ba88ac43060b1d3c9c77f3ec70b184ecfe2542fd",
+      "encoding": "utf-8",
+      "http_status": 200,
+      "content_type": "text/html; charset=UTF-8",
+      "rows": [
+        {
+          "published_at": "2026/08/25",
+          "financial_year": "2026/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2026/03/25",
+          "financial_year": "2025/12",
+          "description": "末期息人民幣 0.2 或港元 0.22999",
+          "ex_date": "2026/07/03",
+          "payment_date": "2026/08/20"
+        },
+        {
+          "published_at": "2025/08/26",
+          "financial_year": "2025/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2025/03/25",
+          "financial_year": "2024/12",
+          "description": "末期息人民幣 0.21 或港元 0.230001",
+          "ex_date": "2025/07/02",
+          "payment_date": "2025/08/20"
+        },
+        {
+          "published_at": "2024/08/28",
+          "financial_year": "2024/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2024/03/26",
+          "financial_year": "2023/12",
+          "description": "末期息人民幣 0.214 或港元 0.2352605",
+          "ex_date": "2024/06/12",
+          "payment_date": "2024/07/31"
+        },
+        {
+          "published_at": "2023/08/29",
+          "financial_year": "2023/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2023/03/23",
+          "financial_year": "2022/12",
+          "description": "末期息人民幣 0.193 或港元 0.2181452",
+          "ex_date": "2023/05/18",
+          "payment_date": "2023/06/30"
+        },
+        {
+          "published_at": "2022/08/25",
+          "financial_year": "2022/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2022/03/23",
+          "financial_year": "2021/12",
+          "description": "末期息人民幣 0.167",
+          "ex_date": "2022/06/16",
+          "payment_date": "2022/07/29"
+        },
+        {
+          "published_at": "2021/08/25",
+          "financial_year": "2021/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2021/03/19",
+          "financial_year": "2020/12",
+          "description": "末期息人民幣 0.136",
+          "ex_date": "2021/05/24",
+          "payment_date": "2021/07/09"
+        },
+        {
+          "published_at": "2020/08/26",
+          "financial_year": "2020/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2020/03/19",
+          "financial_year": "2019/12",
+          "description": "末期息人民幣 0.125",
+          "ex_date": "2020/10/15",
+          "payment_date": "2020/11/30"
+        },
+        {
+          "published_at": "2019/08/27",
+          "financial_year": "2019/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2019/03/12",
+          "financial_year": "2018/12",
+          "description": "末期息人民幣 0.125",
+          "ex_date": "2019/06/13",
+          "payment_date": "2019/07/25"
+        },
+        {
+          "published_at": "2018/08/28",
+          "financial_year": "2018/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2018/03/19",
+          "financial_year": "2017/12",
+          "description": "末期息人民幣 0.103",
+          "ex_date": "2018/06/12",
+          "payment_date": "2018/07/18"
+        },
+        {
+          "published_at": "2017/08/14",
+          "financial_year": "2017/12",
+          "description": "不派中期息",
+          "ex_date": "--",
+          "payment_date": "--"
+        },
+        {
+          "published_at": "2017/03/21",
+          "financial_year": "2016/12",
+          "description": "末期息人民幣 0.063",
+          "ex_date": "2017/06/14",
+          "payment_date": "2017/07/20"
+        }
+      ]
+    }
+  ]
+}

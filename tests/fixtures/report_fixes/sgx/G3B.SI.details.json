@@ -1,0 +1,222 @@
+[
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-11-30",
+    "published_at": "2026-11-30T17:22:31+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+    "document_id": "UBP3WJVT1SMZ45HB",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG261130DVCA91C9",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20261130",
+      "submission_date_time": 1796030551000,
+      "broadcast_date_time": 1796030551000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "UBP3WJVT1SMZ45HB",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "AMOVA ASSET MANAGEMENT ASIA LIMITED"
+      ],
+      "security": [
+        "AMOVA SINGAPORE STI ETF S$D - SG1X52941694 - G3B"
+      ],
+      "announcement title": [
+        "Mandatory Cash Dividend/ Distribution"
+      ],
+      "date &time of broadcast": [
+        "30-Nov-2026 17:22:31"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG261130DVCA91C9"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Wong Yoong Yoong"
+      ],
+      "designation": [
+        "Authorised User"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.1314"
+      ],
+      "record date": [
+        "05/01/2027"
+      ],
+      "ex date": [
+        "04/01/2027"
+      ],
+      "payment type": [
+        "Tax Not Applicable"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.1314"
+      ],
+      "net rate (per share)": [
+        "SGD 0.1314"
+      ],
+      "pay date": [
+        "15/01/2027"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "Amova_Singapore-Dividend_Distribution_20261130.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/913030_Amova_Singapore-Dividend_Distribution_20261130.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "G3B.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-06-16",
+    "published_at": "2026-06-16T17:39:02+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/O41MSC7AZI8W4J2S/a9799fe3c6e0f01c760ed8f38772dc092cd50dbffd58e410efe6dfa32f5d9af6",
+    "document_id": "O41MSC7AZI8W4J2S",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1X52941694",
+      "stock_code": "G3B",
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "ibm_code": "1X52"
+    },
+    "source_record": {
+      "ref_id": "SG260616DVCA5VTH",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Wong Yoong Yoong",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1X52941694",
+          "stock_code": "G3B",
+          "security_name": "AMOVA SINGAPORE STI ETF S$D",
+          "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+          "ibm_code": "1X52"
+        }
+      ],
+      "security_name": "AMOVA SINGAPORE STI ETF S$D",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/O41MSC7AZI8W4J2S/a9799fe3c6e0f01c760ed8f38772dc092cd50dbffd58e410efe6dfa32f5d9af6",
+      "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+      "submission_date": "20260616",
+      "submission_date_time": 1781602742000,
+      "broadcast_date_time": 1781602742000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "O41MSC7AZI8W4J2S",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "AMOVA ASSET MANAGEMENT ASIA LIMITED"
+      ],
+      "security": [
+        "AMOVA SINGAPORE STI ETF S$D - SG1X52941694 - G3B"
+      ],
+      "announcement title": [
+        "Mandatory Cash Dividend/ Distribution"
+      ],
+      "date &time of broadcast": [
+        "16-Jun-2026 17:39:02"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260616DVCA5VTH"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Wong Yoong Yoong"
+      ],
+      "designation": [
+        "Authorised User"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0967"
+      ],
+      "record date": [
+        "02/07/2026"
+      ],
+      "ex date": [
+        "01/07/2026"
+      ],
+      "payment type": [
+        "Tax Not Applicable"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0967"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0967"
+      ],
+      "pay date": [
+        "15/07/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "Amova_Singapore_DIST-Dividend_Distribution_20260616.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/O41MSC7AZI8W4J2S/893373_Amova_Singapore_DIST-Dividend_Distribution_20260616.pdf"
+      }
+    ]
+  }
+]

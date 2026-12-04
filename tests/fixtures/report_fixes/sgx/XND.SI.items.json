@@ -1,0 +1,830 @@
+[
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Exchange Traded Products - Listing Confirmation::Admission to the Official List of SGX-ST",
+    "type": "Listing Confirmation",
+    "summary": "Exchange Traded Products - Listing Confirmation::Admission to the Official List of SGX-ST",
+    "date": "2026-10-12",
+    "published_at": "2026-10-12T15:29:21+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/OHVHJW9SX2JJV4X9/e6253f8bd2263f82a0db6fd7aa4131a98f3800113632f6233a05af91b04cf914",
+    "document_id": "OHVHJW9SX2JJV4X9",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261012OTHRVZS4",
+      "sub": "PLST03",
+      "category_name": "Listing Confirmation",
+      "submitted_by": "Securities Market Control",
+      "title": "Exchange Traded Products - Listing Confirmation::Admission to the Official List of SGX-ST",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/OHVHJW9SX2JJV4X9/e6253f8bd2263f82a0db6fd7aa4131a98f3800113632f6233a05af91b04cf914",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261012",
+      "submission_date_time": 1791790161000,
+      "broadcast_date_time": 1791790161000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "PLST",
+      "id": "OHVHJW9SX2JJV4X9",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "REPL::Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "REPL::Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:52:40+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/DJTU2ON47EGUY4IP/196bf0584d3af8e9b45f4d78e99600c37460673a8ba79993e9f2e3dcb709c5b6",
+    "document_id": "DJTU2ON47EGUY4IP",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRDY7T",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "REPL::Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/DJTU2ON47EGUY4IP/196bf0584d3af8e9b45f4d78e99600c37460673a8ba79993e9f2e3dcb709c5b6",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791193129000,
+      "broadcast_date_time": 1791193960000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "DJTU2ON47EGUY4IP",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "REPL::Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "REPL::Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:43:22+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/HXLABIIXX3JZA0CS/478cf0e17d8992a53e81ca3f336b7c31a576d0730d9c5e360880976d88a450d5",
+    "document_id": "HXLABIIXX3JZA0CS",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRNJS0",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "REPL::Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/HXLABIIXX3JZA0CS/478cf0e17d8992a53e81ca3f336b7c31a576d0730d9c5e360880976d88a450d5",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791192524000,
+      "broadcast_date_time": 1791193402000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "HXLABIIXX3JZA0CS",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Appointment::Change  Announcement of Appointment",
+    "type": "Announcement of Appointment",
+    "summary": "Change - Announcement of Appointment::Change  Announcement of Appointment",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:38:49+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/VDLO43ED4BO33NFT/5e95bec3062c1a024bf5f54e7dab6e99524beacf25e2cdd787266dfb7e819103",
+    "document_id": "VDLO43ED4BO33NFT",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRDY7T",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Change - Announcement of Appointment::Change  Announcement of Appointment",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/VDLO43ED4BO33NFT/5e95bec3062c1a024bf5f54e7dab6e99524beacf25e2cdd787266dfb7e819103",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791193129000,
+      "broadcast_date_time": 1791193129000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "VDLO43ED4BO33NFT",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:33:45+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/POSDO1XJN1L1OF45/5493e24e5096295c2b0973e5a57e53ae154af60556985d022e1580518552016b",
+    "document_id": "POSDO1XJN1L1OF45",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRF3U4",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/POSDO1XJN1L1OF45/5493e24e5096295c2b0973e5a57e53ae154af60556985d022e1580518552016b",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791192825000,
+      "broadcast_date_time": 1791192825000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "POSDO1XJN1L1OF45",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:28:45+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/TW5W3VMOYTA0ACJ0/969c8e352ad2740639238355b82300e19812e4a667df78299f1a76c14a06325d",
+    "document_id": "TW5W3VMOYTA0ACJ0",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRNJS0",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/TW5W3VMOYTA0ACJ0/969c8e352ad2740639238355b82300e19812e4a667df78299f1a76c14a06325d",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791192524000,
+      "broadcast_date_time": 1791192525000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "TW5W3VMOYTA0ACJ0",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:22:24+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/KO40D1D3S9UUTZYK/32e5a7ced361b6b30404318de745440a1d007ef6cd95a3a07bd4c759919fc461",
+    "document_id": "KO40D1D3S9UUTZYK",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHR2QET",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/KO40D1D3S9UUTZYK/32e5a7ced361b6b30404318de745440a1d007ef6cd95a3a07bd4c759919fc461",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791192144000,
+      "broadcast_date_time": 1791192144000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "KO40D1D3S9UUTZYK",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:17:42+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/QX269C3LOCDMIHIT/194ae1165c73e74fa31a494b677283caf62f5a9927a656303f2e7ce746ddc363",
+    "document_id": "QX269C3LOCDMIHIT",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHR6A4P",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/QX269C3LOCDMIHIT/194ae1165c73e74fa31a494b677283caf62f5a9927a656303f2e7ce746ddc363",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791191862000,
+      "broadcast_date_time": 1791191862000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "QX269C3LOCDMIHIT",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "WD::General Announcement::Appointment of Director",
+    "type": "General Announcement",
+    "summary": "WD::General Announcement::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:12:44+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/7F19AN0IEQQO8L6C/0e62b305a074751cbfdcc3d47dc55bb5f3a478b5fbc1df48673685cbfa5eb1ef",
+    "document_id": "7F19AN0IEQQO8L6C",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRH131",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "WD::General Announcement::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/7F19AN0IEQQO8L6C/0e62b305a074751cbfdcc3d47dc55bb5f3a478b5fbc1df48673685cbfa5eb1ef",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791161831000,
+      "broadcast_date_time": 1791191564000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "7F19AN0IEQQO8L6C",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Change - Announcement of Appointment::Appointment of Director",
+    "type": "Announcement of Appointment",
+    "summary": "Change - Announcement of Appointment::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T17:11:05+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/TLUBBSA5PM7KRQ28/8da9642cf06ee8967b0c7b5f9e6283bda9633aac0826ee7ae7bcfbff746394a8",
+    "document_id": "TLUBBSA5PM7KRQ28",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRKLJ7",
+      "sub": "ANNC03",
+      "category_name": "Announcement of Appointment",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Change - Announcement of Appointment::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/TLUBBSA5PM7KRQ28/8da9642cf06ee8967b0c7b5f9e6283bda9633aac0826ee7ae7bcfbff746394a8",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791191464000,
+      "broadcast_date_time": 1791191465000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "TLUBBSA5PM7KRQ28",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "General Announcement::Appointment of Director",
+    "type": "General Announcement",
+    "summary": "General Announcement::Appointment of Director",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T16:57:11+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/NTXGW9KS8O246K3V/170ed653289e0b4a644abdc7c6f6724ab831cd8f1fa2e6c47e1d080c85ac95a6",
+    "document_id": "NTXGW9KS8O246K3V",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRH131",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "General Announcement::Appointment of Director",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/NTXGW9KS8O246K3V/170ed653289e0b4a644abdc7c6f6724ab831cd8f1fa2e6c47e1d080c85ac95a6",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791190631000,
+      "broadcast_date_time": 1791190631000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "NTXGW9KS8O246K3V",
+      "sn": null,
+      "product_category": null
+    }
+  },
+  {
+    "stock_code": "XND.SI",
+    "exchange": "sgx",
+    "title": "Waiver::ANNOUNCEMENT WAIVERS FROM COMPLIANCE WITH CERTAIN RULES OF THE SGX ST LISTING MANUAL",
+    "type": "Waiver",
+    "summary": "Waiver::ANNOUNCEMENT WAIVERS FROM COMPLIANCE WITH CERTAIN RULES OF THE SGX ST LISTING MANUAL",
+    "date": "2026-10-05",
+    "published_at": "2026-10-05T16:54:36+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/LCQHPXU9WME6AEOF/8819587eb01fb4446c1f217e4272c9dfdd8a7653d5f822c1a6034a0f11e63fba",
+    "document_id": "LCQHPXU9WME6AEOF",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "IE00BMFKG444",
+      "stock_code": "XND",
+      "security_name": "XT NASDAQ 100 ETF",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "ibm_code": "457I"
+    },
+    "source_record": {
+      "ref_id": "SG261005OTHRA2P3",
+      "sub": "ANNC28",
+      "category_name": "Waiver",
+      "submitted_by": "tmg.etfs@db.com",
+      "title": "Waiver::ANNOUNCEMENT WAIVERS FROM COMPLIANCE WITH CERTAIN RULES OF THE SGX ST LISTING MANUAL",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "IE000Z9SJA06",
+          "stock_code": "XUS",
+          "security_name": "XT S&P 500 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "28T7"
+        },
+        {
+          "isin_code": "IE00BLNMYC90",
+          "stock_code": "EUS",
+          "security_name": "XT S&P 500 EQUAL WEIGHT ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "3B90"
+        },
+        {
+          "isin_code": "IE00BMFKG444",
+          "stock_code": "XND",
+          "security_name": "XT NASDAQ 100 ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "457I"
+        },
+        {
+          "isin_code": "IE00BJ0KDQ92",
+          "stock_code": "XWR",
+          "security_name": "XT MSCI WORLD ETF",
+          "issuer_name": "XTRACKERS (IE) PLC",
+          "ibm_code": "8WOI"
+        }
+      ],
+      "security_name": "MULTIPLE",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/LCQHPXU9WME6AEOF/8819587eb01fb4446c1f217e4272c9dfdd8a7653d5f822c1a6034a0f11e63fba",
+      "issuer_name": "XTRACKERS (IE) PLC",
+      "submission_date": "20261005",
+      "submission_date_time": 1791190476000,
+      "broadcast_date_time": 1791190476000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "LCQHPXU9WME6AEOF",
+      "sn": null,
+      "product_category": null
+    }
+  }
+]

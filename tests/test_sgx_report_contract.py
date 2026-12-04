@@ -45,7 +45,9 @@ def test_strict_and_ordinary_announcements_share_sgx_and_keep_financial_category
     )
     assert strict["UNIT-SI"]["source"] == "sgx"
     assert strict["UNIT-SI"]["available"]
-    notices = fetcher.get_recent_important_announcements(["UNIT.SI"], 90, 420)
+    notices = fetcher.get_recent_important_announcements(
+        ["UNIT.SI"], 90, 420, as_of=date(2026, 11, 4)
+    )
     assert any(
         "Full Yearly" in row["title"] for rows in notices.values() for row in rows
     )

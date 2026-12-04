@@ -1,0 +1,74 @@
+{
+  "evidence_kind": "synthetic_directory_duplicates_not_official_acquisition",
+  "purpose": "Constructed SSE-shaped directory entries: one document under three funds. No URL was fetched; names and document are synthetic. Do not interpret as a real shared management relationship.",
+  "raw_directory_rows": [
+    {
+      "SECURITY_CODE": "510500",
+      "SSEDATE": "2026-12-01",
+      "TITLE": "合成管理人关于旗下基金关联交易的公告（构造样本）",
+      "URL": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/SYNTHETIC_SHARED.pdf",
+      "ORG_BULLETIN_TYPE_DESC": "关联交易"
+    },
+    {
+      "SECURITY_CODE": "508091",
+      "SSEDATE": "2026-12-01",
+      "TITLE": "合成管理人关于旗下基金关联交易的公告（构造样本）",
+      "URL": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/SYNTHETIC_SHARED.pdf",
+      "ORG_BULLETIN_TYPE_DESC": "关联交易"
+    },
+    {
+      "SECURITY_CODE": "510300",
+      "SSEDATE": "2026-12-01",
+      "TITLE": "合成管理人关于旗下基金关联交易的公告（构造样本）",
+      "URL": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/SYNTHETIC_SHARED.pdf",
+      "ORG_BULLETIN_TYPE_DESC": "关联交易"
+    }
+  ],
+  "as_of": "2026-12-02",
+  "stock_data": [
+    {
+      "stock_code": "510500",
+      "stock_name": "合成基金乙"
+    },
+    {
+      "stock_code": "508091",
+      "stock_name": "合成REIT丙"
+    },
+    {
+      "stock_code": "510300",
+      "stock_name": "合成基金甲"
+    }
+  ],
+  "announcements": {
+    "510500": [
+      {
+        "date": "2026-12-01",
+        "title": "合成管理人关于旗下基金关联交易的公告（构造样本）",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/SYNTHETIC_SHARED.pdf",
+        "stock_code": "510500",
+        "exchange": "sse",
+        "type": "关联交易"
+      }
+    ],
+    "508091": [
+      {
+        "date": "2026-12-01",
+        "title": "合成管理人关于旗下基金关联交易的公告（构造样本）",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/SYNTHETIC_SHARED.pdf",
+        "stock_code": "508091",
+        "exchange": "sse",
+        "type": "关联交易"
+      }
+    ],
+    "510300": [
+      {
+        "date": "2026-12-01",
+        "title": "合成管理人关于旗下基金关联交易的公告（构造样本）",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-01/SYNTHETIC_SHARED.pdf",
+        "stock_code": "510300",
+        "exchange": "sse",
+        "type": "关联交易"
+      }
+    ]
+  }
+}

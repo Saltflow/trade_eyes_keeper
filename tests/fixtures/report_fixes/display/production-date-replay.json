@@ -1,0 +1,330 @@
+{
+  "sample_kind": "offline presentation replay combining original production announcement rows with corrected resolver outputs from captured real sources",
+  "as_of": "2026-12-02",
+  "config": {
+    "report": {
+      "events": {
+        "announcement_lookback_months": 2
+      }
+    }
+  },
+  "announcements": {
+    "510300": [
+      {
+        "date": "2026-11-26",
+        "title": "华泰柏瑞基金管理有限公司关于旗下基金投资关联方承销期内承销证券的公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-26/510300_20261126_DXNY.pdf"
+      }
+    ],
+    "510500": [
+      {
+        "date": "2026-11-27",
+        "title": "南方基金管理股份有限公司关于旗下基金投资关联方承销证券的关联交易公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-27/510500_20261127_QP05.pdf"
+      }
+    ],
+    "588510": [
+      {
+        "date": "2026-12-02",
+        "title": "华夏基金管理有限公司关于旗下基金投资关联方承销证券的公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-12-02/588510_20261202_46C1.pdf"
+      }
+    ],
+    "002594": [
+      {
+        "date": "2026-12-02",
+        "title": "比亚迪：2026年11月产销快报",
+        "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002594&id=12736105"
+      },
+      {
+        "date": "2026-12-02",
+        "title": "比亚迪：H股公告(股份发行人及根据《上市规则》第十九B章上市的香港预托证券发行人的证券变动月报表)",
+        "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002594&id=12736106"
+      },
+      {
+        "date": "2026-11-28",
+        "title": "比亚迪：关于2024年员工持股计划第二个锁定期届满的公告",
+        "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=002594&id=12728750"
+      }
+    ],
+    "000958": [
+      {
+        "date": "2026-10-26",
+        "title": "电投产融：关于2026年特别分红权益分派实施的公告",
+        "url": "http://vip.stock.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?stockid=000958&id=12659108"
+      }
+    ],
+    "159209": [
+      {
+        "date": "2026-11-11",
+        "title": "招商中证全指红利质量交易型开放式指数证券投资基金2026年度第十次分红公告",
+        "url": "https://static.cninfo.com.cn/finalpage/2026-11-11/1225665928.PDF"
+      },
+      {
+        "date": "2026-10-19",
+        "title": "招商中证全指红利质量交易型开放式指数证券投资基金2026年度第九次分红公告",
+        "url": "https://static.cninfo.com.cn/finalpage/2026-10-19/1225608396.PDF"
+      }
+    ],
+    "508091": [
+      {
+        "date": "2026-11-26",
+        "title": "华夏基金管理有限公司关于华夏凯德消费封闭式基础设施证券投资基金收益分配的公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-26/508091_20261126_781Y.pdf"
+      }
+    ],
+    "520550": [
+      {
+        "date": "2026-11-11",
+        "title": "招商恒生港股通红利低波动交易型开放式指数证券投资基金2026年度第十次分红公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-11-11/520550_20261111_NST6.pdf"
+      },
+      {
+        "date": "2026-10-19",
+        "title": "招商恒生港股通红利低波动交易型开放式指数证券投资基金2026年度第九次分红公告",
+        "url": "https://www.sse.com.cn/disclosure/fund/announcement/c/new/2026-10-19/520550_20261019_DQ8N.pdf"
+      }
+    ],
+    "01339": [
+      {
+        "date": "2026-10-29",
+        "title": "海外監管公告 - 中國人保2026年半年度權益分派實施公告",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1029/2026102901281_c.pdf"
+      }
+    ],
+    "09999": [
+      {
+        "date": "2026-11-19",
+        "title": "2026年9月30日止第三季度股息公告",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1119/2026111900511_c.pdf"
+      },
+      {
+        "date": "2026-12-01",
+        "title": "翌日披露報表",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120101343_c.pdf"
+      },
+      {
+        "date": "2026-11-30",
+        "title": "翌日披露報表",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1130/2026113000377_c.pdf"
+      },
+      {
+        "date": "2026-11-26",
+        "title": "翌日披露報表",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1126/2026112600302_c.pdf"
+      },
+      {
+        "date": "2026-11-25",
+        "title": "翌日披露報表",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1125/2026112500269_c.pdf"
+      }
+    ],
+    "G3B.SI": [
+      {
+        "date": "2026-11-30",
+        "title": "Cash Dividend/ Distribution::Mandatory",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e"
+      }
+    ],
+    "01088": [
+      {
+        "date": "2026-12-01",
+        "title": "完成根據一般授權配售新H股",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120102077_c.pdf"
+      },
+      {
+        "date": "2026-11-27",
+        "title": "根據一般授權配售新H股",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1127/2026112700004_c.pdf"
+      },
+      {
+        "date": "2026-12-01",
+        "title": "建議註冊發行債務融資工具和公司債券及2026年第四次臨時股東會通告",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120102267_c.pdf"
+      }
+    ],
+    "01816": [
+      {
+        "date": "2026-12-01",
+        "title": "海外監管公告 - 國浩律師（深圳）事務所關於中國廣核電力股份有限公司提前贖回A股可轉換公司債券之法律意見書",
+        "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1201/2026120103389_c.pdf"
+      }
+    ],
+    "VOO": [
+      {
+        "date": "2026-11-27",
+        "title": "NPORT-P · 基金投资组合披露",
+        "url": "https://www.sec.gov/Archives/edgar/data/36405/000003640526000657/0000036405-26-000657-index.htm"
+      }
+    ]
+  },
+  "placements": {},
+  "stock_data": [
+    {
+      "stock_code": "09999",
+      "stock_name": "网易"
+    },
+    {
+      "stock_code": "000958",
+      "stock_name": "电投产融"
+    },
+    {
+      "stock_code": "601985",
+      "stock_name": "中国核电"
+    },
+    {
+      "stock_code": "510300",
+      "stock_name": "沪深300ETF华泰柏瑞"
+    },
+    {
+      "stock_code": "510500",
+      "stock_name": "中证500ETF南方"
+    },
+    {
+      "stock_code": "588510",
+      "stock_name": "科创创业人工智能ETF华夏"
+    },
+    {
+      "stock_code": "002594",
+      "stock_name": "比亚迪"
+    },
+    {
+      "stock_code": "159209",
+      "stock_name": "红利质量ETF招商"
+    },
+    {
+      "stock_code": "508091",
+      "stock_name": "华夏凯德消费REIT"
+    },
+    {
+      "stock_code": "520550",
+      "stock_name": "港股红利低波ETF招商"
+    },
+    {
+      "stock_code": "601088",
+      "stock_name": "中国神华"
+    },
+    {
+      "stock_code": "01339",
+      "stock_name": "中国人民保险集团"
+    },
+    {
+      "stock_code": "G3B.SI",
+      "stock_name": "Amova STI ETF S$D"
+    },
+    {
+      "stock_code": "01088",
+      "stock_name": "中国神华"
+    },
+    {
+      "stock_code": "01816",
+      "stock_name": "中广核电力"
+    },
+    {
+      "stock_code": "VOO",
+      "stock_name": "标普500 ETF-Vanguard"
+    }
+  ],
+  "dividend_events": [
+    {
+      "code": "09999",
+      "ex_date": "2026-12-02",
+      "payment_date": "2026-12-14",
+      "cash_per_share": 0.117,
+      "currency": "USD",
+      "status": "已除权未派息",
+      "source": "hk_dividend_schedule",
+      "cash_parse": {
+        "status": "parsed",
+        "reason": "parsed",
+        "raw_text": "第三次中期息美元 0.117"
+      }
+    },
+    {
+      "code": "G3B.SI",
+      "ex_date": "2027-01-04",
+      "payment_date": "2027-01-15",
+      "cash_per_share": 0.1314,
+      "currency": "SGD",
+      "source": "sgx_dividend_detail",
+      "status": "未除权",
+      "plan_id": "sgx:SG1X52941694:SG261130DVCA91C9",
+      "security_identity": {
+        "isin_code": "SG1X52941694",
+        "stock_code": "G3B",
+        "security_name": "AMOVA SINGAPORE STI ETF S$D",
+        "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+        "ibm_code": "1X52"
+      },
+      "component_refs": [
+        "SG261130DVCA91C9"
+      ],
+      "components": [
+        {
+          "ref": "SG261130DVCA91C9",
+          "source_url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+          "published_at": "2026-11-30T17:22:31+08:00",
+          "security_identity": {
+            "isin_code": "SG1X52941694",
+            "stock_code": "G3B",
+            "security_name": "AMOVA SINGAPORE STI ETF S$D",
+            "issuer_name": "AMOVA ASSET MANAGEMENT ASIA LIMITED",
+            "ibm_code": "1X52"
+          },
+          "cancelled": false,
+          "kind": "cash_mandatory",
+          "cash_per_share": 0.1314,
+          "currency": "SGD",
+          "ex_date": "2027-01-04",
+          "payment_date": "2027-01-15",
+          "record_date": "2027-01-05",
+          "distribution_period": "",
+          "financial_year_end": "",
+          "distribution_number": "",
+          "payment_type": "tax not applicable",
+          "attachments": [
+            {
+              "name": "Amova_Singapore-Dividend_Distribution_20261130.pdf",
+              "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/913030_Amova_Singapore-Dividend_Distribution_20261130.pdf"
+            }
+          ],
+          "rate_status": "Actual Rate"
+        }
+      ],
+      "source_url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+      "source_urls": [
+        "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e"
+      ],
+      "published_at": "2026-11-30T17:22:31+08:00",
+      "record_date": "2027-01-05",
+      "distribution_period": "",
+      "financial_year_end": "",
+      "merge_evidence": {
+        "rule": "single_official_action"
+      },
+      "cancelled": false
+    }
+  ],
+  "provenance": {
+    "announcements": {
+      "file": ".codex-jobs\\20261203-2315-report-fixes\\evidence\\production-run\\email-20261202.html",
+      "sha256": "25a89412bfa6f2db84b618676eefeae07fab203280977aa16b77440586d2fd16",
+      "kind": "original production email rendered records",
+      "run_id": "3cb9419121bc448a95ebd17ceed75520",
+      "as_of": "2026-12-02"
+    },
+    "announcement_date_selection": "2026-10-19..2026-12-02 inclusive; underlying provider category/type absent from email and not invented",
+    "hk_pending": {
+      "kind": "current parser replay of captured real etnet page, not original production amount",
+      "path": "tests\\fixtures\\report_fixes\\hk\\09999_etnet_dividend.html",
+      "sha256": "80e02b8b9936be4daa2717450910ac905e3ecd2d6c375abc7b9cbb4830e7c1f1",
+      "captured_at": "2026-12-03T15:36:33.723758+00:00"
+    },
+    "sgx_pending": {
+      "kind": "current resolver replay of captured official detail and attachment originals",
+      "fixture_root": "E:\\CodeBases\\trade_eyes_keeper\\tests\\fixtures\\report_fixes\\sgx",
+      "manifest_sha256": "ea8ed5b834fdcf6a7cf54b940842e60b6184545b99c16f05cfeab20ffe6f8e2e"
+    },
+    "placements": "excluded: archived presentation is rounded and cannot reconstruct exact original input"
+  }
+}

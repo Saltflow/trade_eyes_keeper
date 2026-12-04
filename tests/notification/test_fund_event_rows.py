@@ -2,11 +2,14 @@
 
 from copy import deepcopy
 from inspect import signature
+from itertools import permutations
 
+import pandas as pd
 import pytest
 
 from src.notification.report_builders import (
     build_daily_event_rows,
+    daily_event_display_rows,
     group_daily_event_rows,
 )
 
@@ -17,6 +20,7 @@ ROW_KEYS = {
     "kind",
     "title",
     "url",
+    "source_links",
     "category",
     "priority",
     "category_label",
@@ -86,6 +90,7 @@ def test_fund_kind_mapping_uses_group_identity_without_mutating_input(
         "kind": label,
         "title": title,
         "url": item["url"],
+        "source_links": [{"url": item["url"], "ref": ""}],
         "category": category,
         "priority": 3,
         "category_label": label,
@@ -316,7 +321,7 @@ def test_meetings_remain_individual_while_legacy_routine_disclosures_merge():
     ] == [("翌日披露", 2), ("证券变动月报表", 2)]
 
 
-def test_existing_sort_order_is_kept_without_extra_fund_priority():
+def test_date_sort_order_has_no_extra_fund_or_market_priority():
     notices = {
         "601088": [announcement("合并公告")],
         "00700": [announcement("合併公告")],
@@ -345,13 +350,13 @@ def test_existing_sort_order_is_kept_without_extra_fund_priority():
         (0, 2, "520550", "2026-08-01"),
         (1, 2, "520550", "2026-11-05"),
         (2, 3, "601088", "2027-01-01"),
-        (3, 0, "601088", "2026-11-03"),
         (3, 0, "00700", "2026-11-03"),
+        (3, 0, "601088", "2026-11-03"),
         (3, 1, "508091", "2026-11-03"),
+        (3, 1, "C38U.SI", "2026-11-03"),
+        (3, 1, "VOO", "2026-11-03"),
         (3, 1, "508091", "2026-11-01"),
         (3, 1, "508091", ""),
-        (3, 1, "VOO", "2026-11-03"),
-        (3, 1, "C38U.SI", "2026-11-03"),
         (3, 2, "520550", "2026-11-03"),
         (3, 3, "508091", "2026-11-03"),
     ]
@@ -364,4 +369,141 @@ def test_builder_signature_and_non_fund_pending_behavior_are_unchanged():
     item = pending(code="601088")
     rows = build_daily_event_rows({}, {}, None, [item, deepcopy(item)], as_of=AS_OF)
     assert len(rows) == 2  # Round 2 does not change non-fund pending presentation.
+    assert all(set(row) == ROW_KEYS for row in rows)
+
+
+@pytest.mark.parametrize("codes", list(permutations(["510300", "159209", "508091"])))
+def test_same_document_merges_all_fund_identities_in_stable_order(codes):
+    item = announcement("旗下基金关联交易公告", url="https://example.test/a?x=1&y=2")
+    notices = {c: [deepcopy(item), deepcopy(item)] for c in codes}
+    # HTML escaping alone does not establish a different document.
+    notices["508091"][0]["url"] = "https://example.test/a?x=1&amp;y=2"
+    notices["508091"][1] = deepcopy(notices["508091"][0])
+    before = deepcopy(notices)
+    rows = build_daily_event_rows(
+        notices,
+        {},
+        pd.DataFrame(
+            [
+                {"stock_code": "159209", "stock_name": "甲基金"},
+                {"stock_code": "508091", "stock_name": "乙REIT"},
+            ]
+        ),
+        as_of=AS_OF,
+    )
+    assert rows == [
+        {
+            "date": "2026-11-03",
+            "code": "159209",
+            "name": "甲基金",
+            "kind": "重组并购与重大事项",
+            "category": 0,
+            "category_label": "重组并购与重大事项",
+            "priority": 3,
+            "market": "a_share",
+            "market_label": "A股",
+            "title": item["title"],
+            "url": item["url"],
+            "source_links": [{"url": item["url"], "ref": ""}],
+            "codes": ["159209", "508091", "510300"],
+            "names": {"159209": "甲基金", "508091": "乙REIT", "510300": "510300"},
+        }
+    ]
+    assert set(rows[0]) == ROW_KEYS | {"codes", "names"}
+    assert daily_event_display_rows(rows[0]) == [
+        {
+            "date": "2026-11-03",
+            "detail": "A股 · 159209/508091/510300 · 甲基金/乙REIT/510300 · 旗下基金关联交易公告",
+            "source_links": [{"url": item["url"], "ref": ""}],
+        }
+    ]
+    assert notices == before
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"title": "旗下基金关联交易公告更正"},
+        {"title": "旗下基金关联交易公告 "},
+        {"date": "2026-11-02"},
+        {"date": "not-a-date"},
+        {"url": "https://example.test/other"},
+        {"url": "https://example.test/notice.pdf?version=2"},
+        {"url": "https://example.test/notice.pdf#appendix"},
+    ],
+)
+def test_cross_fund_key_requires_exact_title_full_url_and_valid_date(change):
+    first = announcement("旗下基金关联交易公告")
+    second = {**first, **change}
+    rows = build_daily_event_rows(
+        {"510300": [first], "510500": [second]}, {}, None, as_of=AS_OF
+    )
+    assert len(rows) == 2
+    assert all(set(row) == ROW_KEYS for row in rows)
+    assert {row["code"] for row in rows} == {"510300", "510500"}
+    assert {(r["title"], r["url"], r["date"]) for r in rows} == {
+        (first["title"], first["url"], first["date"]),
+        (
+            second["title"],
+            second["url"],
+            "" if change.get("date") == "not-a-date" else second["date"],
+        ),
+    }
+
+
+@pytest.mark.parametrize(
+    "change", [{"url": ""}, {"url": None}, {"date": ""}, {"date": "invalid"}]
+)
+def test_identical_missing_document_evidence_cannot_merge(change):
+    item = {**announcement("旗下基金关联交易公告"), **change}
+    rows = build_daily_event_rows(
+        {"510300": [item], "510500": [deepcopy(item)]}, {}, None, as_of=AS_OF
+    )
+    assert [r["code"] for r in rows] == ["510300", "510500"]
+    assert all(set(row) == ROW_KEYS for row in rows)
+
+
+def test_cross_fund_merge_excludes_equities_overseas_pending_and_placements():
+    item = announcement("旗下基金关联交易公告")
+    codes = ["510500", "510300", "601088", "02800", "VOO", "C38U.SI"]
+    rows = build_daily_event_rows(
+        {c: [deepcopy(item)] for c in codes},
+        {c: {"unlock_date": "2026-11-07"} for c in codes[:2]},
+        None,
+        [pending(code=c, source_url=item["url"]) for c in codes[:2]],
+        as_of=AS_OF,
+    )
+    assert [(r["priority"], r["code"]) for r in rows] == [
+        (1, "510300"),
+        (1, "510500"),
+        (2, "510300"),
+        (2, "510500"),
+        (3, "02800"),
+        (3, "510300"),
+        (3, "601088"),
+        (3, "C38U.SI"),
+        (3, "VOO"),
+    ]
+    assert [r["codes"] for r in rows if "codes" in r] == [["510300", "510500"]]
+    assert sum(len(r.get("members") or [r]) for r in rows) == 9
+
+
+def test_single_fund_dedup_rule_is_unchanged_by_document_merging():
+    first = announcement("基金关联交易公告")
+    second_title = {**first, "title": "基金关联交易公告修订标题"}
+    other_url = {**first, "url": first["url"] + "?v=2"}
+    other_date = {**first, "date": "2026-11-02"}
+    rows = build_daily_event_rows(
+        {"510300": [first, deepcopy(first), second_title, other_url, other_date]},
+        {},
+        None,
+        as_of=AS_OF,
+    )
+    # Existing same-fund identity is (code, date, URL or title), not the new
+    # cross-fund triple. Preserve that rule rather than introducing a new one.
+    assert [(r["date"], r["url"], r["title"]) for r in rows] == [
+        (first["date"], first["url"], first["title"]),
+        (other_url["date"], other_url["url"], other_url["title"]),
+        (other_date["date"], other_date["url"], other_date["title"]),
+    ]
     assert all(set(row) == ROW_KEYS for row in rows)

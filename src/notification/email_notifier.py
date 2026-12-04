@@ -32,6 +32,7 @@ from .report_builders import (  # noqa: F401
     _safe_html_url,
     build_daily_event_rows,
     build_fund_announcement_notes,
+    daily_event_display_rows,
     group_daily_event_rows,
 )
 from .report_policy import (
@@ -368,7 +369,7 @@ class EmailNotifier(BaseNotifier):
         report_as_of=None,
         announcement_diagnostics=None,
     ) -> str:
-        """Render the shared category/market/instrument feed, preserving all source links."""
+        """Render category/date order with each row's identity and all sources."""
         events = build_daily_event_rows(
             announcements,
             placements,
@@ -393,42 +394,31 @@ class EmailNotifier(BaseNotifier):
                 f'<span class="section-count">{count}份事项</span></div>'
             )
         ]
-        category = market = None
         for group in group_daily_event_rows(events):
-            if group["category"] != category:
-                category, market = group["category"], None
-                lines.append(
-                    f'<div class="event-category">{_html_escape(category)}</div>'
-                )
-            if group["market"] != market:
-                market = group["market"]
-                lines.append(f'<div class="event-market">{_html_escape(market)}</div>')
             lines.append(
-                f'<div class="event-instrument">{_html_escape(group["code"])} '
-                f"{_html_escape(group['name'])}</div>"
+                f'<div class="event-category">{_html_escape(group["category"])}</div>'
             )
             for item in group["rows"]:
-                members = item.get("members") or [item]
-                if len(members) > 1:
-                    links = []
-                    for member in members:
-                        date = _html_escape(member["date"] or "日期待确认")
-                        links.append(
-                            f'<a href="{_safe_html_url(member["url"])}" title="{_html_escape(member["title"])}">{date}</a>'
-                            if member["url"]
-                            else date
-                        )
-                    lines.append(
-                        f'<div class="event-row event-routine"><strong>{_html_escape(item["kind"])} · {len(members)}份</strong>'
-                        f'<div class="event-dates">{" / ".join(links)}</div></div>'
+                routine = len(item.get("members") or []) > 1
+                for index, display in enumerate(daily_event_display_rows(item)):
+                    css = (
+                        "event-row event-routine"
+                        if routine and index == 0
+                        else "event-row"
                     )
-                    continue
-                title = _html_escape(item["title"])
-                if item["url"]:
-                    title = f'<a href="{_safe_html_url(item["url"])}">{title}</a>'
-                lines.append(
-                    f'<div class="event-row"><span class="event-date">{_html_escape(item["date"] or "日期待确认")}</span>{title}</div>'
-                )
+                    text = _html_escape(display["date"] + " · " + display["detail"])
+                    links = []
+                    for link in display["source_links"]:
+                        label = "原文" + (f" · {link['ref']}" if link["ref"] else "")
+                        links.append(
+                            f'<a href="{_safe_html_url(link["url"])}">{_html_escape(label)}</a>'
+                        )
+                    suffix = (
+                        '<div class="event-sources">' + " / ".join(links) + "</div>"
+                        if links
+                        else ""
+                    )
+                    lines.append(f'<div class="{css}">{text}{suffix}</div>')
         lines.extend(
             f'<div class="muted-note">{_html_escape(note)}</div>' for note in notes
         )

@@ -1,0 +1,59 @@
+{
+  "created_at": "2026-12-04T01:14:29.539514+00:00",
+  "offline": true,
+  "production_archive_records": 30,
+  "selected_ordinary_announcements": 24,
+  "selected_codes": [
+    "510300",
+    "510500",
+    "588510",
+    "002594",
+    "000958",
+    "159209",
+    "508091",
+    "520550",
+    "01339",
+    "09999",
+    "G3B.SI",
+    "01088",
+    "01816",
+    "VOO"
+  ],
+  "current_replay_events": [
+    {
+      "code": "09999",
+      "amount": 0.117,
+      "currency": "USD",
+      "ex_date": "2026-12-02",
+      "payment_date": "2026-12-14",
+      "status": "已除权未派息"
+    },
+    {
+      "code": "G3B.SI",
+      "amount": 0.1314,
+      "currency": "SGD",
+      "ex_date": "2027-01-04",
+      "payment_date": "2027-01-15",
+      "status": "未除权"
+    }
+  ],
+  "c38u_not_pending_on_2026_12_02": true,
+  "files": {
+    "c38u-history-2026-08-18.json": {
+      "sha256": "95028e691e828dda7dcac1d98a90b3d6b4ecf8b24994bca0cd9765eb219e891e",
+      "bytes": 11412
+    },
+    "c38u-history-2026-08-19.json": {
+      "sha256": "8fcdf4fe267cb7db9f573acf8692c4a09770438c9a82f457cbe73e18b987643f",
+      "bytes": 11421
+    },
+    "production-date-replay.json": {
+      "sha256": "b1f4a601b37a41f43070ed9c13281b711816eb4ead5f7465f713bce5ee4c73d1",
+      "bytes": 12382
+    },
+    "production-extracted.json": {
+      "sha256": "59fed91fc9917020c609ece8d5701d38edb8a8ec269f808bc58691435c150e4f",
+      "bytes": 12825
+    }
+  }
+}

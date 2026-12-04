@@ -1,8 +1,10 @@
 """Fund source metadata reaches the ordinary shared report and all transports."""
 
+import hashlib
 import json
 import socket
 from datetime import date, datetime
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -16,10 +18,68 @@ from src.notification.daily_pdf import generate_daily_pdf
 from src.notification.email_notifier import EmailNotifier
 from src.notification.feishu_notifier import FeishuNotifier
 from src.notification.manager import NotifierManager
-from src.notification.report_builders import build_daily_event_rows
+from src.notification.report_builders import (
+    build_daily_event_rows,
+    build_fund_announcement_notes,
+)
 from src.notification.telegram_notifier import TelegramNotifier
 
 NOW = datetime(2026, 11, 3, 12, tzinfo=ZoneInfo("Asia/Shanghai"))
+
+
+@pytest.mark.parametrize("ordinary_days,eligible,returned", [(7, 14, 2), (200, 17, 3)])
+def test_real_december_two_historical_directory_replay(
+    monkeypatch, ordinary_days, eligible, returned
+):
+    """Dec 4 official re-acquisition of the historic interval, not the old run."""
+    root = Path(__file__).parents[1] / "fixtures/report_fixes/announcement_window"
+    manifest = json.loads((root / "manifest.json").read_text("utf-8"))
+    assert manifest["end"] == "2026-12-02"
+    assert "NOT the 2026-12-02 production snapshot" in manifest["purpose"]
+    pending = list(manifest["requests"])
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("historical replay must not use live transport")
+
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+
+    def replay(method, url, **kwargs):
+        request = pending.pop(0)
+        assert (method, url) == (request["method"], request["url"])
+        assert kwargs.get("params") == request["params"]
+        assert kwargs.get("data") == request["data"]
+        raw = (root / request["file"]).read_bytes()
+        assert hashlib.sha256(raw).hexdigest() == request["sha256"]
+        assert request["status_code"] == 200
+        return Response(json.loads(raw))
+
+    fetcher = AnnouncementFetcher({})
+    monkeypatch.setattr(
+        fetcher,
+        "_authority_http",
+        lambda: SimpleNamespace(
+            get=lambda url, **kw: replay("get", url, **kw),
+            post=lambda url, **kw: replay("post", url, **kw),
+        ),
+    )
+    result = fetcher.get_recent_important_announcements(
+        ["520550", "159209"], ordinary_days, 420, as_of="2026-12-02"
+    )
+    assert pending == []  # Every required directory page, including split windows.
+    for code, raw_count in (("520550", 50), ("159209", 53)):
+        state = fetcher.announcement_diagnostics[code]
+        assert state["source_count"] == raw_count
+        assert state["whitelisted_count"] == 21
+        assert state["eligible_count"] == state["selection_input_count"] == eligible
+        assert state["display_cutoff"] == "2026-10-02"
+        assert state["display_candidate_count"] == state["returned_count"] == returned
+        assert state["display_excluded_count"] == eligible - returned
+        assert state["display_truncated_count"] == state["truncated_count"] == 0
+        assert len(result[code]) == returned
+        if ordinary_days == 7:
+            assert [row["date"] for row in result[code]] == ["2026-11-11", "2026-10-19"]
+            assert all("分红公告" in row["title"] for row in result[code])
+    assert build_fund_announcement_notes(fetcher.announcement_diagnostics) == []
 
 
 class Response:

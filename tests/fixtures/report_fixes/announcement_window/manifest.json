@@ -1,0 +1,229 @@
+{
+  "purpose": "current official re-acquisition of historical window; NOT the 2026-12-02 production snapshot",
+  "captured_started_at": "2026-12-04T00:58:37.258126+00:00",
+  "start": "2025-10-08",
+  "end": "2026-12-02",
+  "display_cutoff": "2026-10-02",
+  "requests": [
+    {
+      "security": "520550",
+      "method": "get",
+      "url": "https://query.sse.com.cn/commonQuery.do",
+      "observed_at": "2026-12-04T00:58:37.536200+00:00",
+      "params": {
+        "isPagination": "true",
+        "pageHelp.pageSize": 100,
+        "pageHelp.pageNo": 1,
+        "pageHelp.beginPage": 1,
+        "pageHelp.endPage": 1,
+        "pageHelp.cacheSize": 1,
+        "type": "inParams",
+        "sqlId": "COMMON_PL_JJXX_JJGG_NEW_L",
+        "TITLE": "",
+        "SECURITY_CODE": "520550",
+        "BULLETIN_TYPE": "",
+        "START_DATE": "",
+        "END_DATE": "2026-12-02",
+        "DATE_DESC": 1
+      },
+      "data": null,
+      "file": "520550-001.json",
+      "sha256": "27e4515d6129a9215a445f7bf46b25cf9a34071fb1c99ca8f8d68d25d13de5a3",
+      "status_code": 200,
+      "content_type": "application/json;charset=UTF-8",
+      "response_url": "https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=100&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.endPage=1&pageHelp.cacheSize=1&type=inParams&sqlId=COMMON_PL_JJXX_JJGG_NEW_L&TITLE=&SECURITY_CODE=520550&BULLETIN_TYPE=&START_DATE=&END_DATE=2026-12-02&DATE_DESC=1",
+      "bytes": 76152
+    },
+    {
+      "security": "159209",
+      "method": "get",
+      "url": "https://www.cninfo.com.cn/new/data/fund_stock.json",
+      "observed_at": "2026-12-04T00:58:41.004241+00:00",
+      "params": null,
+      "data": null,
+      "file": "159209-002.json",
+      "sha256": "794e77d28fbc372af4c358b3d9780969643cd0dcc75a84994f699b67406433f3",
+      "status_code": 200,
+      "content_type": "application/json",
+      "response_url": "https://www.cninfo.com.cn/new/data/fund_stock.json",
+      "bytes": 132296
+    },
+    {
+      "security": "159209",
+      "method": "post",
+      "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "observed_at": "2026-12-04T00:58:45.995336+00:00",
+      "params": null,
+      "data": {
+        "pageNum": 1,
+        "pageSize": 50,
+        "column": "fund",
+        "tabName": "fulltext",
+        "stock": "159209,jjjl0000060",
+        "searchkey": "",
+        "category": "",
+        "seDate": "2025-10-08~2026-12-02",
+        "sortName": "",
+        "sortType": "",
+        "isHLtitle": "false"
+      },
+      "file": "159209-003.json",
+      "sha256": "b86bee86a1243bbba9a2463366193871afcfe81eb3046bc04a34759a01536662",
+      "status_code": 200,
+      "content_type": "application/json;charset=UTF-8",
+      "response_url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "bytes": 24479
+    },
+    {
+      "security": "159209",
+      "method": "post",
+      "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "observed_at": "2026-12-04T00:58:50.986451+00:00",
+      "params": null,
+      "data": {
+        "pageNum": 1,
+        "pageSize": 50,
+        "column": "fund",
+        "tabName": "fulltext",
+        "stock": "159209,jjjl0000060",
+        "searchkey": "",
+        "category": "",
+        "seDate": "2025-10-08~2026-05-06",
+        "sortName": "",
+        "sortType": "",
+        "isHLtitle": "false"
+      },
+      "file": "159209-004.json",
+      "sha256": "8c490d229ea2c2586f0e57b019dc407a2d5c30d7b00a2a5e128ab74cc1608964",
+      "status_code": 200,
+      "content_type": "application/json;charset=UTF-8",
+      "response_url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "bytes": 24290
+    },
+    {
+      "security": "159209",
+      "method": "post",
+      "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "observed_at": "2026-12-04T00:58:55.983940+00:00",
+      "params": null,
+      "data": {
+        "pageNum": 1,
+        "pageSize": 50,
+        "column": "fund",
+        "tabName": "fulltext",
+        "stock": "159209,jjjl0000060",
+        "searchkey": "",
+        "category": "",
+        "seDate": "2025-10-08~2026-01-21",
+        "sortName": "",
+        "sortType": "",
+        "isHLtitle": "false"
+      },
+      "file": "159209-005.json",
+      "sha256": "164ba1187e1efd3cd478b19fcaf849730ff1801d58bbdfa4c3508bbf8599ed74",
+      "status_code": 200,
+      "content_type": "application/json;charset=UTF-8",
+      "response_url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "bytes": 15425
+    },
+    {
+      "security": "159209",
+      "method": "post",
+      "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "observed_at": "2026-12-04T00:59:00.991627+00:00",
+      "params": null,
+      "data": {
+        "pageNum": 1,
+        "pageSize": 50,
+        "column": "fund",
+        "tabName": "fulltext",
+        "stock": "159209,jjjl0000060",
+        "searchkey": "",
+        "category": "",
+        "seDate": "2026-01-22~2026-05-06",
+        "sortName": "",
+        "sortType": "",
+        "isHLtitle": "false"
+      },
+      "file": "159209-006.json",
+      "sha256": "9f8b9bd1347856169c223109962b2dfd1e6cbc774cd71a46604d6128b8ca3632",
+      "status_code": 200,
+      "content_type": "application/json;charset=UTF-8",
+      "response_url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "bytes": 13122
+    },
+    {
+      "security": "159209",
+      "method": "post",
+      "url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "observed_at": "2026-12-04T00:59:06.024120+00:00",
+      "params": null,
+      "data": {
+        "pageNum": 1,
+        "pageSize": 50,
+        "column": "fund",
+        "tabName": "fulltext",
+        "stock": "159209,jjjl0000060",
+        "searchkey": "",
+        "category": "",
+        "seDate": "2026-05-07~2026-12-02",
+        "sortName": "",
+        "sortType": "",
+        "isHLtitle": "false"
+      },
+      "file": "159209-007.json",
+      "sha256": "922e01f1aaf4855019d33cc8626091104d2122dbfa9781a03825e576dd9a8a39",
+      "status_code": 200,
+      "content_type": "application/json;charset=UTF-8",
+      "response_url": "https://www.cninfo.com.cn/new/hisAnnouncement/query",
+      "bytes": 14820
+    }
+  ],
+  "securities": {
+    "520550": {
+      "available": true,
+      "derived_file": "520550-derived.json",
+      "derived_sha256": "541826bc79c773abf70facc9a0d106aeff944d9dac986f08f1313f9bda2443c7",
+      "raw_count": 50,
+      "whitelisted_count": 21,
+      "counts": {
+        "7": {
+          "eligible_before_display": 14,
+          "eligible_after_display": 2,
+          "truncated_count": 0
+        },
+        "200": {
+          "eligible_before_display": 17,
+          "eligible_after_display": 3,
+          "truncated_count": 0
+        }
+      }
+    },
+    "159209": {
+      "available": true,
+      "derived_file": "159209-derived.json",
+      "derived_sha256": "319090c3db3097b223affdf14ccf2b8a38e92fcb7f62baf2909ca5d88e810205",
+      "raw_count": 53,
+      "whitelisted_count": 21,
+      "counts": {
+        "7": {
+          "eligible_before_display": 14,
+          "eligible_after_display": 2,
+          "truncated_count": 0
+        },
+        "200": {
+          "eligible_before_display": 17,
+          "eligible_after_display": 3,
+          "truncated_count": 0
+        }
+      }
+    }
+  },
+  "captured_updated_at": "2026-12-04T00:59:06.761297+00:00",
+  "removed_unavailable_derived_artifact": {
+    "original_file": "candidates.json",
+    "original_sha256": "a2ba3b9148dc5d79a96b4a703952f3a8dbe76cfc7d7f7f6f77f7c2b1118bb609",
+    "status": "unavailable_not_a_replay_input",
+    "reason": "The former replay_candidates entry referenced a missing derived file. The stale input reference was removed during round 7; no replacement data was created. Replay uses the retained original requests and their response bytes."
+  }
+}

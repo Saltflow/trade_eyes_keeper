@@ -14,6 +14,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.parse import urljoin, urlsplit
 
+import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 from zoneinfo import ZoneInfo
@@ -26,9 +27,41 @@ logger = logging.getLogger(__name__)
 
 # Existing report selection policy, explicitly retained by the user 2026-12-01.
 # These limits are mutually exclusive. Diagnostics expose the selected limit and
-# counts before/after it; they do not describe the later report display cutoff.
+# counts after the report display window, before/after the exclusive branch cap.
 IMPORTANT_ANNOUNCEMENT_LIMIT = 5
 OTHER_ANNOUNCEMENT_LIMIT = 3
+ANNOUNCEMENT_SELECTION_VERSION = "display_window_v1"
+
+
+def announcement_disclosure_date(value):
+    """Use the actual disclosure date in Shanghai, never a report-period title."""
+    if value is None or not isinstance(value, (str, date, pd.Timestamp)):
+        return None
+    try:
+        timestamp = pd.Timestamp(value)
+        if pd.isna(timestamp):
+            return None
+        if timestamp.tzinfo is not None:
+            timestamp = timestamp.tz_convert("Asia/Shanghai")
+        return timestamp.date()
+    except (ValueError, TypeError, OverflowError):
+        return None
+
+
+def announcement_display_window(config, as_of=None):
+    """User policy: 1–24 calendar months, inclusive cutoff, default two months."""
+    months = (((config or {}).get("report") or {}).get("events") or {}).get(
+        "announcement_lookback_months", 2
+    )
+    if type(months) is not int or not 1 <= months <= 24:
+        raise ValueError("公告展示期限要求1–24个自然月")
+    report_date = announcement_disclosure_date(
+        as_of if as_of is not None else datetime.now(ZoneInfo("Asia/Shanghai"))
+    )
+    if report_date is None:
+        raise ValueError("报表日期无效")
+    cutoff = (pd.Timestamp(report_date) - pd.DateOffset(months=months)).date()
+    return report_date, months, cutoff
 
 
 def _is_mainland_fund_code(code: str) -> bool:
@@ -508,6 +541,8 @@ class AnnouncementFetcher:
         # (not cleared in place) each run, so saved diagnostic snapshots stay valid.
         # Strict status reads intentionally do not overwrite this report state.
         self.announcement_diagnostics: dict[str, dict] = {}
+        self._selection_observed_at = None
+        self._collection_observed_at = None
         self.user_agent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
         self.timeout = 30
         self.retry_times = 3
@@ -541,14 +576,14 @@ class AnnouncementFetcher:
             try:
                 self.content_fetcher = ContentFetcher(config)  # type: ignore[operator]
                 logger.info("内容抓取器初始化成功")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - optional integration initialization
                 logger.warning(f"内容抓取器初始化失败: {e}")
 
         if LLM_ANALYZER_AVAILABLE and self.enable_llm_extraction:
             try:
                 self.llm_analyzer = LLMAnalyzer(config)  # type: ignore[operator]
                 logger.info("LLM分析器初始化成功")
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - optional integration initialization
                 logger.warning(f"LLM分析器初始化失败: {e}")
 
     def fetch_announcements(self, stock_codes, days=7, dividend_days=None):
@@ -564,7 +599,10 @@ class AnnouncementFetcher:
             dict: 按股票代码组织的公告列表
         """
         self.announcement_diagnostics = {}
-        observed_at = datetime.now(ZoneInfo("Asia/Shanghai"))
+        observed_at = self._selection_observed_at or datetime.now(
+            ZoneInfo("Asia/Shanghai")
+        )
+        self._collection_observed_at = observed_at
         if dividend_days is None:
             dividend_days = self.dividend_days
 
@@ -599,10 +637,37 @@ class AnnouncementFetcher:
                     logger.warning(f"无法识别的股票代码 {stock_code}，跳过")
                     continue
 
+                if not fund:
+                    self.announcement_diagnostics[stock_code] = {
+                        "scope": "security",
+                        "source": "sina" if exchange in {"sse", "szse"} else exchange,
+                        "available": False,
+                        "complete": False,
+                        "status": "unavailable",
+                        "error": None,
+                        "observed_at": observed_at.isoformat(),
+                        "ordinary_days": days,
+                        "dividend_days": dividend_days,
+                        "coverage_start": (
+                            observed_at.date() - timedelta(days=fetch_days)
+                        ).isoformat(),
+                        "coverage_end": observed_at.date().isoformat(),
+                    }
+
                 # 获取公告（使用扩展窗口）
                 stock_announcements = self._fetch_from_exchange(
                     stock_code, exchange, fetch_days, days, dividend_days
                 )
+                if not fund:
+                    # The legacy stock collector can return [] after a source
+                    # failure. Its list contract proves selection inputs only,
+                    # not successful or complete acquisition coverage.
+                    self.announcement_diagnostics[stock_code].update(
+                        available=None,
+                        complete=None,
+                        status="selection_only",
+                        eligible_count=len(stock_announcements or []),
+                    )
 
                 if stock_announcements:
                     announcements[stock_code] = stock_announcements
@@ -613,13 +678,17 @@ class AnnouncementFetcher:
                     logger.info(f"股票 {stock_code} 未找到公告")
                     announcements[stock_code] = []
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - isolate a failed security source
                 logger.error(f"获取股票 {stock_code} 公告失败: {e}")
                 announcements[stock_code] = []
                 if stock_code in self.announcement_diagnostics:
                     # Discard any intermediate counts after a failed collection.
-                    diagnostic = _fund_diagnostic(
-                        stock_code, days, dividend_days, observed_at=observed_at
+                    diagnostic = (
+                        _fund_diagnostic(
+                            stock_code, days, dividend_days, observed_at=observed_at
+                        )
+                        if fund
+                        else self.announcement_diagnostics[stock_code]
                     )
                     diagnostic["error"] = f"{type(e).__name__}: {e}"
                     self.announcement_diagnostics[stock_code] = diagnostic
@@ -650,24 +719,15 @@ class AnnouncementFetcher:
         cutoff_date_dividend = today - timedelta(days=dividend_days)
 
         for announcement in announcements:
-            date_str = announcement.get("date", "")
-
-            # 解析公告日期
-            pub_date = None
-            if date_str:
-                for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d", "%Y/%m/%d", "%Y%m%d"):
-                    try:
-                        pub_date = datetime.strptime(date_str.strip(), fmt).replace(
-                            tzinfo=ZoneInfo("Asia/Shanghai")
-                        )
-                        break
-                    except ValueError:
-                        continue
-
-            if not pub_date:
-                # 如果无法解析日期，跳过该公告
+            pub_date = announcement_disclosure_date(
+                announcement.get("published_at")
+            ) or announcement_disclosure_date(announcement.get("date"))
+            if pub_date is None:
+                # Unknown dates may fill report slots after dated candidates.
+                # They cannot establish window membership or a truncation N.
+                filtered.append(announcement)
                 continue
-            if pub_date.date() > today:
+            if pub_date > today:
                 continue
 
             # 检查是否为分红相关公告
@@ -675,10 +735,10 @@ class AnnouncementFetcher:
 
             # 应用相应的时间窗口
             if is_dividend:
-                if pub_date.date() >= cutoff_date_dividend:
+                if pub_date >= cutoff_date_dividend:
                     filtered.append(announcement)
             else:
-                if pub_date.date() >= cutoff_date_original:
+                if pub_date >= cutoff_date_original:
                     filtered.append(announcement)
 
         return filtered
@@ -772,7 +832,7 @@ class AnnouncementFetcher:
                 else:
                     logger.debug(f"LLM提取分红详情失败: {title[:50]}...")
 
-            except Exception as e:
+            except Exception as e:  # noqa: BLE001 - preserve metadata if enrichment fails
                 logger.error(f"丰富公告时出错: {e}")
 
             enriched.append(announcement)
@@ -801,6 +861,10 @@ class AnnouncementFetcher:
         logger.info(
             f"_fetch_from_exchange: stock_code={stock_code}, exchange={exchange}, fetch_days={fetch_days}, original_days={original_days}, dividend_days={dividend_days}"
         )
+        observed_at = self._collection_observed_at or datetime.now(
+            ZoneInfo("Asia/Shanghai")
+        )
+        today = observed_at.date()
 
         if exchange == "fund":
             from .fund_announcements import classify_fund_notice
@@ -811,7 +875,7 @@ class AnnouncementFetcher:
                     stock_code,
                     original_days,
                     dividend_days,
-                    observed_at=datetime.now(ZoneInfo("Asia/Shanghai")),
+                    observed_at=observed_at,
                 )
             # Request bounds, filtering and diagnostics share the run's calendar
             # snapshot, even if a slow paginated request crosses Shanghai midnight.
@@ -876,20 +940,19 @@ class AnnouncementFetcher:
                 from .hk_announcements import HkexAnnouncementProvider
 
                 self._hk_announcements = HkexAnnouncementProvider(self.config)
-            today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
             result = self._hk_announcements.fetch(
                 stock_code, today - timedelta(days=fetch_days), today
             )
         elif exchange == "sgx":
-            today = datetime.now(ZoneInfo("Asia/Singapore")).date()
             provider = self._sgx_provider()
-            result = provider.fetch(stock_code, today - timedelta(days=fetch_days), today)
+            result = provider.fetch(
+                stock_code, today - timedelta(days=fetch_days), today
+            )
         elif exchange == "sec":
             if self._us_announcements is None:
                 from .us_announcements import SecAnnouncementProvider
 
                 self._us_announcements = SecAnnouncementProvider(self.config)
-            today = datetime.now(ZoneInfo("Asia/Shanghai")).date()
             result = self._us_announcements.fetch(
                 stock_code, today - timedelta(days=fetch_days), today
             )
@@ -904,7 +967,7 @@ class AnnouncementFetcher:
 
         if result:
             filtered_result = self._filter_announcements_by_window(
-                result, original_days, dividend_days
+                result, original_days, dividend_days, as_of=today
             )
             logger.info(
                 f"股票 {stock_code} 获取到 {len(result)} 条公告，过滤后保留 {len(filtered_result)} 条"
@@ -1068,7 +1131,7 @@ class AnnouncementFetcher:
         return announcements
 
     def get_recent_important_announcements(
-        self, stock_codes, days=3, dividend_days=None
+        self, stock_codes, days=3, dividend_days=None, *, as_of=None
     ):
         """
         获取近期重要公告（如业绩预告、分红预案等），支持分红公告的扩展时间窗口
@@ -1082,9 +1145,23 @@ class AnnouncementFetcher:
             dict: 重要公告列表
         """
         self.announcement_diagnostics = {}
+        observed = pd.Timestamp(
+            as_of if as_of is not None else datetime.now(ZoneInfo("Asia/Shanghai"))
+        )
+        if observed.tzinfo is None:
+            observed = observed.tz_localize("Asia/Shanghai")
+        observed = observed.tz_convert("Asia/Shanghai").to_pydatetime()
+        report_date, months, cutoff = announcement_display_window(self.config, observed)
         if dividend_days is None:
             dividend_days = self.dividend_days
-        all_announcements = self.fetch_announcements(stock_codes, days, dividend_days)
+        previous = self._selection_observed_at
+        self._selection_observed_at = observed
+        try:
+            all_announcements = self.fetch_announcements(
+                stock_codes, days, dividend_days
+            )
+        finally:
+            self._selection_observed_at = previous
         important_announcements = {}
 
         # 定义重要公告关键词
@@ -1132,15 +1209,44 @@ class AnnouncementFetcher:
             important_list = []
             other_list = []
             fund = _is_mainland_fund_code(str(stock_code))
-
+            eligible, undated, seen = [], [], set()
+            rejected = duplicates = invalid = outside = future = 0
             for announcement in announcements:
-                title = announcement.get("title", "")
-                # 检查标题是否包含重要关键词
                 if fund:
                     from .fund_announcements import classify_fund_notice
 
                     if not classify_fund_notice(announcement).kind:
-                        continue  # No re-entry via the ordinary fallback bucket.
+                        rejected += 1
+                        continue
+                published = announcement_disclosure_date(
+                    announcement.get("published_at")
+                ) or announcement_disclosure_date(announcement.get("date"))
+                identity = (
+                    published,
+                    announcement.get("url") or announcement.get("title"),
+                )
+                if identity in seen:
+                    duplicates += 1
+                    continue
+                seen.add(identity)
+                if published is None:
+                    undated.append((None, announcement))
+                    if announcement.get("published_at") or announcement.get("date"):
+                        invalid += 1
+                elif published < cutoff:
+                    outside += 1
+                elif published > report_date:
+                    future += 1
+                else:
+                    eligible.append((published, announcement))
+            # Stable ties preserve source order; this changes selection only,
+            # not the report row sorting or layout handled by later rounds.
+            eligible.sort(key=lambda pair: pair[0], reverse=True)
+            undated_ids = {id(item) for _, item in undated}
+            for _, announcement in eligible + undated:
+                title = announcement.get("title", "")
+                # 检查标题是否包含重要关键词
+                if fund:
                     is_important = True
                 elif announcement.get("exchange") in {"hkex", "sgx"}:
                     text = f"{title} {announcement.get('type', '')}".lower()
@@ -1165,14 +1271,55 @@ class AnnouncementFetcher:
                 ]
             # 如果没有重要公告但其他公告，返回最近的其他公告（最多3条）
             elif other_list:
-                important_announcements[stock_code] = other_list[:OTHER_ANNOUNCEMENT_LIMIT]
+                important_announcements[stock_code] = other_list[
+                    :OTHER_ANNOUNCEMENT_LIMIT
+                ]
             # 如果完全没有公告，返回空列表
             else:
                 important_announcements[stock_code] = []
             diagnostic = self.announcement_diagnostics.get(stock_code)
-            if diagnostic and diagnostic["available"]:
+            if diagnostic and (
+                diagnostic["available"] is True
+                or (not fund and diagnostic.get("status") == "selection_only")
+            ):
                 returned = len(important_announcements[stock_code])
+                branch_count = len(important_list or other_list)
+                important_undated = sum(id(a) in undated_ids for a in important_list)
+                other_undated = sum(id(a) in undated_ids for a in other_list)
+                branch_undated = important_undated if important_list else other_undated
+                returned_undated = sum(
+                    id(a) in undated_ids for a in important_announcements[stock_code]
+                )
+                # Undated notices can consume spare slots, but neither selected
+                # nor omitted undated notices establish in-window truncation.
+                truncated = (branch_count - branch_undated) - (
+                    returned - returned_undated
+                )
                 diagnostic.update(
+                    selection_count_version=ANNOUNCEMENT_SELECTION_VERSION,
+                    display_as_of=report_date.isoformat(),
+                    display_lookback_months=months,
+                    display_cutoff=cutoff.isoformat(),
+                    selection_input_count=len(announcements),
+                    pre_display_candidate_count=len(seen),
+                    display_candidate_count=len(eligible),
+                    undated_candidate_count=len(undated),
+                    display_excluded_count=outside,
+                    display_invalid_date_count=invalid,
+                    display_future_count=future,
+                    selection_duplicate_count=duplicates,
+                    selection_policy_rejected_count=rejected,
+                    selection_branch=(
+                        "important"
+                        if important_list
+                        else "other"
+                        if other_list
+                        else "none"
+                    ),
+                    selection_candidate_count=branch_count,
+                    selection_undated_count=branch_undated,
+                    returned_undated_count=returned_undated,
+                    display_truncated_count=truncated,
                     selection_applied=True,
                     selection_limit=(
                         IMPORTANT_ANNOUNCEMENT_LIMIT
@@ -1181,8 +1328,10 @@ class AnnouncementFetcher:
                     ),
                     important_count=len(important_list),
                     other_count=len(other_list),
+                    important_undated_count=important_undated,
+                    other_undated_count=other_undated,
                     returned_count=returned,
-                    truncated_count=diagnostic["eligible_count"] - returned,
+                    truncated_count=truncated,
                 )
 
         return important_announcements

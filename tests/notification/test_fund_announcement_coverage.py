@@ -10,10 +10,14 @@ from unittest.mock import Mock
 import pandas as pd
 import pytest
 
+from src.data.announcement_fetcher import AnnouncementFetcher
 from src.notification import daily_pdf
 from src.notification.email_notifier import EmailNotifier
 from src.notification.feishu_notifier import FeishuNotifier
-from src.notification.report_builders import build_fund_announcement_notes
+from src.notification.report_builders import (
+    build_daily_event_rows,
+    build_fund_announcement_notes,
+)
 from src.notification.telegram_notifier import TelegramNotifier
 
 
@@ -52,8 +56,9 @@ def session_fixture(tmp_path, with_events=False):
     )
 
 
-def capture_outputs(monkeypatch, session):
+def capture_outputs(monkeypatch, session, notifier_config=None):
     outputs, receipts = {}, {}
+    notifier_config = session.config if notifier_config is None else notifier_config
 
     def compile_source(path):
         outputs["pdf"] = path.read_text(encoding="utf-8")
@@ -68,7 +73,7 @@ def capture_outputs(monkeypatch, session):
     monkeypatch.setattr(daily_pdf, "_compile_pdf", compile_source)
     monkeypatch.setattr(EmailNotifier, "_get_server_info", lambda self: {})
     monkeypatch.setattr(EmailNotifier, "_send_email", mail)
-    receipts["email"] = EmailNotifier(session.config).send_daily_report_from_session(
+    receipts["email"] = EmailNotifier(notifier_config).send_daily_report_from_session(
         session
     )
     for name, cls in (("feishu", FeishuNotifier), ("telegram", TelegramNotifier)):
@@ -81,7 +86,7 @@ def capture_outputs(monkeypatch, session):
             return {"status": "sent"}
 
         monkeypatch.setattr(cls, "_send", send)
-        receipts[name] = cls(session.config).send_daily_report_from_session(session)
+        receipts[name] = cls(notifier_config).send_daily_report_from_session(session)
         receipts[name]["captured_titles"] = titles
         outputs[name] = "\n".join(parts)
     return outputs, receipts
@@ -96,6 +101,29 @@ def successful(**extra):
         "status": "ok",
         "error": None,
         "selection_applied": True,
+        "selection_count_version": "display_window_v1",
+        "display_as_of": "2026-11-04",
+        "display_lookback_months": 2,
+        "display_cutoff": "2026-09-04",
+        "selection_input_count": 8,
+        "pre_display_candidate_count": 8,
+        "display_candidate_count": 8,
+        "undated_candidate_count": 0,
+        "display_excluded_count": 0,
+        "display_invalid_date_count": 0,
+        "display_future_count": 0,
+        "selection_duplicate_count": 0,
+        "selection_policy_rejected_count": 0,
+        "selection_branch": "important",
+        "selection_limit": 5,
+        "selection_candidate_count": 8,
+        "selection_undated_count": 0,
+        "returned_undated_count": 0,
+        "important_count": 8,
+        "other_count": 0,
+        "important_undated_count": 0,
+        "other_undated_count": 0,
+        "display_truncated_count": 3,
         "eligible_count": 8,
         "returned_count": 5,
         "truncated_count": 3,
@@ -119,7 +147,68 @@ def failed(**extra):
     }
 
 
-TRUNCATED = "520550 · 上交所：另有 3 条通过白名单与采集窗口的公告，因条数上限未列入本次公告结果。"
+def test_cross_fund_merge_does_not_refill_slots_or_recompute_saved_n(
+    monkeypatch, tmp_path
+):
+    codes = ["510300", "510500"]
+    candidates = {
+        code: [
+            {
+                "stock_code": code,
+                "exchange": "sse",
+                "type": "关联交易",
+                "title": f"基金关联交易公告 {day}",
+                "date": f"2026-11-{day:02d}",
+                "url": f"https://example.test/shared/{day}.pdf",
+            }
+            for day in range(1, 9)
+        ]
+        for code in codes
+    }
+    fetcher = AnnouncementFetcher({})
+    read = Mock(side_effect=lambda code, *args, **kwargs: deepcopy(candidates[code]))
+    monkeypatch.setattr(fetcher, "_fetch_fund_disclosures", read)
+    selected = fetcher.get_recent_important_announcements(
+        codes, 200, 420, as_of="2026-11-09"
+    )
+    assert read.call_count == 2
+    for code in codes:
+        assert [r["date"] for r in selected[code]] == [
+            f"2026-11-{d:02d}" for d in (8, 7, 6, 5, 4)
+        ]
+        state = fetcher.announcement_diagnostics[code]
+        assert (
+            state["display_candidate_count"],
+            state["returned_count"],
+            state["display_truncated_count"],
+        ) == (8, 5, 3)
+    session = session_fixture(tmp_path)
+    session.created_at = "2026-11-09"
+    session.announcements = selected
+    session.announcement_diagnostics = fetcher.announcement_diagnostics
+    before = deepcopy((selected, session.announcement_diagnostics))
+    rows = build_daily_event_rows(selected, {}, None, as_of=session.created_at)
+    assert [(r["date"], r["codes"]) for r in rows] == [
+        (f"2026-11-{d:02d}", codes) for d in (8, 7, 6, 5, 4)
+    ]
+    outputs, _ = capture_outputs(monkeypatch, session)
+    expected_notes = [
+        f"{code} · 上交所：另有 3 条通过白名单、采集与展示窗口的公告，因条数上限未列入本次公告结果。"
+        for code in codes
+    ]
+    assert (
+        build_fund_announcement_notes(session.announcement_diagnostics)
+        == expected_notes
+    )
+    for text in outputs.values():
+        assert [text.count(note) for note in expected_notes] == [1, 1]
+        for day in (1, 2, 3):
+            assert f"https://example.test/shared/{day}.pdf" not in text
+    assert read.call_count == 2
+    assert (selected, session.announcement_diagnostics) == before
+
+
+TRUNCATED = "520550 · 上交所：另有 3 条通过白名单、采集与展示窗口的公告，因条数上限未列入本次公告结果。"
 GAP = "159655 · 巨潮：采集失败/覆盖不完整（错误类型：FundAnnouncementError）。"
 
 
@@ -187,6 +276,23 @@ def test_only_gap_still_opens_events_section_on_all_outputs(monkeypatch, tmp_pat
         {"available": None},
         {"status": "unavailable"},
         {"error": "SourceError: contradictory status"},
+        {"selection_count_version": None},
+        {"selection_count_version": "unknown"},
+        {"display_cutoff": "2026-08-04"},
+        {"display_lookback_months": True},
+        {"display_candidate_count": 9},
+        {"display_excluded_count": -1},
+        {"display_truncated_count": 4},
+        {"selection_branch": "other"},
+        {"selection_duplicate_count": 1},
+        {"selection_limit": True},
+        {"undated_candidate_count": None},
+        {"undated_candidate_count": 1},
+        {"important_undated_count": 1},
+        {"other_undated_count": 1},
+        {"selection_undated_count": 1},
+        {"returned_undated_count": 1},
+        {"display_invalid_date_count": 1},
     ],
 )
 def test_untrusted_or_zero_counters_never_produce_a_number(change):
@@ -235,10 +341,37 @@ def test_count_comes_from_diagnostics_not_visible_rows(monkeypatch, tmp_path):
     session.announcement_diagnostics = {
         "520550": successful(truncated_count=7, eligible_count=12)
     }
+    # This is an old pre-display snapshot, not a v1 selection diagnostic.
+    session.announcement_diagnostics["520550"].pop("selection_count_version")
     outputs, _ = capture_outputs(monkeypatch, session)
     for text in outputs.values():
-        assert "另有 7 条" in text
+        assert "另有" not in text
         assert "2024-01-01" not in text
+        assert "覆盖不完整" not in text
+    # A complete saved v1 diagnostic remains authoritative even if the saved
+    # visible list is empty; renderers must not infer counts from visible rows.
+    session.announcements = {}
+    session.announcement_diagnostics = {"520550": successful()}
+    outputs, _ = capture_outputs(monkeypatch, session)
+    assert all(TRUNCATED in text for text in outputs.values())
+
+
+def test_old_session_uses_saved_window_diagnostics_not_current_configuration(
+    monkeypatch, tmp_path
+):
+    session = session_fixture(tmp_path)
+    session.config["report"] = {"events": {"announcement_lookback_months": 2}}
+    session.announcement_diagnostics = {"520550": successful()}
+    snapshot = deepcopy(session.announcement_diagnostics)
+    saved_config = deepcopy(session.config)
+    # A notifier instantiated with a different/current configuration must not
+    # recompute the saved truncation count using that window or today's clock.
+    current_config = deepcopy(session.config)
+    current_config["report"]["events"]["announcement_lookback_months"] = 24
+    outputs, _ = capture_outputs(monkeypatch, session, current_config)
+    assert all(TRUNCATED in text for text in outputs.values())
+    assert session.announcement_diagnostics == snapshot
+    assert session.config == saved_config
 
 
 def test_new_notes_are_escaped_for_html_and_pdf_without_crlf(monkeypatch, tmp_path):
@@ -256,7 +389,8 @@ def test_new_notes_are_escaped_for_html_and_pdf_without_crlf(monkeypatch, tmp_pa
     assert "private provider body" not in "".join(outputs.values())
 
 
-# SHA256 of full outputs captured before round 3, with the exact fixture above.
+# Full output SHA256: event-free snapshots unchanged; event snapshots updated
+# for round 4 category-only headings and complete inline instrument identity.
 # PDF entries hash rendered source only, never purported compiled PDF bytes.
 LEGACY_HASHES = {
     False: {
@@ -266,17 +400,17 @@ LEGACY_HASHES = {
         "telegram": "cd91d5ba2fac00f1995489888fd96627f292e849a02633449e4372fc7bea40c3",
     },
     True: {
-        "pdf": "5c397d28b4cbe657b8c159578aeea0341c9b637d3710743a28c3e692509b8cd4",
-        "email": "62002f7f51525fbc5b49fc96bec5582ea3eca83753b22434d007ff6d29a46d7d",
-        "feishu": "a9dadaa07bbef97227c8e2955146e7dc6c77e05490d52ef09f3b01365e9d8e95",
-        "telegram": "ee48fe370b70565bd84da4321e05b3bbfbf2cb96245e26c23c20cf79e670a6ad",
+        "pdf": "cf153ecf4946c4576dece82d28eae07bf3cd5d30b24ba128a995274c3d50cf59",
+        "email": "bab371a3417b6fdbd6faa339600269f28575a4a7921ac307641ccef4c356f9cd",
+        "feishu": "7bc2d31abfe4fc92ff42ca612960089b858341c70bd7714a6a75b2e3782b2fd1",
+        "telegram": "155f66fcb5db00d70af101cb6a40357091f860a8bdf887b10dbeda3e8e5ca81b",
     },
 }
 
 
 @pytest.mark.parametrize("with_events", [False, True])
 @pytest.mark.parametrize("diagnostics_present", [False, True])
-def test_legacy_session_outputs_match_pre_round3_bytes(
+def test_legacy_session_outputs_match_complete_round4_snapshots(
     monkeypatch, tmp_path, with_events, diagnostics_present
 ):
     session = session_fixture(tmp_path, with_events)
@@ -343,7 +477,7 @@ def test_real_main_entrypoint_snapshots_diagnostics_on_actual_session(
     assert isinstance(session, SessionContext)
     if enabled:
         collector.get_recent_important_announcements.assert_called_once_with(
-            ["520550"], 7, 420
+            ["520550"], 7, 420, as_of=session.created_at
         )
         assert session.announcement_diagnostics == source_diagnostics
         source_diagnostics["520550"]["truncated_count"] = 99

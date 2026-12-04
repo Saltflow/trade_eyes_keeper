@@ -14,6 +14,7 @@ from ..markets import _detect_fine_group
 from .report_builders import (
     build_daily_event_rows,
     build_fund_announcement_notes,
+    daily_event_display_rows,
     group_daily_event_rows,
     report_data_readiness,
 )
@@ -215,47 +216,28 @@ def generate_daily_pdf(
                 r"\small\begin{longtable}{p{.14\textwidth}p{.80\textwidth}}",
                 r"\toprule 日期 & 详情 \\ \midrule\endhead",
             ]
-            heading = None
             for group in group_daily_event_rows(events):
-                current = (group["category"], group["market"])
-                if current != heading:
-                    event_lines.append(
-                        r"\rowcolor{navy!8}\multicolumn{2}{l}{\textbf{"
-                        + _esc(" · ".join(current))
-                        + r"}} \\*"
-                    )
-                    heading = current
                 event_lines.append(
-                    r"\multicolumn{2}{l}{\color{navy}\textbf{"
-                    + _esc(group["code"] + " " + group["name"])
+                    r"\rowcolor{navy!8}\multicolumn{2}{l}{\textbf{"
+                    + _esc(group["category"])
                     + r"}} \\*"
                 )
                 for row in group["rows"]:
-                    members = row.get("members") or [row]
-                    if len(members) > 1:
-                        links = [
-                            r"\href{"
-                            + _esc(member["url"])
-                            + "}{"
-                            + _esc(member["date"] or "日期待确认")
-                            + "}"
-                            if member["url"]
-                            else _esc(member["date"] or "日期待确认")
-                            for member in members
-                        ]
+                    for display in daily_event_display_rows(row):
+                        detail = _esc(display["detail"])
+                        for link in display["source_links"]:
+                            label = "原文" + (
+                                f" · {link['ref']}" if link["ref"] else ""
+                            )
+                            detail += (
+                                r"\newline\href{"
+                                + _esc(link["url"])
+                                + "}{"
+                                + _esc(label)
+                                + "}"
+                            )
                         event_lines.append(
-                            "— & "
-                            + _esc(f"{row['kind']} · {len(members)}份")
-                            + r"\newline "
-                            + " / ".join(links)
-                            + r" \\"
-                        )
-                    else:
-                        detail = _esc(row["title"])
-                        if row["url"]:
-                            detail += r"\newline\href{" + _esc(row["url"]) + r"}{原文}"
-                        event_lines.append(
-                            _esc(row["date"] or "日期待确认") + " & " + detail + r" \\"
+                            _esc(display["date"]) + " & " + detail + r" \\"
                         )
             event_lines.extend("— & " + _esc(note) + r" \\" for note in notes)
             event_lines.extend([r"\bottomrule\end{longtable}", r"\endgroup"])

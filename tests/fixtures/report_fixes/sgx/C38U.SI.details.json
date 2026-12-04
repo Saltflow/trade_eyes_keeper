@@ -1,0 +1,1546 @@
+[
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Capital Distribution::Mandatory",
+    "type": "Capital Distribution",
+    "summary": "Capital Distribution::Mandatory",
+    "date": "2026-08-12",
+    "published_at": "2026-08-12T07:09:26+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+    "document_id": "EXD4R5XO1IBM3MC2",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260812CAPDBBKH",
+      "sub": "CACT02",
+      "category_name": "Capital Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Capital Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260812",
+      "submission_date_time": 1786489766000,
+      "broadcast_date_time": 1786489766000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "EXD4R5XO1IBM3MC2",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Capital Distribution"
+      ],
+      "date &time of broadcast": [
+        "12-Aug-2026 07:09:26"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260812CAPDBBKH"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "dividend/ distribution period": [
+        "29/04/2026 TO 30/06/2026"
+      ],
+      "number of days": [
+        "63"
+      ],
+      "record date": [
+        "20/08/2026"
+      ],
+      "ex date": [
+        "19/08/2026"
+      ],
+      "cash payment details": [
+        "Tax Not Applicable"
+      ],
+      "payment type": [
+        "Tax Not Applicable"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0005"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0005"
+      ],
+      "pay date": [
+        "25/09/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT_Notice of Record Date and Distribution Payment Date.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/900421_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-08-12",
+    "published_at": "2026-08-12T07:08:15+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/69cb71f41c01170b1aa73603b9ee9619ac2e18b280131605ca05738cde80b4ab",
+    "document_id": "QLMWLZWQ0FFBH5R3",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260812DVCAO8O4",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/69cb71f41c01170b1aa73603b9ee9619ac2e18b280131605ca05738cde80b4ab",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260812",
+      "submission_date_time": 1786489694000,
+      "broadcast_date_time": 1786489695000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "QLMWLZWQ0FFBH5R3",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Mandatory Cash Dividend/ Distribution"
+      ],
+      "date &time of broadcast": [
+        "12-Aug-2026 07:08:15"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260812DVCAO8O4"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0019"
+      ],
+      "dividend/ distribution period": [
+        "29/04/2026 TO 30/06/2026"
+      ],
+      "number of days": [
+        "63"
+      ],
+      "record date": [
+        "20/08/2026"
+      ],
+      "ex date": [
+        "19/08/2026"
+      ],
+      "payment type": [
+        "Tax Exempted"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0019"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0019"
+      ],
+      "pay date": [
+        "25/09/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT_Notice of Record Date and Distribution Payment Date.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/900420_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Choice",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Choice",
+    "date": "2026-08-12",
+    "published_at": "2026-08-12T07:07:17+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/94d97d5b9c8456187d165e89a8fe74e3b728a2f5f331dad764670a74090437d0",
+    "document_id": "32M02IXHAEDKC7QB",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260812DVCA5MOU",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Cash Dividend/ Distribution::Choice",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/94d97d5b9c8456187d165e89a8fe74e3b728a2f5f331dad764670a74090437d0",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260812",
+      "submission_date_time": 1786489637000,
+      "broadcast_date_time": 1786489637000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "32M02IXHAEDKC7QB",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Cash Dividend/ Distribution with Choice"
+      ],
+      "date &time of broadcast": [
+        "12-Aug-2026 07:07:17"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260812DVCA5MOU"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.018"
+      ],
+      "dividend/ distribution period": [
+        "29/04/2026 TO 30/06/2026"
+      ],
+      "number of days": [
+        "63"
+      ],
+      "record date": [
+        "20/08/2026"
+      ],
+      "ex date": [
+        "19/08/2026"
+      ],
+      "default option": [
+        "Yes",
+        "No",
+        "No"
+      ],
+      "option currency": [
+        "Singapore Dollar",
+        "Singapore Dollar",
+        "Singapore Dollar"
+      ],
+      "payment type": [
+        "Payment Rate in Gross",
+        "Payment Rate in Gross",
+        "Payment Rate in Gross"
+      ],
+      "taxable": [
+        "Yes",
+        "Yes",
+        "No"
+      ],
+      "tax rate(%)": [
+        "17",
+        "10"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.018",
+        "SGD 0.018",
+        "SGD 0.018"
+      ],
+      "net rate (per share)": [
+        "SGD 0.01494",
+        "SGD 0.0162",
+        "SGD 0.018"
+      ],
+      "pay date": [
+        "25/09/2026",
+        "25/09/2026",
+        "25/09/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate",
+        "Actual Rate",
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT_Notice of Record Date and Distribution Payment Date.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/900418_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "REPL::Capital Distribution::Mandatory",
+    "type": "Capital Distribution",
+    "summary": "REPL::Capital Distribution::Mandatory",
+    "date": "2026-04-30",
+    "published_at": "2026-04-30T17:32:49+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/b6b124767b74484661df757e484b0beff99a75ff58f95c920dbb248054948c5d",
+    "document_id": "GREZJ8LO3HGV35NB",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260420CAPDOO06",
+      "sub": "CACT02",
+      "category_name": "Capital Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "REPL::Capital Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/b6b124767b74484661df757e484b0beff99a75ff58f95c920dbb248054948c5d",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642732000,
+      "broadcast_date_time": 1777541569000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "GREZJ8LO3HGV35NB",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Capital Distribution"
+      ],
+      "date &time of broadcast": [
+        "30-Apr-2026 17:32:49"
+      ],
+      "status": [
+        "Replacement"
+      ],
+      "corporate action reference": [
+        "SG260420CAPDOO06"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "dividend/ distribution period": [
+        "01/01/2026 TO 28/04/2026"
+      ],
+      "number of days": [
+        "118"
+      ],
+      "record date": [
+        "28/04/2026"
+      ],
+      "ex date": [
+        "27/04/2026"
+      ],
+      "cash payment details": [
+        "Tax Not Applicable"
+      ],
+      "payment type": [
+        "Tax Not Applicable"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0006"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0006"
+      ],
+      "pay date": [
+        "08/06/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        "20/04/2026 07:52:12"
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT - Actual Advanced Distribution.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/887105_CICT%20-%20Actual%20Advanced%20Distribution.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "REPL::Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "REPL::Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-04-30",
+    "published_at": "2026-04-30T17:29:21+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/fe3f46bb778f6e6306a5e4748fb06c683c50d749f07e8cf75147dd798241fb1c",
+    "document_id": "3599DGVQRA2FOCIO",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260420DVCAD3P4",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "REPL::Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/fe3f46bb778f6e6306a5e4748fb06c683c50d749f07e8cf75147dd798241fb1c",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642590000,
+      "broadcast_date_time": 1777541361000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "3599DGVQRA2FOCIO",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Mandatory Cash Dividend/ Distribution"
+      ],
+      "date &time of broadcast": [
+        "30-Apr-2026 17:29:21"
+      ],
+      "status": [
+        "Replacement"
+      ],
+      "corporate action reference": [
+        "SG260420DVCAD3P4"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0027"
+      ],
+      "dividend/ distribution period": [
+        "01/01/2026 TO 28/04/2026"
+      ],
+      "number of days": [
+        "118"
+      ],
+      "record date": [
+        "28/04/2026"
+      ],
+      "ex date": [
+        "27/04/2026"
+      ],
+      "payment type": [
+        "Tax Exempted"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0027"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0027"
+      ],
+      "pay date": [
+        "08/06/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        "20/04/2026 07:49:51"
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT - Actual Advanced Distribution.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/887095_CICT%20-%20Actual%20Advanced%20Distribution.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "REPL::Cash Dividend/ Distribution::Choice",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "REPL::Cash Dividend/ Distribution::Choice",
+    "date": "2026-04-30",
+    "published_at": "2026-04-30T17:25:44+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/2e7ff4cde134a4cd4657e8ce3d1b3ed933d9aed37eceb5428a8d8c1f5c3660f9",
+    "document_id": "JSOQS84FWJ3XT2C5",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260420DVCA1Z3C",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "REPL::Cash Dividend/ Distribution::Choice",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/2e7ff4cde134a4cd4657e8ce3d1b3ed933d9aed37eceb5428a8d8c1f5c3660f9",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642443000,
+      "broadcast_date_time": 1777541144000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "JSOQS84FWJ3XT2C5",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Cash Dividend/ Distribution with Choice"
+      ],
+      "date &time of broadcast": [
+        "30-Apr-2026 17:25:44"
+      ],
+      "status": [
+        "Replacement"
+      ],
+      "corporate action reference": [
+        "SG260420DVCA1Z3C"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0365"
+      ],
+      "dividend/ distribution period": [
+        "01/01/2026 TO 28/04/2026"
+      ],
+      "number of days": [
+        "118"
+      ],
+      "record date": [
+        "28/04/2026"
+      ],
+      "ex date": [
+        "27/04/2026"
+      ],
+      "default option": [
+        "Yes",
+        "No",
+        "No"
+      ],
+      "option currency": [
+        "Singapore Dollar",
+        "Singapore Dollar",
+        "Singapore Dollar"
+      ],
+      "payment type": [
+        "Payment Rate in Gross",
+        "Payment Rate in Gross",
+        "Payment Rate in Gross"
+      ],
+      "taxable": [
+        "Yes",
+        "Yes",
+        "No"
+      ],
+      "tax rate(%)": [
+        "17",
+        "10"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0365",
+        "SGD 0.0365",
+        "SGD 0.0365"
+      ],
+      "net rate (per share)": [
+        "SGD 0.030295",
+        "SGD 0.03285",
+        "SGD 0.0365"
+      ],
+      "pay date": [
+        "08/06/2026",
+        "08/06/2026",
+        "08/06/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate",
+        "Actual Rate",
+        "Actual Rate"
+      ],
+      "related announcements": [
+        "20/04/2026 07:47:24"
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT - Actual Advanced Distribution.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/887082_CICT%20-%20Actual%20Advanced%20Distribution.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Capital Distribution::Mandatory",
+    "type": "Capital Distribution",
+    "summary": "Capital Distribution::Mandatory",
+    "date": "2026-04-20",
+    "published_at": "2026-04-20T07:52:12+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/9V2CZ1QN3UWKTPF5/f7a6fa861ef08f619a9ccaf8708c772701e358c82679bb89f03ec6de135ac352",
+    "document_id": "9V2CZ1QN3UWKTPF5",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260420CAPDOO06",
+      "sub": "CACT02",
+      "category_name": "Capital Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Capital Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/9V2CZ1QN3UWKTPF5/f7a6fa861ef08f619a9ccaf8708c772701e358c82679bb89f03ec6de135ac352",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642732000,
+      "broadcast_date_time": 1776642732000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "9V2CZ1QN3UWKTPF5",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Capital Distribution"
+      ],
+      "date &time of broadcast": [
+        "20-Apr-2026 07:52:12"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260420CAPDOO06"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "dividend/ distribution period": [
+        "01/01/2026 TO 28/04/2026"
+      ],
+      "number of days": [
+        "118"
+      ],
+      "record date": [
+        "28/04/2026"
+      ],
+      "ex date": [
+        "27/04/2026"
+      ],
+      "cash payment details": [
+        "Tax Not Applicable"
+      ],
+      "payment type": [
+        "Tax Not Applicable"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0006"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0006"
+      ],
+      "pay date": [
+        "08/06/2026"
+      ],
+      "gross rate status": [
+        "Indicative Rate"
+      ],
+      "related announcements": [
+        "30/04/2026 17:32:49"
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT - Notice of Record Date and Payment Date.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/9V2CZ1QN3UWKTPF5/884705_CICT%20-%20Notice%20of%20Record%20Date%20and%20Payment%20Date.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-04-20",
+    "published_at": "2026-04-20T07:49:51+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/3KQIIA0H277YO0FH/a666dd0ac72fbd50d23d8c8ddd149006f09a30a31c69acd6819ed3fc387991cb",
+    "document_id": "3KQIIA0H277YO0FH",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260420DVCAD3P4",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3KQIIA0H277YO0FH/a666dd0ac72fbd50d23d8c8ddd149006f09a30a31c69acd6819ed3fc387991cb",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642590000,
+      "broadcast_date_time": 1776642591000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "3KQIIA0H277YO0FH",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Mandatory Cash Dividend/ Distribution"
+      ],
+      "date &time of broadcast": [
+        "20-Apr-2026 07:49:51"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260420DVCAD3P4"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0027"
+      ],
+      "dividend/ distribution period": [
+        "01/01/2026 TO 28/04/2026"
+      ],
+      "number of days": [
+        "118"
+      ],
+      "record date": [
+        "28/04/2026"
+      ],
+      "ex date": [
+        "27/04/2026"
+      ],
+      "payment type": [
+        "Tax Exempted"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0027"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0027"
+      ],
+      "pay date": [
+        "08/06/2026"
+      ],
+      "gross rate status": [
+        "Indicative Rate"
+      ],
+      "related announcements": [
+        "30/04/2026 17:29:21"
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT - Notice of Record Date and Payment Date.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/3KQIIA0H277YO0FH/884701_CICT%20-%20Notice%20of%20Record%20Date%20and%20Payment%20Date.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Choice",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Choice",
+    "date": "2026-04-20",
+    "published_at": "2026-04-20T07:47:24+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/GKH8ICL1UO5FXGI3/a9865f394c0f8eb04de079309542f6e4f01804d2fbd95af4b53aeac665267c50",
+    "document_id": "GKH8ICL1UO5FXGI3",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260420DVCA1Z3C",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Cash Dividend/ Distribution::Choice",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/GKH8ICL1UO5FXGI3/a9865f394c0f8eb04de079309542f6e4f01804d2fbd95af4b53aeac665267c50",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642443000,
+      "broadcast_date_time": 1776642444000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "GKH8ICL1UO5FXGI3",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Cash Dividend/ Distribution with Choice"
+      ],
+      "date &time of broadcast": [
+        "20-Apr-2026 07:47:24"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260420DVCA1Z3C"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2026"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0365"
+      ],
+      "dividend/ distribution period": [
+        "01/01/2026 TO 28/04/2026"
+      ],
+      "number of days": [
+        "118"
+      ],
+      "record date": [
+        "28/04/2026"
+      ],
+      "ex date": [
+        "27/04/2026"
+      ],
+      "default option": [
+        "Yes",
+        "No",
+        "No"
+      ],
+      "option currency": [
+        "Singapore Dollar",
+        "Singapore Dollar",
+        "Singapore Dollar"
+      ],
+      "payment type": [
+        "Payment Rate in Gross",
+        "Payment Rate in Gross",
+        "Payment Rate in Gross"
+      ],
+      "taxable": [
+        "Yes",
+        "Yes",
+        "No"
+      ],
+      "tax rate(%)": [
+        "17",
+        "10"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0365",
+        "SGD 0.0365",
+        "SGD 0.0365"
+      ],
+      "net rate (per share)": [
+        "SGD 0.030295",
+        "SGD 0.03285",
+        "SGD 0.0365"
+      ],
+      "pay date": [
+        "08/06/2026",
+        "08/06/2026",
+        "08/06/2026"
+      ],
+      "gross rate status": [
+        "Indicative Rate",
+        "Indicative Rate",
+        "Indicative Rate"
+      ],
+      "related announcements": [
+        "30/04/2026 17:25:44"
+      ]
+    },
+    "attachments": [
+      {
+        "name": "CICT - Notice of Record Date and Payment Date.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/GKH8ICL1UO5FXGI3/884700_CICT%20-%20Notice%20of%20Record%20Date%20and%20Payment%20Date.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Capital Distribution::Mandatory",
+    "type": "Capital Distribution",
+    "summary": "Capital Distribution::Mandatory",
+    "date": "2026-02-06",
+    "published_at": "2026-02-06T06:44:22+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/3116552633ffbb8905a5e25719d3f79d5c85f4ea54f49e7aa3b721b547fa871e",
+    "document_id": "1UHKON8XKX3N0FGI",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260206CAPD65U7",
+      "sub": "CACT02",
+      "category_name": "Capital Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Capital Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/3116552633ffbb8905a5e25719d3f79d5c85f4ea54f49e7aa3b721b547fa871e",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260206",
+      "submission_date_time": 1770331462000,
+      "broadcast_date_time": 1770331462000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "1UHKON8XKX3N0FGI",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Capital Distribution"
+      ],
+      "date &time of broadcast": [
+        "06-Feb-2026 06:44:22"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260206CAPD65U7"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2025"
+      ],
+      "dividend/ distribution period": [
+        "14/08/2025 TO 31/12/2025"
+      ],
+      "number of days": [
+        "140"
+      ],
+      "record date": [
+        "16/02/2026"
+      ],
+      "ex date": [
+        "13/02/2026"
+      ],
+      "cash payment details": [
+        "Tax Not Applicable"
+      ],
+      "payment type": [
+        "Tax Not Applicable"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0018"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0018"
+      ],
+      "pay date": [
+        "24/03/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "20260206 - Closure of Registers.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/874343_20260206%20-%20Closure%20of%20Registers.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Mandatory",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Mandatory",
+    "date": "2026-02-06",
+    "published_at": "2026-02-06T06:43:13+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/7078cb3838abce01c5472cc376311e944ba74658593f099f8437e709da04a73b",
+    "document_id": "A7RXVSVK5Z73UUCK",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260206DVCARCOY",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Cash Dividend/ Distribution::Mandatory",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/7078cb3838abce01c5472cc376311e944ba74658593f099f8437e709da04a73b",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260206",
+      "submission_date_time": 1770331393000,
+      "broadcast_date_time": 1770331393000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "A7RXVSVK5Z73UUCK",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Mandatory Cash Dividend/ Distribution"
+      ],
+      "date &time of broadcast": [
+        "06-Feb-2026 06:43:13"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260206DVCARCOY"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2025"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0036"
+      ],
+      "dividend/ distribution period": [
+        "14/08/2025 TO 31/12/2025"
+      ],
+      "number of days": [
+        "140"
+      ],
+      "record date": [
+        "16/02/2026"
+      ],
+      "ex date": [
+        "13/02/2026"
+      ],
+      "payment type": [
+        "Tax Exempted"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0036"
+      ],
+      "net rate (per share)": [
+        "SGD 0.0036"
+      ],
+      "pay date": [
+        "24/03/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "20260206 - Closure of Registers.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/874342_20260206%20-%20Closure%20of%20Registers.pdf"
+      }
+    ]
+  },
+  {
+    "stock_code": "C38U.SI",
+    "exchange": "sgx",
+    "title": "Cash Dividend/ Distribution::Choice",
+    "type": "Cash Dividend/ Distribution",
+    "summary": "Cash Dividend/ Distribution::Choice",
+    "date": "2026-02-06",
+    "published_at": "2026-02-06T06:42:10+08:00",
+    "url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/bc2fcd31d83fe754e4229345afa75a46a0e3b716cade70bfcd0cb2ca92d6e9cc",
+    "document_id": "I0DU7UP06NKN2SNA",
+    "source": "sgx_official",
+    "security_identity": {
+      "isin_code": "SG1M51904654",
+      "stock_code": "C38U",
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "ibm_code": "1M51"
+    },
+    "source_record": {
+      "ref_id": "SG260206DVCA94AG",
+      "sub": "CACT06",
+      "category_name": "Cash Dividend/ Distribution",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "Cash Dividend/ Distribution::Choice",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/bc2fcd31d83fe754e4229345afa75a46a0e3b716cade70bfcd0cb2ca92d6e9cc",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260206",
+      "submission_date_time": 1770331330000,
+      "broadcast_date_time": 1770331330000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "CACT",
+      "id": "I0DU7UP06NKN2SNA",
+      "sn": null,
+      "product_category": null
+    },
+    "fields": {
+      "issuer/ manager": [
+        "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED"
+      ],
+      "security": [
+        "CAPITALAND INTEGRATED COMM TR - SG1M51904654 - C38U"
+      ],
+      "announcement title": [
+        "Cash Dividend/ Distribution with Choice"
+      ],
+      "date &time of broadcast": [
+        "06-Feb-2026 06:42:10"
+      ],
+      "status": [
+        "New"
+      ],
+      "corporate action reference": [
+        "SG260206DVCA94AG"
+      ],
+      "submitted by (co./ ind. name)": [
+        "Hon Wei Seng / Lee Wei Hsiung"
+      ],
+      "designation": [
+        "Company Secretaries"
+      ],
+      "dividend/ distribution number": [
+        "Not Applicable"
+      ],
+      "financial year end": [
+        "31/12/2025"
+      ],
+      "declared dividend/ distribution rate (per share/ unit)": [
+        "SGD 0.0407"
+      ],
+      "dividend/ distribution period": [
+        "14/08/2025 TO 31/12/2025"
+      ],
+      "number of days": [
+        "140"
+      ],
+      "record date": [
+        "16/02/2026"
+      ],
+      "ex date": [
+        "13/02/2026"
+      ],
+      "default option": [
+        "Yes",
+        "No",
+        "No"
+      ],
+      "option currency": [
+        "Singapore Dollar",
+        "Singapore Dollar",
+        "Singapore Dollar"
+      ],
+      "payment type": [
+        "Payment Rate in Gross",
+        "Payment Rate in Gross",
+        "Payment Rate in Gross"
+      ],
+      "taxable": [
+        "Yes",
+        "Yes",
+        "No"
+      ],
+      "tax rate(%)": [
+        "17",
+        "10"
+      ],
+      "gross rate (per share)": [
+        "SGD 0.0407",
+        "SGD 0.0407",
+        "SGD 0.0407"
+      ],
+      "net rate (per share)": [
+        "SGD 0.033781",
+        "SGD 0.03663",
+        "SGD 0.0407"
+      ],
+      "pay date": [
+        "24/03/2026",
+        "24/03/2026",
+        "24/03/2026"
+      ],
+      "gross rate status": [
+        "Actual Rate",
+        "Actual Rate",
+        "Actual Rate"
+      ],
+      "related announcements": [
+        ""
+      ]
+    },
+    "attachments": [
+      {
+        "name": "20260206 - Closure of Registers.pdf",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/874341_20260206%20-%20Closure%20of%20Registers.pdf"
+      }
+    ]
+  }
+]

@@ -1,0 +1,632 @@
+{
+  "schema_version": 1,
+  "capture_kind": "live_official_original_response_bytes",
+  "window": {
+    "start": "2025-12-01",
+    "end": "2026-12-03"
+  },
+  "documents": [
+    {
+      "file": "official_appconfig.json",
+      "url": "https://www.sgx.com/config/appconfig.json",
+      "retrieved_at": "2026-12-03T15:54:39.229619+00:00",
+      "http_status": 200,
+      "sha256": "d13dd4fced1dc990baa03e26cb88dbd860e16091b8094c77084b2248751c3bd7",
+      "content_type": "application/json"
+    },
+    {
+      "file": "C38U_count.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode/count?value=C38U&periodstart=20251201_000000&periodend=20261203_235959",
+      "retrieved_at": "2026-12-03T15:54:40.818568+00:00",
+      "http_status": 200,
+      "sha256": "fc9e99576f4308379506c084b4d98dc8532b76a1be934d3b6df76641ad086d88",
+      "content_type": "application/json"
+    },
+    {
+      "file": "C38U_page0.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=C38U&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100",
+      "retrieved_at": "2026-12-03T15:54:41.565471+00:00",
+      "http_status": 200,
+      "sha256": "4a031ae01745f76a8566be0fbf22ad8debfca149c4ab7f817de06093aedd5371",
+      "content_type": "application/json"
+    },
+    {
+      "file": "C38U_page1.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=C38U&periodstart=20251201_000000&periodend=20261203_235959&pagestart=1&pagesize=100",
+      "retrieved_at": "2026-12-03T15:54:42.335636+00:00",
+      "http_status": 200,
+      "sha256": "d546e62f1cb0c0a53ff158f6be9dd8c1ea69442b6ae53adc7049b83bb0e03aab",
+      "content_type": "application/json"
+    },
+    {
+      "file": "EXD4R5XO1IBM3MC2.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+      "retrieved_at": "2026-12-03T15:54:43.613496+00:00",
+      "http_status": 200,
+      "sha256": "205fc4075dc58cb9f2c12072f7d595eac37485182adcd9087a8e5252427ce516",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "QLMWLZWQ0FFBH5R3.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/69cb71f41c01170b1aa73603b9ee9619ac2e18b280131605ca05738cde80b4ab",
+      "retrieved_at": "2026-12-03T15:54:44.431054+00:00",
+      "http_status": 200,
+      "sha256": "62293979ee6a8332a225abdae10aefce01eefe112caa8382734e87c74ea2fd1c",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "32M02IXHAEDKC7QB.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/94d97d5b9c8456187d165e89a8fe74e3b728a2f5f331dad764670a74090437d0",
+      "retrieved_at": "2026-12-03T15:54:45.127155+00:00",
+      "http_status": 200,
+      "sha256": "dcea5d722e259fc1efe7c7548d5649ca508e4f9ddac8900828493d3608f367c1",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "GREZJ8LO3HGV35NB.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/b6b124767b74484661df757e484b0beff99a75ff58f95c920dbb248054948c5d",
+      "retrieved_at": "2026-12-03T15:54:46.007621+00:00",
+      "http_status": 200,
+      "sha256": "b9bc16d8094fbf40ec9bfc5d6ab67bae0ee06eec99d7a7d1e147675d7d14f8d3",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "3599DGVQRA2FOCIO.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/fe3f46bb778f6e6306a5e4748fb06c683c50d749f07e8cf75147dd798241fb1c",
+      "retrieved_at": "2026-12-03T15:54:46.760641+00:00",
+      "http_status": 200,
+      "sha256": "d97e944094b68540d2ed6abc3f2c1346b97b5b53ed1a65a3630b5f6d0bdf5899",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "JSOQS84FWJ3XT2C5.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/2e7ff4cde134a4cd4657e8ce3d1b3ed933d9aed37eceb5428a8d8c1f5c3660f9",
+      "retrieved_at": "2026-12-03T15:54:47.544495+00:00",
+      "http_status": 200,
+      "sha256": "ee3449f19b59352fa9f205d4159d8668b114109b8b6a589d9da153e686ecebc4",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "9V2CZ1QN3UWKTPF5.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/9V2CZ1QN3UWKTPF5/f7a6fa861ef08f619a9ccaf8708c772701e358c82679bb89f03ec6de135ac352",
+      "retrieved_at": "2026-12-03T15:54:48.287987+00:00",
+      "http_status": 200,
+      "sha256": "d4e7ffbbdd918e1373cd3f8dfde5f69c2ad1c885a9551635def89237621dba73",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "3KQIIA0H277YO0FH.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3KQIIA0H277YO0FH/a666dd0ac72fbd50d23d8c8ddd149006f09a30a31c69acd6819ed3fc387991cb",
+      "retrieved_at": "2026-12-03T15:54:49.002512+00:00",
+      "http_status": 200,
+      "sha256": "346bf2f40adfbbb87580d8d44d059128b769bbeaadf3ed43fbb2dc8ee164ebbe",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "GKH8ICL1UO5FXGI3.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/GKH8ICL1UO5FXGI3/a9865f394c0f8eb04de079309542f6e4f01804d2fbd95af4b53aeac665267c50",
+      "retrieved_at": "2026-12-03T15:54:49.734328+00:00",
+      "http_status": 200,
+      "sha256": "10f8213e09c91192be80fc6d960919ddf7d584b8f81827ab098e0d781328dda2",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "1UHKON8XKX3N0FGI.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/3116552633ffbb8905a5e25719d3f79d5c85f4ea54f49e7aa3b721b547fa871e",
+      "retrieved_at": "2026-12-03T15:54:50.607576+00:00",
+      "http_status": 200,
+      "sha256": "a97cc07ff507811b7172ea4862b6c0ac38c6aa4a9326a945d955e1a5a3a3d126",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "A7RXVSVK5Z73UUCK.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/7078cb3838abce01c5472cc376311e944ba74658593f099f8437e709da04a73b",
+      "retrieved_at": "2026-12-03T15:54:51.341624+00:00",
+      "http_status": 200,
+      "sha256": "bf1f958e977cd85157808fcc51b7eb6d91d7497f58c2f337b0f2996979834d57",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "I0DU7UP06NKN2SNA.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/bc2fcd31d83fe754e4229345afa75a46a0e3b716cade70bfcd0cb2ca92d6e9cc",
+      "retrieved_at": "2026-12-03T15:54:52.107980+00:00",
+      "http_status": 200,
+      "sha256": "0283676f54b3456dc1cda4d8b3873cdeb93d1c2e387e858f9b4d72730295071f",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "official_appconfig.json",
+      "url": "https://www.sgx.com/config/appconfig.json",
+      "retrieved_at": "2026-12-03T15:54:53.086817+00:00",
+      "http_status": 200,
+      "sha256": "d13dd4fced1dc990baa03e26cb88dbd860e16091b8094c77084b2248751c3bd7",
+      "content_type": "application/json"
+    },
+    {
+      "file": "G3B_count.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode/count?value=G3B&periodstart=20251201_000000&periodend=20261203_235959",
+      "retrieved_at": "2026-12-03T15:54:53.284337+00:00",
+      "http_status": 200,
+      "sha256": "2b1981421f79dd55db353ea06fea6b50a7721104a3745005b12ac3e590d52a7b",
+      "content_type": "application/json"
+    },
+    {
+      "file": "G3B_page0.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=G3B&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100",
+      "retrieved_at": "2026-12-03T15:54:54.472355+00:00",
+      "http_status": 200,
+      "sha256": "525c1eb7baec11c74045f2324d02a529dea99d70a76094f02c21c249a74c9503",
+      "content_type": "application/json"
+    },
+    {
+      "file": "UBP3WJVT1SMZ45HB.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/UBP3WJVT1SMZ45HB/1aa0cc012dce491a5af252301303000475f8921bf68a6a7f8c15396e10e7db9e",
+      "retrieved_at": "2026-12-03T15:54:55.877159+00:00",
+      "http_status": 200,
+      "sha256": "214d496dc8b394568f338395e72b24bd3e3ee99cdc0717d406885d7faa2fa614",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "O41MSC7AZI8W4J2S.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/O41MSC7AZI8W4J2S/a9799fe3c6e0f01c760ed8f38772dc092cd50dbffd58e410efe6dfa32f5d9af6",
+      "retrieved_at": "2026-12-03T15:54:56.569892+00:00",
+      "http_status": 200,
+      "sha256": "8d3dcadb1d432dc05c90d6e66021cacf169d07b202785555ecdb3ed16443358c",
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "file": "official_appconfig.json",
+      "url": "https://www.sgx.com/config/appconfig.json",
+      "retrieved_at": "2026-12-03T15:54:57.251910+00:00",
+      "http_status": 200,
+      "sha256": "d13dd4fced1dc990baa03e26cb88dbd860e16091b8094c77084b2248751c3bd7",
+      "content_type": "application/json"
+    },
+    {
+      "file": "XND_count.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode/count?value=XND&periodstart=20251201_000000&periodend=20261203_235959",
+      "retrieved_at": "2026-12-03T15:54:57.466909+00:00",
+      "http_status": 200,
+      "sha256": "e462524fe7ec3de28186c70958fa3ce7c79f0f8f418fdc3fcc1e2d3cdc8416c9",
+      "content_type": "application/json"
+    },
+    {
+      "file": "XND_page0.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=XND&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100",
+      "retrieved_at": "2026-12-03T15:54:58.267806+00:00",
+      "http_status": 200,
+      "sha256": "03e6939c2812950345fbcb04102ebfffc336684a51ee5c190a7cabc8f9d5cb02",
+      "content_type": "application/json"
+    },
+    {
+      "file": "official_appconfig.json",
+      "url": "https://www.sgx.com/config/appconfig.json",
+      "retrieved_at": "2026-12-03T15:54:58.940133+00:00",
+      "http_status": 200,
+      "sha256": "d13dd4fced1dc990baa03e26cb88dbd860e16091b8094c77084b2248751c3bd7",
+      "content_type": "application/json"
+    },
+    {
+      "file": "XUS_count.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode/count?value=XUS&periodstart=20251201_000000&periodend=20261203_235959",
+      "retrieved_at": "2026-12-03T15:54:59.139311+00:00",
+      "http_status": 200,
+      "sha256": "d68dc4b6985ad6bf4b752d33ac9e43a036becf2008a87d5c2298e5e1dc3c4029",
+      "content_type": "application/json"
+    },
+    {
+      "file": "XUS_page0.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=XUS&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100",
+      "retrieved_at": "2026-12-03T15:55:00.165124+00:00",
+      "http_status": 200,
+      "sha256": "2e6af8a8ff5d5c0688fb53f434f4221a68a6c9ca13f9cc2eb81600120d5b2a87",
+      "content_type": "application/json"
+    },
+    {
+      "file": "attachment_6d93a66de0353507.redirect.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/900421_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf",
+      "retrieved_at": "2026-12-03T15:55:44.796915+00:00",
+      "http_status": 302,
+      "sha256": "765c49296f633b3b2536a499de68aa2dbd704917d4ce387402bd8a1bf9572913",
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900421"
+    },
+    {
+      "file": "attachment_c93834349e8dba71.redirect.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/900420_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf",
+      "retrieved_at": "2026-12-03T15:55:45.363232+00:00",
+      "http_status": 302,
+      "sha256": "63f7c064e179773fed6cef895fb4434a4f5a5b2a2981075caecd6dcdb9947b67",
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900420"
+    },
+    {
+      "file": "attachment_caf12d1a1b11d4db.redirect.html",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/900418_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf",
+      "retrieved_at": "2026-12-03T15:55:45.847350+00:00",
+      "http_status": 302,
+      "sha256": "5372d0fcc3ab5dd8c8998024d7a1f8dc1ba767cc80cfaea7502eb51d8e39d9e1",
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900418"
+    },
+    {
+      "file": "fileopen_bafb88f646d19293.pdf",
+      "url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900421",
+      "retrieved_at": "2026-12-03T15:56:22.613891+00:00",
+      "http_status": 200,
+      "sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+      "content_type": "application/pdf",
+      "original_file": "fileopen_bafb88f646d19293.pdf",
+      "duplicate_hash": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e"
+    },
+    {
+      "file": "fileopen_bafb88f646d19293.pdf",
+      "url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900420",
+      "retrieved_at": "2026-12-03T15:56:23.158479+00:00",
+      "http_status": 200,
+      "sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+      "content_type": "application/pdf",
+      "original_file": "fileopen_1d7ff986943a4829.pdf",
+      "duplicate_hash": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e"
+    },
+    {
+      "file": "fileopen_bafb88f646d19293.pdf",
+      "url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900418",
+      "retrieved_at": "2026-12-03T15:56:23.636927+00:00",
+      "http_status": 200,
+      "sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+      "content_type": "application/pdf",
+      "original_file": "fileopen_c6462ef6dc34c2e0.pdf",
+      "duplicate_hash": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e"
+    },
+    {
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/887105_CICT%20-%20Actual%20Advanced%20Distribution.pdf",
+      "retrieved_at": "2026-12-04T00:37:58.716124+00:00",
+      "http_status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887105",
+      "file": "attachment_3ce1a53423228347.redirect.html",
+      "sha256": "9cb79b0e07a2a1739a5dbd79d4f6e967b188dcf1ed9a675e72ae1374bcb5b1fa"
+    },
+    {
+      "url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887105",
+      "retrieved_at": "2026-12-04T00:37:59.670193+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "file": "attachment_b481daccde50f568.pdf",
+      "sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "original_file": "attachment_b481daccde50f568.pdf",
+      "duplicate_hash": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0"
+    },
+    {
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/887095_CICT%20-%20Actual%20Advanced%20Distribution.pdf",
+      "retrieved_at": "2026-12-04T00:38:01.124749+00:00",
+      "http_status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887095",
+      "file": "attachment_9594d60d29cf6a48.redirect.html",
+      "sha256": "313ad0aa4187bfc6003c01828ba9f1b7bb88d06fb7ee5e260bdbef11a0dd53b9"
+    },
+    {
+      "url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887095",
+      "retrieved_at": "2026-12-04T00:38:02.297614+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "file": "attachment_b481daccde50f568.pdf",
+      "sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "original_file": "attachment_593934d606bcc930.pdf",
+      "duplicate_hash": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0"
+    },
+    {
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/887082_CICT%20-%20Actual%20Advanced%20Distribution.pdf",
+      "retrieved_at": "2026-12-04T00:38:03.162118+00:00",
+      "http_status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887082",
+      "file": "attachment_971c25d897a33dd0.redirect.html",
+      "sha256": "7c7b5d3dca1ff40fd6eafe3b983a23c29a3d389a763510a4347c83b6b5ebb71b"
+    },
+    {
+      "url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887082",
+      "retrieved_at": "2026-12-04T00:38:04.188018+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "file": "attachment_b481daccde50f568.pdf",
+      "sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "original_file": "attachment_7b3f0b7f7e6df901.pdf",
+      "duplicate_hash": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0"
+    },
+    {
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/874343_20260206%20-%20Closure%20of%20Registers.pdf",
+      "retrieved_at": "2026-12-04T00:38:05.398067+00:00",
+      "http_status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874343",
+      "file": "attachment_8740f522685e3e4f.redirect.html",
+      "sha256": "1ddf69fee123f841bb09fb5446f182e2fa73a23b11ecf789501624805161d269"
+    },
+    {
+      "url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874343",
+      "retrieved_at": "2026-12-04T00:38:06.243226+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "file": "attachment_803060554e296826.pdf",
+      "sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "original_file": "attachment_803060554e296826.pdf",
+      "duplicate_hash": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376"
+    },
+    {
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/874342_20260206%20-%20Closure%20of%20Registers.pdf",
+      "retrieved_at": "2026-12-04T00:38:07.511979+00:00",
+      "http_status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874342",
+      "file": "attachment_6d64905cb17b40dc.redirect.html",
+      "sha256": "40656385c07e7019ecfa8e6be9a21e96be45b84992831aa75146fa96c55a06aa"
+    },
+    {
+      "url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874342",
+      "retrieved_at": "2026-12-04T00:38:08.653700+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "file": "attachment_803060554e296826.pdf",
+      "sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "original_file": "attachment_b1b7ee9a1499d057.pdf",
+      "duplicate_hash": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376"
+    },
+    {
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/874341_20260206%20-%20Closure%20of%20Registers.pdf",
+      "retrieved_at": "2026-12-04T00:38:09.548023+00:00",
+      "http_status": 302,
+      "content_type": "text/html; charset=utf-8",
+      "redirect_url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874341",
+      "file": "attachment_5d11c7923730a320.redirect.html",
+      "sha256": "25cc148f69ee342dc28a21f1dee8cc619bd7d287b205164e89e967793edcbde4"
+    },
+    {
+      "url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874341",
+      "retrieved_at": "2026-12-04T00:38:11.290126+00:00",
+      "http_status": 200,
+      "content_type": "application/pdf",
+      "file": "attachment_803060554e296826.pdf",
+      "sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "original_file": "attachment_1915773656691d2f.pdf",
+      "duplicate_hash": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376"
+    }
+  ],
+  "securities": {
+    "C38U.SI": {
+      "directory_count": 110,
+      "dividend_like_count": 12,
+      "details_count": 12,
+      "items_file": "C38U.SI.items.json",
+      "details_file": "C38U.SI.details.json",
+      "status": "available"
+    },
+    "G3B.SI": {
+      "directory_count": 61,
+      "dividend_like_count": 2,
+      "details_count": 2,
+      "items_file": "G3B.SI.items.json",
+      "details_file": "G3B.SI.details.json",
+      "status": "available"
+    },
+    "XND.SI": {
+      "directory_count": 12,
+      "dividend_like_count": 0,
+      "details_count": 0,
+      "items_file": "XND.SI.items.json",
+      "details_file": "XND.SI.details.json",
+      "status": "available"
+    },
+    "XUS.SI": {
+      "directory_count": 12,
+      "dividend_like_count": 0,
+      "details_count": 0,
+      "items_file": "XUS.SI.items.json",
+      "details_file": "XUS.SI.details.json",
+      "status": "available"
+    }
+  },
+  "errors": [],
+  "notes": [
+    "Original responses retain exact downloaded bytes; the anonymous public-session token response and request authorization headers were not saved.",
+    "XND and XUS have complete directory captures with zero matching distribution notices; no nonexistent distribution detail is fabricated.",
+    "Items and details JSON are provider-derived convenience views, not raw HTTP responses.",
+    "Attachment URLs returned HTTP 302. Their original HTML bodies and validated SGX FileOpen PDF targets are separately preserved.",
+    "Three 2026-08-12 component attachments resolve to byte-identical official PDFs; extracted text is a derived verification aid, not a runtime field.",
+    "2026-12-04 supplemental February and April REPL PDFs were fetched through SGXDisclosureProvider._get/AuthorityHTTP and DataHub with individually validated official redirects; no new HTTP client was introduced.",
+    "February and August distribution PDFs use unqualified cents and contain no explicit SGD/Singapore-dollar/Singapore-cent declaration. April REPL PDF explicitly says Singapore cents. Detail amounts are explicitly SGD in all three periods.",
+    "Round 7 storage deduplication retains all nine independent PDF URL/retrieval/SHA256 capture records. Three canonical byte-identical files serve those nine URLs; original_file preserves each original capture filename and duplicate_hash records its shared content hash. Original HTTP evidence is unchanged."
+  ],
+  "derived_files": [
+    {
+      "file": "C38U.SI.items.json",
+      "sha256": "e3ba92b0320033e9950c6af1605be13e2c1f8ffc2beee5ed88086a28b1c0f1b3",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "C38U.SI.details.json",
+      "sha256": "e334f33e7af4a939a82dfffe47b083d14531410603b179ee545eb8069d0a4968",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "G3B.SI.items.json",
+      "sha256": "0a1fb31279bb3f8bb0f927f1c3eadb4003db51240e012cc706d6c4a3f67677e6",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "G3B.SI.details.json",
+      "sha256": "fb2780bceb6033ed08a1d39ddb8c99b5e2ea21e4ac534f73ce993daa351bfc00",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "XND.SI.items.json",
+      "sha256": "b35ee88a3171105f7134c8ff320c071d96b9ee8c7eb94aeb30ab556c06289308",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "XND.SI.details.json",
+      "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "XUS.SI.items.json",
+      "sha256": "f7856e7f8c75fb4154ee879f2f77678f894e3c12c28da65d4e4bbf1ec017c639",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "XUS.SI.details.json",
+      "sha256": "a5338d955b09046ec0b16f3a9625b7955c763aae07dc722e474e6078745f932f",
+      "kind": "provider_normalized_view"
+    },
+    {
+      "file": "c38u_20260812_distribution_pdf.txt",
+      "sha256": "3b22805ff06156c7c0e11a1003a420592454bc7a05b05c1112b7716c440795a2",
+      "kind": "pdfminer_extracted_text"
+    },
+    {
+      "file": "c38u_20260430_distribution_pdf.txt",
+      "sha256": "2c5e910434ce8ea54de7416bd01494057967f2ce4da674622a677c2c15176cb9",
+      "kind": "data_hub_extracted_pdf_text",
+      "source_pdf_sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "pages": 3,
+      "complete": true
+    },
+    {
+      "file": "c38u_20260206_distribution_pdf.txt",
+      "sha256": "03e6c983bbb3598b5f97496847e28028405958dc21e68fd6a094ca8998ff3fb6",
+      "kind": "data_hub_extracted_pdf_text",
+      "source_pdf_sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "pages": 4,
+      "complete": true
+    }
+  ],
+  "component_evidence": {
+    "security": "C38U.SI",
+    "isin": "SG1M51904654",
+    "period": "29/04/2026 TO 30/06/2026",
+    "ex_date": "19/08/2026",
+    "pay_date": "25/09/2026",
+    "record_date": "20/08/2026",
+    "refs": [
+      "SG260812CAPDBBKH",
+      "SG260812DVCAO8O4",
+      "SG260812DVCA5MOU"
+    ],
+    "official_pdf_sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+    "pdf_total_cents": "2.04",
+    "pdf_component_cents": {
+      "taxable": "1.80",
+      "tax_exempt": "0.19",
+      "capital": "0.05"
+    },
+    "detail_relation_evidence": [
+      "same security identity",
+      "same distribution period",
+      "same record/ex/pay dates",
+      "complementary Capital, Tax Exempted Mandatory, and Choice gross payment types"
+    ],
+    "limitation": "Detail metadata has no cross-ref related-announcement link; the common plan and exact component sum are corroborated by the identical official attachment PDFs."
+  },
+  "attachment_links": [
+    {
+      "ref": "SG260420CAPDOO06",
+      "published_at": "2026-04-30T17:32:49+08:00",
+      "detail_url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/b6b124767b74484661df757e484b0beff99a75ff58f95c920dbb248054948c5d",
+      "attachment_url": "https://links.sgx.com/1.0.0/corporate-announcements/GREZJ8LO3HGV35NB/887105_CICT%20-%20Actual%20Advanced%20Distribution.pdf",
+      "pdf_url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887105",
+      "pdf_file": "attachment_b481daccde50f568.pdf",
+      "pdf_sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "original_pdf_file": "attachment_b481daccde50f568.pdf"
+    },
+    {
+      "ref": "SG260420DVCAD3P4",
+      "published_at": "2026-04-30T17:29:21+08:00",
+      "detail_url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/fe3f46bb778f6e6306a5e4748fb06c683c50d749f07e8cf75147dd798241fb1c",
+      "attachment_url": "https://links.sgx.com/1.0.0/corporate-announcements/3599DGVQRA2FOCIO/887095_CICT%20-%20Actual%20Advanced%20Distribution.pdf",
+      "pdf_url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887095",
+      "pdf_file": "attachment_b481daccde50f568.pdf",
+      "pdf_sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "original_pdf_file": "attachment_593934d606bcc930.pdf"
+    },
+    {
+      "ref": "SG260420DVCA1Z3C",
+      "published_at": "2026-04-30T17:25:44+08:00",
+      "detail_url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/2e7ff4cde134a4cd4657e8ce3d1b3ed933d9aed37eceb5428a8d8c1f5c3660f9",
+      "attachment_url": "https://links.sgx.com/1.0.0/corporate-announcements/JSOQS84FWJ3XT2C5/887082_CICT%20-%20Actual%20Advanced%20Distribution.pdf",
+      "pdf_url": "https://links.sgx.com/FileOpen/CICT%20-%20Actual%20Advanced%20Distribution.ashx?App=Announcement&FileID=887082",
+      "pdf_file": "attachment_b481daccde50f568.pdf",
+      "pdf_sha256": "62739d81eb5ada9a63c2aa9de1ce2bf5c7aa75231d6ae87df6b86eb15774ecd0",
+      "original_pdf_file": "attachment_7b3f0b7f7e6df901.pdf"
+    },
+    {
+      "ref": "SG260206CAPD65U7",
+      "published_at": "2026-02-06T06:44:22+08:00",
+      "detail_url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/3116552633ffbb8905a5e25719d3f79d5c85f4ea54f49e7aa3b721b547fa871e",
+      "attachment_url": "https://links.sgx.com/1.0.0/corporate-announcements/1UHKON8XKX3N0FGI/874343_20260206%20-%20Closure%20of%20Registers.pdf",
+      "pdf_url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874343",
+      "pdf_file": "attachment_803060554e296826.pdf",
+      "pdf_sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "original_pdf_file": "attachment_803060554e296826.pdf"
+    },
+    {
+      "ref": "SG260206DVCARCOY",
+      "published_at": "2026-02-06T06:43:13+08:00",
+      "detail_url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/7078cb3838abce01c5472cc376311e944ba74658593f099f8437e709da04a73b",
+      "attachment_url": "https://links.sgx.com/1.0.0/corporate-announcements/A7RXVSVK5Z73UUCK/874342_20260206%20-%20Closure%20of%20Registers.pdf",
+      "pdf_url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874342",
+      "pdf_file": "attachment_803060554e296826.pdf",
+      "pdf_sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "original_pdf_file": "attachment_b1b7ee9a1499d057.pdf"
+    },
+    {
+      "ref": "SG260206DVCA94AG",
+      "published_at": "2026-02-06T06:42:10+08:00",
+      "detail_url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/bc2fcd31d83fe754e4229345afa75a46a0e3b716cade70bfcd0cb2ca92d6e9cc",
+      "attachment_url": "https://links.sgx.com/1.0.0/corporate-announcements/I0DU7UP06NKN2SNA/874341_20260206%20-%20Closure%20of%20Registers.pdf",
+      "pdf_url": "https://links.sgx.com/FileOpen/20260206%20-%20Closure%20of%20Registers.ashx?App=Announcement&FileID=874341",
+      "pdf_file": "attachment_803060554e296826.pdf",
+      "pdf_sha256": "674f9f39daf3d1898487bcf51dc45847e614dd6dc3048fccd476e8c0ee6ff376",
+      "original_pdf_file": "attachment_1915773656691d2f.pdf"
+    }
+  ],
+  "distribution_pdf_evidence": [
+    {
+      "announcement_date": "20260206",
+      "text_file": "c38u_20260206_distribution_pdf.txt",
+      "total_cents": "4.61",
+      "component_cents": {
+        "taxable": "4.07",
+        "tax_exempt": "0.36",
+        "capital": "0.18"
+      },
+      "pdf_explicit_currency": null,
+      "currency_evidence_note": "All three associated official detail amounts explicitly use SGD. The PDF identifies the common distribution and cents components; absent an explicit PDF currency, currency is sourced from the linked official detail, not inferred from tax jurisdiction."
+    },
+    {
+      "announcement_date": "20260430",
+      "text_file": "c38u_20260430_distribution_pdf.txt",
+      "total_cents": "3.98",
+      "component_cents": {
+        "taxable": "3.65",
+        "tax_exempt": "0.27",
+        "capital": "0.06"
+      },
+      "pdf_explicit_currency": "Singapore cents",
+      "currency_evidence_note": "All three associated official detail amounts explicitly use SGD. The PDF identifies the common distribution and cents components; absent an explicit PDF currency, currency is sourced from the linked official detail, not inferred from tax jurisdiction."
+    },
+    {
+      "announcement_date": "20260812",
+      "text_file": "c38u_20260812_distribution_pdf.txt",
+      "total_cents": "2.04",
+      "component_cents": {
+        "taxable": "1.80",
+        "tax_exempt": "0.19",
+        "capital": "0.05"
+      },
+      "pdf_explicit_currency": null,
+      "currency_evidence_note": "All three associated official detail amounts explicitly use SGD. The PDF identifies the common distribution and cents components; absent an explicit PDF currency, currency is sourced from the linked official detail, not inferred from tax jurisdiction."
+    }
+  ]
+}

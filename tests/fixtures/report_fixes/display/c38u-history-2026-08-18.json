@@ -1,0 +1,254 @@
+{
+  "sample_kind": "real historical event replay from later-captured official originals; not a historical production run or current pending event",
+  "as_of": "2026-08-18",
+  "config": {
+    "report": {
+      "events": {
+        "announcement_lookback_months": 2
+      }
+    }
+  },
+  "announcements": {
+    "C38U.SI": [
+      {
+        "date": "2026-08-12",
+        "published_at": "2026-08-12T07:09:26+08:00",
+        "title": "Capital Distribution::Mandatory",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+        "type": "Capital Distribution",
+        "exchange": "sgx"
+      },
+      {
+        "date": "2026-08-12",
+        "published_at": "2026-08-12T07:08:15+08:00",
+        "title": "Cash Dividend/ Distribution::Mandatory",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/69cb71f41c01170b1aa73603b9ee9619ac2e18b280131605ca05738cde80b4ab",
+        "type": "Cash Dividend/ Distribution",
+        "exchange": "sgx"
+      },
+      {
+        "date": "2026-08-12",
+        "published_at": "2026-08-12T07:07:17+08:00",
+        "title": "Cash Dividend/ Distribution::Choice",
+        "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/94d97d5b9c8456187d165e89a8fe74e3b728a2f5f331dad764670a74090437d0",
+        "type": "Cash Dividend/ Distribution",
+        "exchange": "sgx"
+      }
+    ]
+  },
+  "placements": {},
+  "stock_data": [
+    {
+      "stock_code": "C38U.SI",
+      "stock_name": "CAPITALAND INTEGRATED COMM TR"
+    }
+  ],
+  "dividend_events": [
+    {
+      "code": "C38U.SI",
+      "ex_date": "2026-08-19",
+      "payment_date": "2026-09-25",
+      "cash_per_share": 0.0204,
+      "currency": "SGD",
+      "source": "sgx_dividend_detail",
+      "status": "未除权",
+      "plan_id": "sgx:SG1M51904654:SG260812CAPDBBKH,SG260812DVCA5MOU,SG260812DVCAO8O4",
+      "security_identity": {
+        "isin_code": "SG1M51904654",
+        "stock_code": "C38U",
+        "security_name": "CAPITALAND INTEGRATED COMM TR",
+        "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+        "ibm_code": "1M51"
+      },
+      "component_refs": [
+        "SG260812CAPDBBKH",
+        "SG260812DVCA5MOU",
+        "SG260812DVCAO8O4"
+      ],
+      "components": [
+        {
+          "ref": "SG260812CAPDBBKH",
+          "source_url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+          "published_at": "2026-08-12T07:09:26+08:00",
+          "security_identity": {
+            "isin_code": "SG1M51904654",
+            "stock_code": "C38U",
+            "security_name": "CAPITALAND INTEGRATED COMM TR",
+            "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+            "ibm_code": "1M51"
+          },
+          "cancelled": false,
+          "kind": "capital",
+          "cash_per_share": 0.0005,
+          "currency": "SGD",
+          "ex_date": "2026-08-19",
+          "payment_date": "2026-09-25",
+          "record_date": "2026-08-20",
+          "distribution_period": "2026-04-29/2026-06-30",
+          "financial_year_end": "2026-12-31",
+          "distribution_number": "",
+          "payment_type": "tax not applicable",
+          "attachments": [
+            {
+              "name": "CICT_Notice of Record Date and Distribution Payment Date.pdf",
+              "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/900421_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf"
+            }
+          ],
+          "rate_status": "Actual Rate"
+        },
+        {
+          "ref": "SG260812DVCA5MOU",
+          "source_url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/94d97d5b9c8456187d165e89a8fe74e3b728a2f5f331dad764670a74090437d0",
+          "published_at": "2026-08-12T07:07:17+08:00",
+          "security_identity": {
+            "isin_code": "SG1M51904654",
+            "stock_code": "C38U",
+            "security_name": "CAPITALAND INTEGRATED COMM TR",
+            "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+            "ibm_code": "1M51"
+          },
+          "cancelled": false,
+          "kind": "cash_choice",
+          "cash_per_share": 0.018,
+          "currency": "SGD",
+          "ex_date": "2026-08-19",
+          "payment_date": "2026-09-25",
+          "record_date": "2026-08-20",
+          "distribution_period": "2026-04-29/2026-06-30",
+          "financial_year_end": "2026-12-31",
+          "distribution_number": "",
+          "payment_type": "payment rate in gross",
+          "attachments": [
+            {
+              "name": "CICT_Notice of Record Date and Distribution Payment Date.pdf",
+              "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/900418_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf"
+            }
+          ],
+          "rate_status": "Actual Rate"
+        },
+        {
+          "ref": "SG260812DVCAO8O4",
+          "source_url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/69cb71f41c01170b1aa73603b9ee9619ac2e18b280131605ca05738cde80b4ab",
+          "published_at": "2026-08-12T07:08:15+08:00",
+          "security_identity": {
+            "isin_code": "SG1M51904654",
+            "stock_code": "C38U",
+            "security_name": "CAPITALAND INTEGRATED COMM TR",
+            "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+            "ibm_code": "1M51"
+          },
+          "cancelled": false,
+          "kind": "cash_mandatory",
+          "cash_per_share": 0.0019,
+          "currency": "SGD",
+          "ex_date": "2026-08-19",
+          "payment_date": "2026-09-25",
+          "record_date": "2026-08-20",
+          "distribution_period": "2026-04-29/2026-06-30",
+          "financial_year_end": "2026-12-31",
+          "distribution_number": "",
+          "payment_type": "tax exempted",
+          "attachments": [
+            {
+              "name": "CICT_Notice of Record Date and Distribution Payment Date.pdf",
+              "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/900420_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf"
+            }
+          ],
+          "rate_status": "Actual Rate"
+        }
+      ],
+      "source_url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+      "source_urls": [
+        "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/0e2e01e8b7211a2dff9a59d99720ba93cfb1d084e804cfd97a54fbafec4723a0",
+        "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/94d97d5b9c8456187d165e89a8fe74e3b728a2f5f331dad764670a74090437d0",
+        "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/69cb71f41c01170b1aa73603b9ee9619ac2e18b280131605ca05738cde80b4ab"
+      ],
+      "published_at": "2026-08-12T07:09:26+08:00",
+      "record_date": "2026-08-20",
+      "distribution_period": "2026-04-29/2026-06-30",
+      "financial_year_end": "2026-12-31",
+      "merge_evidence": {
+        "rule": "same_period_complementary_tax_components",
+        "component_refs": [
+          "SG260812CAPDBBKH",
+          "SG260812DVCA5MOU",
+          "SG260812DVCAO8O4"
+        ],
+        "pdf_content_verified_at_runtime": true,
+        "attachments": [
+          {
+            "url": "https://links.sgx.com/1.0.0/corporate-announcements/32M02IXHAEDKC7QB/900418_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf",
+            "sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+            "component_refs": [
+              "SG260812DVCA5MOU"
+            ],
+            "final_url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900418",
+            "redirect_urls": [
+              "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900418"
+            ]
+          },
+          {
+            "url": "https://links.sgx.com/1.0.0/corporate-announcements/EXD4R5XO1IBM3MC2/900421_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf",
+            "sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+            "component_refs": [
+              "SG260812CAPDBBKH"
+            ],
+            "final_url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900421",
+            "redirect_urls": [
+              "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900421"
+            ]
+          },
+          {
+            "url": "https://links.sgx.com/1.0.0/corporate-announcements/QLMWLZWQ0FFBH5R3/900420_CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.pdf",
+            "sha256": "0b8682e9a9df83f29d12e29339d87f8e546fcf7c1376841b65b24ea8e589e20e",
+            "component_refs": [
+              "SG260812DVCAO8O4"
+            ],
+            "final_url": "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900420",
+            "redirect_urls": [
+              "https://links.sgx.com/FileOpen/CICT_Notice%20of%20Record%20Date%20and%20Distribution%20Payment%20Date.ashx?App=Announcement&FileID=900420"
+            ]
+          }
+        ],
+        "proof": {
+          "distribution_period": "2026-04-29/2026-06-30",
+          "currency": "SGD",
+          "currency_basis": "unanimous_directly_linked_official_detail_rates",
+          "unit": "cents_per_unit",
+          "total_cents": "2.04",
+          "total_per_share": 0.0204,
+          "total_exact_fraction": "51/2500",
+          "components": [
+            {
+              "ref": "SG260812CAPDBBKH",
+              "kind": "capital",
+              "cents": "0.05",
+              "cash_per_share": 0.0005,
+              "exact_fraction": "1/2000"
+            },
+            {
+              "ref": "SG260812DVCA5MOU",
+              "kind": "cash_choice",
+              "cents": "1.80",
+              "cash_per_share": 0.018,
+              "exact_fraction": "9/500"
+            },
+            {
+              "ref": "SG260812DVCAO8O4",
+              "kind": "cash_mandatory",
+              "cents": "0.19",
+              "cash_per_share": 0.0019,
+              "exact_fraction": "19/10000"
+            }
+          ]
+        }
+      },
+      "cancelled": false
+    }
+  ],
+  "provenance": {
+    "kind": "current resolver replay of captured official detail and attachment originals",
+    "fixture_root": "E:\\CodeBases\\trade_eyes_keeper\\tests\\fixtures\\report_fixes\\sgx",
+    "manifest_sha256": "ea8ed5b834fdcf6a7cf54b940842e60b6184545b99c16f05cfeab20ffe6f8e2e"
+  }
+}

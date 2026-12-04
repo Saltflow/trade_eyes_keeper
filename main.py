@@ -433,7 +433,7 @@ def run_daily_task(
                 days = announcement_config.get("days", 7)
                 dividend_days = announcement_config.get("dividend_days", 420)
                 announcements = announcement_fetcher.get_recent_important_announcements(
-                    config["stocks"], days, dividend_days
+                    config["stocks"], days, dividend_days, as_of=session.created_at
                 )
                 # 存入session
                 session.announcements = announcements

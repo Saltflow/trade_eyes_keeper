@@ -42,17 +42,20 @@ def test_implementation_does_not_bypass_dividend_window(implementation):
     assert fetcher._filter_announcements_by_window([implementation], 3, 420) == []
 
 
+@pytest.mark.parametrize("distinct_document", [False, True])
 def test_implementation_survives_important_announcement_selection(
-    implementation, monkeypatch
+    implementation, monkeypatch, distinct_document
 ):
     fetcher = AnnouncementFetcher({})
     old_plan = {**implementation, "title": "中国神华：中期利润分配方案公告"}
+    if distinct_document:
+        old_plan["url"] = "https://example.test/distribution-plan"
     monkeypatch.setattr(
         fetcher, "_fetch_from_sse_backup", lambda *args: [implementation, old_plan]
     )
 
     assert fetcher.get_recent_important_announcements(["601088"], 7, 420) == {
-        "601088": [implementation, old_plan]
+        "601088": [implementation, old_plan] if distinct_document else [implementation]
     }
 
 
