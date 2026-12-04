@@ -155,3 +155,6 @@ data/provider_state/
 /docs/development/audits/**/*.html
 /docs/development/audits/**/*.pdf
 /docs/development/audits/**/*.png
+
+# Standalone local DSH plugin.
+/dsh-xborder/

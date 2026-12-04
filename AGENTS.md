@@ -164,6 +164,36 @@ logger.info(f"Stock {stock_code} cache bypassed, current time {now.strftime('%H:
 - **xelatex 测试**: `python main.py --once` 自动编译 PDF, 编译警告记录在日志中。服务器需安装 `texlive-xetex`。
 - **全量验证**: 策略优化/信号扫描/回测分析的 HTML 报告和邮件内容必须基于 `config/config.yaml` 全量标的运行产出。禁止用 1-3 只股票的子集跑 `--optimize` 或生成用于验证的 HTML 报告。`python main.py --optimize` 全量运行耗时 ~30min，跑完后产出方为有效测试数据。
 
+### No unexplained hardcoded gates
+
+Valuation, growth, scoring and scenario logic must not contain an unexplained
+numeric gate. A gate means any threshold, cap, floor, haircut, multiplier,
+clamp, or scenario switch that changes an output.
+
+Every gate must satisfy all of the following:
+
+- It is a named constant or function, not an inline magic number.
+- Its rationale and source are documented next to the definition or in
+  `docs/llm/`. Sources include data, a regulatory rule, a dated model policy,
+  or a named business assumption. "Feels conservative" is not a source.
+- It is visible in diagnostics/report output so a reader can see that it fired.
+- It has a regression test or a sensitivity case that proves the intended
+  behavior and exposes what happens when the gate is removed.
+- If it is a policy choice rather than a data-derived fact, it is configurable
+  and the report states who chose it and why.
+
+Forbidden patterns:
+
+- `high_growth = min(high_growth, 0.10)` with no explanation.
+- Silent clipping of a model output to make a result look reasonable.
+- A fixed percentage applied to every company/sector without evidence.
+- Adding a gate only to make the current headline number look conservative;
+  that hides a bad model instead of fixing it.
+
+When a gate is unavoidable, state in code and in the change description:
+what it guards, why the value is what it is, what evidence supports it, what
+happens without it, and how it will be removed or reviewed.
+
 ## Agent Instructions
 - Run tests before submitting changes (`pytest tests/validation/`)
 - Follow existing patterns and conventions (ruff linting, 88 char lines, double quotes)

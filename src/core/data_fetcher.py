@@ -214,7 +214,6 @@ class StockDataFetcher:
             "pb_ratio": None,  # 市净率 (PB)
             "roe": None,  # ROE 必须由利润/平均净资产计算，旧快照不再伪造
         }
-
         if str(stock_code).upper().endswith((".SI", "-SI")):
             return fundamental_data  # SGX quote feed does not provide these fields.
 
@@ -323,8 +322,7 @@ class StockDataFetcher:
         Args:
             session: SessionContext对象
             session_manager: SessionManager对象（可选）
-            history_days: 完整历史数据的日历日窗口；日报组合图传入 36 个月
-                加缓冲的窗口，简报和旧调用维持 730 天。
+            history_days: 完整历史数据的日历日窗口；默认 730 天。
         """
         if session_manager is None:
             from ..session.session_manager import SessionManager
