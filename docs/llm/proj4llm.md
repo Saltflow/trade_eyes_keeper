@@ -1,3 +1,20 @@
+### DSH 原生自动审查 OpenAI 温度兼容修复（2026-11-17）
+
+- 新增本地 bundle `.dsh/plugins/openai-auto-review`，安装为 `@local/dsh-auto-review-temperature-compat`，适配当前 DSH `0.2.2-rc.3`，不修改安装包或业务 Python 逻辑。
+- 原生 Auto 在辅助审查请求固定传 `temperature: 0`。本修复只处理 `purpose: auto-review`：默认省略温度、使用模型默认值；也可显式设置温度以适配必须传该字段的 API。主对话与审查保持相同 provider/model/endpoint/credentials，不再采用独立 OpenAI 审查原型。
+- 原生上下文、指令来源、严格决策解析及失败拒绝执行机制不变；不自动放行、不重试、不裁剪历史。重入使用 WeakSet 防递归，原冻结请求不变，主对话及其他辅助请求不变。
+- 13 项 Node 回归测试通过；插件安装结果 `application: applied`、无警告，live Config inspection 已确认插件 schema。未发送真实 OpenAI 请求，未验证用户账号、模型权限或实际 API 完整链路；无浏览器控制，渲染仍待核对。
+- 此兼容插件只修复原生 Auto，不新建权限等级、不切换当前会话权限。禁用本兼容插件不会关闭原生审查；原生 Auto 的非沙箱/PTC 边界维持不变。具体使用及配置见本地 bundle README。
+
+### XBorder 回滚到行业修复范围（2026-11-12）
+
+- 用户撤回重型研究候选；独立项目仍为 `E:/CodeBases/dsh-xborder`，旧候选提交 `516d238` 可追溯。
+- 恢复原结构化接口、缓存、本地行业资料、Python 估值及 UI；不默认搜索或抽取整套报告。
+- 保留海油/中广核 A/H 证券身份及资料复用、行业识别修复；撤回新增 20 类业务路径及 ResearchContext 强制入口。
+- 新增每累计 300 行向用户报告，删除不限；规则已写入独立项目 AGENTS.md。
+- 62 项插件测试、7 项主工程验证通过；不声明原版估值问题全部修复。
+- 原目录保留回滚基线，不继续手工维护第二份源码。
+
 ### 飞书管理采集时间与定时报告（2026-11-23）
 
 - 通过 `read_configuration` 查询 `scheduler.collection_slots`，通过 `propose_configuration` 批量新增、移动或删除时段，一次确认。清空后停止后台时段采集。价格规则继续按现有阈值和报告类型执行，同一批次、归属、会话和报告类型的命中共享一次投递。
@@ -73,6 +90,26 @@
   [本地覆盖清单](../development/bot_data_coverage_20261104.md)。
   完整 23 只历史快照及日报正文的本地查询预览位于
   `.tmp/bot_data_preview_20261104/preview.html`，不作为当前行情或真实投递证据。
+
+### SGX 财报、分派与完整报告预研（2026-11-04）
+
+- 生产有限读取核实官方公告目录、证券身份、财报附件及分派条款；取得 CICT
+  199 页年报、G3B 40 页年报及基金官网多期合订版，不代表完成自动提取或上线。
+- 发现公告分页 meta 不等于完整计数、年报类目夹杂可持续报告、分派组成与税务
+  选项可重复计数、G3B 财务页字体解码异常；应在共用来源/材料/合同层解决。
+- 设计沿已有 DataHub、财报流程、类型化事实、公司行为、Session 和统一渲染，
+  不加 SGX 专用报告、数据库、OCR 服务或轮询器。仅预研和文档，业务代码未改。
+- 来源证据、边界债务、请求预算与分阶段验收见
+  [SGX 财报分派接入设计](../design/sgx_financial_distributions_report_integration.md)。
+
+### SGX 延迟行情适配候选（2026-11-03）
+
+- `src/data/sgx.py` 接入官网整批延迟行情及一年未复权 OHLC 日线；复用三时段、
+  共享缓存、文件锁和请求准入，不新增调度器；补齐 `.SI`/`-SI` 市场识别及源标记。
+- C38U/G3B 已在生产独立进程验证，各 250 条历史 + 当日行情；未发布到常驻服务，
+  财报、分红、完整报告、Ke 和优化链路未因此取得验收。日历仅验收 2026。
+- 267 项相关测试通过。频率、单位、使用限制及原始证据见
+  [新日数据源生产记录](../development/sg_jp_production_source_probe_20261103.md)。
 
 ### 管理触发器每天三次独立采集（2026-11-03）
 
@@ -5079,7 +5116,7 @@ User-authorized batch: `data/fundamental_data/terra61_high_batch100_20261102/man
 
 ### SGX source production release (2026-11-04)
 
-- Source commit `7806225` deployed and verified on production; 25 instruments, three daily collections unchanged. Real quote/disclosure reads and full-pool HTML/PDF rendering accepted without sends or model calls. Annual discovery works; PDF acquisition remains blocked by the existing 10 GiB disk reserve (about 3.9 GiB free). [Release receipt](../development/sgx_source_release_20261104.md).
+- Source commit `7806225` deployed and verified on production; 25 instruments, three daily collections unchanged. Real quote/disclosure reads and full-pool HTML/PDF rendering accepted without sends or model calls. On 2026-11-05, storage cleanup reclaimed 6.24 GiB; both annual PDFs passed the default production shared store/common downloader with the original 10 GiB reserve unchanged. [Release receipt](../development/sgx_source_release_20261104.md).
 
 ### Bot 自然语言命令工具（2026-11-05）
 
@@ -5188,3 +5225,152 @@ User-authorized batch: `data/fundamental_data/terra61_high_batch100_20261102/man
 ### 2026-11-19 报告下线 Ke 策略收益曲线
 
 日报、简报和触发报告移除 Ke 历史模拟曲线、过期提示和独立消息分片。报告 worker 不再加载曲线产物，旧报告快照中的曲线字段也退出触发器目录。价格、基本面、隐含 Ke、事件、数据状态及完整 PDF 附件继续按各渠道的既有范围展示。独立离线 Ke 回放仍可输出自己的实验图表。
+
+
+## 基金/REIT 公告 B 档扩展（2026-12-01，仅本地）
+
+本节记录本任务，不改写前文历史发布或任务外既有未提交内容。验收方已完成一次本机真实全量日报与真实发送，生产部署仍待验收方 commit 后单独进行；配置仍用现有 26 个标的，未改 `config/config.yaml`。本轮 r9 仅修订文档，未改代码、未运行测试或联网、未发送、未 commit。
+
+### 决策与兼容边界
+
+- 境内基金/REIT B 档纳入定期报告（含 REIT 年度审计）、分红/收益分配、份额折算/拆分/合并、扩募/新增份额上市、解除限售、关联交易、持有人大会；排除年度评估、募集/产品/合同/托管更新、销售费率、申赎安排、净值、做市商及定期报告摘要/提示/披露公告。申赎词按公告主体区分，不误杀以份额变动为主体的公告。详见 [筛选与时效说明](../guide/announcements.md)。
+- 上交所官方目录和巨潮基金窗口查询后均做本地白名单，巨潮取消三个定期报告 category 的源端限制。排除优先，子类型和标题证据互补；未映射标签可按明确标题接受并记录诊断，年度审计与年度报告兼容，真实类别冲突拒收。`reports_only` 沪深语义一致；研究 `is_fund_report` 和严格状态接口范围保持原有合同。
+- 收益分配用 `dividend_days`（默认 420 天），其他用 `announcements.days`（日报默认 7 天），边界日包含；仍先按窗口筛选，再做 5 条重要/无重要时 3 条其他的互斥截取，最后按默认两个自然月展示裁剪。较旧分红占名额后再被裁掉的缺陷保留，截断说明不冒充展示窗口遗漏数。
+- 公告按已确认类别进入共享事件表，排序键和返回结构不变；持有人大会逐条显示，待办分红与官方公告独立，不做代码加相近日期的跨来源推断。派息后公告仍按原披露日期保留；非基金分类不变。
+- 采集失败或分页不完整时该标的不可用，不返回部分成功、不回退股票页。原有 `fetch_announcements` / `get_recent_important_announcements` 返回形状和调用签名保留，诊断每次重置并由 main 深拷贝到 session。可信 `truncated_count` 才显示“另有 N 条”；不可用/不完整显示来源和错误类型，无事件也出段。没有诊断的旧会话不新增提示。四出口只读同一诊断，不新增 LLM 或正文抓取，PDF 新文本经 `_esc`。
+
+### 任务改动文件
+
+- `src/data/announcement_fetcher.py`：日报白名单/窗口、筛选计数和每次运行的独立诊断，保留返回合同。
+- `src/data/fund_announcements.py`：官方基金来源适配、分类证据与本地策略。
+- `src/notification/report_builders.py`：基金事件类别、去重边界及共享截断/缺口说明。
+- `main.py`：采集后将诊断快照挂到 session。
+- `src/notification/email_notifier.py`、`src/notification/daily_pdf.py`：邮件/PDF 消费说明，无事件有缺口仍出段；飞书/Telegram 复用共享文本，不改发送器。
+- `tests/notification/test_fund_report_flow.py`：精确调整基金流断言；新增 `test_fund_announcement_policy.py`、`test_fund_event_rows.py`、`test_fund_announcement_coverage.py`，覆盖策略、事件语义和四出口兼容。
+- 本轮仅追加 `docs/guide/announcements.md` 和本文件；未改 `dividend_events.py`、PDF 模板、配置及任务外既有改动。
+
+### 测试与证据
+
+前三轮验收分别为 258、336、163 项定向测试通过，测试集合有重叠，不能相加。第三轮测试用例全通过，但默认全仓覆盖率 6.45% 未达 40%，当时命令退出非零；没有把此结果记作完整命令成功。
+
+按验收方指定命令关闭默认 addopts，覆盖 notification、validation 与四份专项文件；第五轮修复后的最终口径为 **659 passed / 0 failed / 0 skipped，退出码 0**，其中 24 项为巨潮日期切片新增回归（`tests/notification/test_cninfo_fund_windows.py`）：
+
+```powershell
+python -X utf8 -m pytest tests/notification tests/validation tests/test_announcement_fetcher_status.py tests/test_research_pipeline_fund_sources.py tests/test_announcement_dividend_classification.py tests/test_dividend_events.py -q -o addopts= -o cache_dir=.codex-jobs/tmp/pytest-cache --basetemp=.codex-jobs/tmp/r5
+```
+
+该结果是指定范围的全量离线测试，不是全仓测试或真实日报运行。未跳过用例、未放宽断言；最终没有测试失败需要归因。原始输出 `.codex-jobs/tmp/r5-tests.log`，本轮 r9 未重新运行测试。
+
+任务相关 10 个 Python 文件执行 `python -m ruff check --no-cache` 后仍有 4 条既有 `BLE001`，均位于 `announcement_fetcher.py`，当前行号 544/551/616/775，对应 HEAD 的 481/488/555/703；规则与相邻异常处理代码一致，无新增 lint 问题。Ruff 退出码为 1，不记作检查全通过，也不在文档轮修改代码。证据为 `.codex-jobs/tmp/r4-ruff.log`、`r4-ruff-head.json`、`r4-ruff-current.json`；Markdown 不属于 Ruff 检查对象。
+
+历史回放读取验收方提供的 2026-11-03 上交所官方目录 `.tmp/fund_mail_20261103/{508091,520550,510500}.json`，共 443 行，分类接受分别 12/28/167 行（共 207）。这是不加采集/展示窗口及条数上限的分类回放，不是当日实际日报数量。REIT 年度审计、限售解禁解锁标签、季报/年报/半年报标签及两条份额拆分/折算关键样本按预期接受；合同修改涉及关联交易、因折算暂停申赎两个负例仍排除。证据 `.codex-jobs/tmp/r1-rework-official-replay.json` 保留原文件哈希和逐行判断。
+
+第二轮回放验证入选公告进入共享事件表后的类别，并用 64 个非基金场景逐行对比以及分类函数、签名、排序调用 AST 对比证明原行为保持；见 `.codex-jobs/tmp/r2-regression-evidence.json`。第三轮在有事件/无事件两种场景下核对四出口截断和缺口事实一致，旧会话的 8 份完整输出逐字节不变；见 `.codex-jobs/tmp/r3-rendering-evidence.json`。这些是前轮保存并验收的证据，本轮没有重新联网采集。
+
+据验收方复核，2026-12-01 已在本机完成一次真实全量日报，run_id 为 `20941cf3090b48c7bff8fa2765b93b6a`。邮件获 SMTP 接受，飞书与 Telegram 回执成功；PDF 因本机无 xelatex 失败（`daily_pdf_unavailable`），不算附件交付。离线 PDF 渲染输入、源文本转义/无 CRLF 和失败处理测试不等同于真实 PDF 编译成功，源文本不能当成 PDF 附件成果。
+
+该次真实运行暴露了 159655（巨潮）的分页回归，已按日期切片修复并复测：目录 117 条完整采集，7 条通过白名单，0 条落在 7 天普通公告窗口，诊断 `available=True / complete=True / status=ok`。修复后验收方通过真实网络复核 10 只境内基金，全部可用且完整，520550 显示“另有 9 条”，事件表中 6 条基金公告分类正确；这些复核不代表修复后又发送了一次日报。
+
+**真实发送一次已消耗，后续如需再发要用户重新授权。** 本扩展仍未部署生产，待验收方 commit 后单独部署。
+
+巨潮不带 category 时分页不生效，改用日期切片并逐片校验；单日超容量失败关闭。
+
+
+## 2026-12-04：生产日报六项修复（生产已部署d5840294）
+
+任务书：`.codex-jobs/20261203-2315-report-fixes/task.md`。原生产样本为2026-12-02 run `3cb9419121bc448a95ebd17ceed75520`；它证明旧缺陷，不能作为新代码日报送达的证据。生产部署及真实抓取/PDF验证已于当日晚间完成，详见末尾验收方更新；前文历史发布记录和任务外既有内容保留。涉及当前规则时，本节与[公告指南2026-12-04节](../guide/announcements.md)优先于旧的市场/代码优先排序、先5/3后裁剪及展示前N口径。
+
+### 已确认决策与实际实现
+
+1. **港股金额/币种**：现有etnet日历识别HKD/USD/CNY及批准的简繁中文/英文别名；明确替代币种有HKD腿优先HKD，单币种如实保留，不换汇或推断裸符号，“或”是替代选择而非相加。纯不派/纯非现金不生成现金事件，有现金替代才处理以股代息；普通/特别息按明确关系和单位解析，避免总额与“其中”重复加总。未知金额保留`cash_per_share=None`及“金额待公告”，`currency`仅保留明确识别值，`cash_parse`区分源缺数与解析失败；四出口不以固定小数位丢失精度。
+2. **SGX事件**：复用官方detail和现有AuthorityHTTP/DataHub；同证券同ref按官方时间选最新REPL；ref/ex/pay/rate/currency缺任一项不生成待办。多组件不能只凭ex/pay/币种求和，需共同期间/登记日/年度及互补角色和官方附件的肯定性组成证明。经第2轮明确批准，仅多组件候选允许读取其关联官方附件；不同URL逐一校验哈希，相同内容解析一次，保留版本、组件及附件证据。字段、版本、附件、日期、币种或组成冲突按该标的来源整体unavailable，不返回部分合计、不回退第三方股票页。单一G3B计划不读附件；XND/XUS指定完整窗口无分配公告是available零事件。
+3. **展示窗口先行**：在日报选择阶段按实际披露日及Asia/Shanghai报告时点先筛自然月窗口，再日期倒序，最后互斥5条重要/无重要时3条其他。main只增传`as_of=session.created_at`。股票同步修复名额占用；来源采集范围、严格状态查询和研究reports_only不扩大。无日期可占剩余名额但不计N，日期无效/窗口外/未来/去重/策略拒绝各自有诊断。版本`display_window_v1`及计数守恒证明N；旧会话缺新版证据不显示新N，也不凭空补事实。
+4. **四出口同事实**：优先级与类别顺序不变，分类内跨市场按日期倒序，同日代码/标题/URL稳定排序，无日期末尾；市场、代码、名称入行。例行合并仅沿用“翌日披露”“证券变动月报表”两类的同标的同类型合并，其他例行类型不扩展；合并行按最新成员定位、保全成员日期及原文。共享`source_links`保留SGX全部组件URL和refs，现金显示保留原有效精度；PDF仍经原转义链路且无CRLF。
+5. **跨基金严格合并**：仅境内基金/REIT普通公告按完整标题、HTML反转义后的完整URL、有效日期三项相等合并；发生于各基金5/3选取之后，全部代码及名称升序显示。同文档计1份，例行披露按实际成员数；不补选，不改N/限额，不改变单基金去重，不影响HK/US/SGX、待办和定增。
+6. **法律意见书降噪**：明确中文简繁文书形式优先于来源标签归其他；不跨字段/分句拼接，不凭孤立词降级，不泛化到审计、保荐或英文legal opinion。仅展示分类改变，采集、选择、N不变。601985法律意见书、同批权益分派和REIT年度审计分别保持其他、分红派息、财报业绩。
+
+### 本任务改动范围
+
+- `src/data/dividend_events.py`：HK现金语法及诊断、SGX版本/组件/附件证据、coverage和pending元数据。
+- `src/data/announcement_fetcher.py`：共享披露日/自然月窗口、选择顺序、无日期边界及新版计数诊断；`main.py`仅传入会话报告时间。
+- `src/notification/report_builders.py`：共享排序、行内身份、现金精度、来源链接、严格跨基金合并、法律文书分类、新版N校验；`email_notifier.py`和`daily_pdf.py`消费共享行。飞书/Telegram仍使用既有共享文本入口。
+- 回归涉及`tests/test_dividend_events.py`、新增`tests/test_sgx_dividend_events.py`，以及notification下的daily_event_consistency、daily_redesign、fund_announcement_coverage、fund_announcement_policy、fund_event_rows、fund_report_flow等测试，公告分类与SGX报告合同断言按新行为精确更新。真实/构造fixtures按来源清单分开。
+- 文档只追加`docs/guide/announcements.md`和本文件。未修改配置、PDF模板、SGX provider、触发规则或任务外脏文件；本节不把它们纳入交付。
+- 收口离线入口为`.codex-jobs/20261203-2315-report-fixes/replay_report_fixes.py`，来源及结果记录到该任务`evidence/manifest.json`；其最终实跑状态以下面的本轮累计验收记录为准。
+
+### 分轮验证与精确更新旧合同
+
+| 实现轮次 | 范围 | 已验收定向通过数 |
+|---|---|---:|
+| 1 | HK币种及金额边界 | 181 |
+| 2 | SGX detail、REPL及官方附件核验 | 265 |
+| 3 | 展示窗口先行、N及无日期/跨午夜 | 323 |
+| 4 | 跨市场排序、四出口行格式与链接 | 214 |
+| 5 | 严格跨基金合并及计数 | 237 |
+| 6 | 法律意见书展示分类 | 448 |
+
+第2轮数值按`r5-out.jsonl`最终命令“265 passed”及`r6-prompt.md`用户复核校正，不能写365。上述集合重叠，不能相加作为累计测试数，也不是全仓测试。各轮最终ruff验收通过；过程中真实失败被保留并修复后重跑，不将中途通过子集当成整轮完成。特别是SGX仅detail不能证明多组件关系时保留了7个失败，获准最小官方附件核验后才完成。
+
+旧“先截断后展示”的选择计数断言、旧窗口外仍显示N、市场/代码先排序及整页字节快照，按用户批准的新业务预期精确更新；未删用例或用宽断言换绿。继续保护采集失败不返回部分成功、每标的隔离、5/3互斥、真实链接全集、缺金额/安全转义及待办生命周期。最终累计命令覆盖notification、HK/SGX分红、SGX来源/报告合同、公告严格状态、触发器分红支付/事实适配及validation，不代表运行真实日报。
+
+### 真实证据、反例与回放边界
+
+- HK八份真实原页面及SHA在`tests/fixtures/report_fixes/hk/`。网易为USD 0.117；00728为HKD 0.185633；00883为HKD 0.94；00700不派无事件；01816/01339/01088/00956按明确HKD替代腿处理。其他币种、区间、每10股、仙、参考股价、总额分项等对抗测试明确为构造输入。
+- SGX真实目录、detail、HTML和PDF原件在`tests/fixtures/report_fixes/sgx/`，manifest保留URL/取得时间/SHA。G3B为SGD0.1314及2027-01-04/01-15；C38U八月官方附件证明0.018+0.0019+0.0005=0.0204，历史除权2026-08-19、派息09-25；四月REPL为0.0398。C38U不能在十二月恢复为待办。二月/八月PDF仅写cents时，SGD来自直接关联且一致的官方detail，证据字段不伪称PDF明示币种。
+- `announcement_window/`保存12-04补取2025-10-08至2026-12-02的官方响应。520550/159209原区间记录分别50/53，白名单均21，普通7天/分红420天后均14，12-02报告的两个月窗口内均2，返回2、N=0。普通窗口若改200天会是17到3，不能混用；当前补取历史区间并非12-02原run快照。
+- `cross_fund/production_distinct_documents.json`来自原12-02邮件，510300/510500/588510标题、URL、日期不同，保留3份。实际核查未发现完全同文档重复，`synthetic_same_document.json`是用户接受并明确标注的构造正例，不冒称真实同管理人公告。
+- 原邮件`evidence/production-run/email-20261202.html` SHA256为`25a89412bfa6f2db84b618676eefeae07fab203280977aa16b77440586d2fd16`。普通分红最新公告是11-30 G3B，网易12-02属于待办除权日；601985法律意见书及真正权益分派都在10-16。为满足排序不能改成12-02公告，也不能把只取10-19之后的子样本当成完整原邮件。
+- 第4轮曾保存三种真实日期场景共12份完整渠道输出，逐一验证金额、普通分红顺序、全部链接和refs；C38U有独立08-18/08-19历史场景。PDF保存TeX、模拟编译返回None，附件状态明确失败；这些产物是该轮证据，最终候选以第7轮重新回放为准。
+- “同输入回放”只能渲染旧会话已有事实；旧会话没有SGX待办时不得自动增加。另设“官方样本回放”验证新resolver的真实来源结果，分别标注来源取得时间与历史as_of；不能将它称为当时原始采集或生产运行。
+
+以上为本地离线阶段记录：当时本机无xelatex，仅保存TeX，模拟传输不证明送达。后续生产已部署d5840294，服务器真实PDF编译/内容检查和真实抓取复核通过，服务重启通知已发送；新代码日报实际送达及PDF逐页视觉审校仍待验收。原生产报告继续只作为缺陷与事实来源。
+
+
+### 第7轮累计验收与可复跑交付
+
+最终累计回归：**1006 passed in 157.97s，退出码0**，使用新目录 `.codex-jobs/tmp/report-fixes-r7-1fd3607cedeb4458a983d2f1160855ad`。实际覆盖用户指定的全部范围，含真实存在的 `tests/test_sgx_disclosures.py`。复跑时另建basetemp，避免旧目录属主问题：
+
+```powershell
+$reportFixesBasetemp = ".codex-jobs/tmp/report-fixes-r7-$([guid]::NewGuid().ToString('N'))"
+python -X utf8 -m pytest tests/notification/ tests/test_dividend_events.py tests/test_sgx_dividend_events.py tests/test_sgx_disclosures.py tests/test_sgx_report_contract.py tests/test_announcement_fetcher_status.py tests/triggers/test_dividend_payment.py tests/triggers/test_dividend_fact_adapter.py tests/validation/ -q -o addopts= -o cache_dir=.codex-jobs/tmp/pytest-cache --basetemp=$reportFixesBasetemp
+python -X utf8 .codex-jobs/20261203-2315-report-fixes/replay_report_fixes.py
+```
+
+本任务全部变更Python文件及回放脚本ruff通过；本轮文档是追加文字，不以Markdown宣称ruff检查结果。没有将历史各轮通过数相加，没有把离线覆盖说成全仓测试或生产成功。
+
+离线回放已多次成功，固定输入清单为[任务evidence/manifest.json](../../.codex-jobs/20261203-2315-report-fixes/evidence/manifest.json)，最终隔离回放结果见[checks.json](../../.codex-jobs/20261203-2315-report-fixes/evidence/replay-07a3446fee6a4e0aaaf6c68083972c9f/checks.json)。脚本不依赖“latest”临时目录，复跑自行创建独立输出并保存逐项核验结果；HK读取的PIT存储显式隔离至当次输出目录的`hk-pit`，避免默认本地缓存或历史数据混入未声明输入。该末次调整仅涉及回放脚本，调整后再次ruff与完整脚本回放通过，业务代码未改，累计1006项记录不变。当前结果为6个场景、24份邮件HTML/PDF TeX/飞书/Telegram输出，状态 `passed_with_limitations`，逐项检查通过：
+
+- 旧输入回放只从原邮件恢复可辨认普通公告与金额明确未知的网易待办；缺完整会话、配置和诊断，定增显示值已经舍入，故不伪造精确原始输入。此路径不添加新的SGX待办，不用新官方样本替换旧会话中的未知金额。
+- 官方样本回放另验网易USD0.117、G3B历史SGD0.1314与ref/原文、C38U历史SGD0.0204唯一待办及三组件链接；四月REPL0.0398、XND/XUS完整窗口零事件也有独立数据核验。
+- 分类内日期倒序、601985明确法律文书归其他、真正权益分派仍分红；520550/159209各保留2条、N=0且不再出现旧“另有9条”；生产跨基金真实反例保持3份，明确构造同文档正例合并1份。
+- [缺输入负控](../../.codex-jobs/20261203-2315-report-fixes/evidence/missing-input-control-848d491ac6b0431da5c53d06ed9f1f33/checks.json)以故意缺失的必需输入运行，退出码1、`status=failed`并记录错误；没有静默跳过缺输入。
+- 网络和真实传输被禁止，`real_delivery=false`。本机无xelatex，`pdf_compile={status:not_available, reason:xelatex_not_found}`且`pdf_compiled=false`，所有PDF产物为TeX源码，不能算实际附件。
+
+fixture收口按内容哈希去除6份重复PDF实体，减少953698字节，保留3份不同PDF实体及9个官方URL的原始文件名/SHA映射；不删除原件来源身份或弱化缓存断言。精简后81项定向通过，之后上述1006项累计通过，保留同内容仅解析一次、哈希一致、多URL来源保全及失败关闭检查。来源清单与测试实际引用同步，不以文件数减少替代功能验收。
+
+本任务离线实现与回放记录保留；随后代码已提交并部署到生产，真实抓取及服务器PDF编译/内容检查已完成。当前仍待新代码定时/触发日报实际送达及PDF逐页视觉审校，详见下方生产更新。历史日报回执、模拟传输及重启通知均不替代新代码日报送达证据。
+
+
+### 2026-12-04生产部署与验收更新（验收方提供）
+
+以下为验收方提供的已发生生产事实，本次文档更新未重新登录服务器、运行测试或发送消息。2026-12-04 20:36—21:05先部署`ad2e1dce`，生产复核发现C38U历史附件中的`actual Cumulative Distribution`措辞不被识别，补入`d5840294`后再次推送并完成部署。
+
+生产HEAD为`d5840294`，工作区干净，`build_info`为verified，`source_commit=d584029490b583974722100fa67b07447e9eb210`，服务active；发布记录时间为`2026-12-04T21:05:35+08:00`。
+
+`ci_cd_deploy.py`的git push成功，但服务器`pip install -r requirements.txt`因PyPI超时中断。本次没有新增依赖，剩余服务器测试、发布清单写入、服务重启及复核由验收方手动完成；不能称部署脚本全流程成功。脚本的部署通知步骤未执行，服务重启自带的“部署完成通知”已真实发送；该通知不等于新代码日报已送达。
+
+生产真实抓取复核（不是离线回放）：
+
+- 09999：`USD 0.117`。
+- G3B：`SGD 0.1314`，除权`2027-01-04`、派息`2027-01-15`。
+- C38U：报告日`2026-09-01`来源可用，唯一待办`SGD 0.0204`，保留三组件refs：`SG260812CAPDBBKH`、`SG260812DVCA5MOU`、`SG260812DVCAO8O4`；报告日`2026-12-04`来源可用，无已支付待办。
+- 601985：法律意见书归“其他”，权益分派实施公告仍归“分红派息”。
+- 159209/520550：各2条、N=0，无“另有”提示。
+
+`d5840294`仅将相关官方声明形式扩展为`actual (Advanced|Cumulative) Distribution`，继续要求actual、per unit、明确period、明确total与三组件精确一致，不泛化为见到数字即通过。2025年真实文本为`6.97 = 6.49 + 0.33 + 0.15` Singapore cents，期间`2025-01-01/2025-08-13`；对应refs为`SG250805CAPDHSDG`、`SG250805DVCAZ2HA`、`SG250805DVCAVIMH`，真实文本fixture及来源清单已加入`tests/fixtures/report_fixes/sgx/`。本地返工验收记录为965项通过、ruff通过；这属于已有记录，本次文档轮没有重新执行。
+
+服务器xelatex已编译回放TeX：`current.pdf`为3页、98,139字节，`c38u.pdf`为1页、48,712字节。pdftotext可检索到`USD 0.117`、`SGD 0.1314`、`SGD 0.0204`及三条组件refs，真实PDF编译和内容检查已通过。此前“本机无xelatex、仅验证TeX”保留为本地离线阶段的历史限制，不再代表生产环境当前状态；仍未做逐页视觉审校。
+
+尚待验收：新代码生产定时/触发日报的实际送达，等待下一次调度产生证据；PDF逐页视觉审校。生产完全相同文档的跨基金重复当前为0，12-02三条是不同文档，合并正例仍是明确标注的构造样本。旧会话输入不完整、后取样本不等于历史时点原始采集等证据边界保持，不因部署完成而改写。
+
+本次文档提交说明需注明：本文件在任务开工前已存在的整文件换行差异将随文档提交一并纳入，不冒称该差异由本次修复产生；本轮仅更新对应章节和尾部，未重排其余内容。提交由验收方后续执行，本次未commit。
