@@ -1,3 +1,15 @@
+### 触发邮件顶部卡片样式（2026-12-09，已部署生产）
+
+- `_trigger_context_html` 为日报/简报共享的触发上下文加入内联样式：深蓝底白字、圆角、内边距、居中最大宽度 680px 和外侧留白；标题、段落及链接不依赖模板 `<style>`。
+- 原有 reason、事件字段、day_offset、URL 校验和 HTML 转义不变；不修改报告构建器、报价选择、收件人和绑定检查。
+- 扩展离线邮件测试，覆盖日报/简报、body 注入与无 body 回退、样式及转义。浏览器截图仅用于本地布局验收，不代表真实邮件客户端验收。
+- 验证：触发邮件/日报上下文测试及 `tests/notification/`、`tests/validation/` 共 798 passed（新 basetemp `.tmp/pytest_trigger_style_20261209_01`；定向测试关闭全仓覆盖率门槛）；变更 Python 文件 ruff 通过。Edge GPU 初始化失败后使用已有 Chromium 无头渲染器完成桌面、375px 窄屏和移除 `<style>` 的截图核对，产物位于 `.tmp/trigger_style_20261209/`。
+- 提交 `f8f60cf0`（`fix: 触发日报邮件顶部触发块改用内联样式`）已部署生产；生产 HEAD `f8f60cf09748168759813eda98eaece7aaf83a00`，生产工作区干净，`build_info` verified，`source_sha256=841cc4ca0a85868d42cefcbd6337ce848f85113a245a3aa81baa2ccbe60804fc`，服务 active；部署时间 `2026-12-09T21:37:08+08:00`，服务重启通知已发送。
+- 服务器 Python 3.10 下 `tests/triggers/test_trigger_email_delivery.py` 64 passed。
+- 生产用 12-09 触发 run `560c9e3a3bc54543a137568746893b1f` 的 `_trigger_context` 渲染：长度 691，含 `background:#173b62` 与 `max-width:680px`，无裸 `<h2>`，reason 保留。
+- 仍未验证：真实邮件客户端里下一次触发日报的实际显示；本轮未手动触发、未发送测试邮件。
+- 部署方式：git push + 手动写发布清单/重启，未重跑 `ci_cd_deploy.py`，依赖未变。
+
 ### DSH 原生自动审查 OpenAI 温度兼容修复（2026-11-17）
 
 - 新增本地 bundle `.dsh/plugins/openai-auto-review`，安装为 `@local/dsh-auto-review-temperature-compat`，适配当前 DSH `0.2.2-rc.3`，不修改安装包或业务 Python 逻辑。
