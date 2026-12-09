@@ -9,13 +9,14 @@ from unittest.mock import MagicMock, Mock
 import pytest
 import requests
 import yaml
+from bs4 import BeautifulSoup
 
 from src.core.execution import ExecutionStore
 from src.core.report_execution import build_report_payload, runtime_path
 from src.notification.email_notifier import EmailNotifier
 from src.notification.manager import NotifierManager
 from src.triggers import TriggerEvaluator, TriggerStore
-from src.triggers.email_delivery import TriggerEmailNotifier
+from src.triggers.email_delivery import TriggerEmailNotifier, _trigger_context_html
 from src.triggers.telegram_delivery import TriggerTelegramNotifier
 
 NOW = datetime(2026, 11, 1, 2, 0, tzinfo=timezone.utc)
@@ -176,16 +177,19 @@ def test_authorized_manager_uses_all_configured_channels(route):
     assert manager.email._delivery_guard() is None
 
 
-def test_email_preserves_pdf_and_html_content_with_safe_event_context(route):
+@pytest.mark.parametrize("route", ["daily", "brief"], indirect=True)
+@pytest.mark.parametrize("body_tag", ["<body>", '<BODY class="mail">', ""])
+def test_email_preserves_pdf_and_html_content_with_safe_event_context(route, body_tag):
     notifier = TriggerEmailNotifier(route.routed)
     receipt = notifier._send_email(
         "股票日报",
-        "<html><body><p>normal report</p></body></html>",
+        f"<html>{body_tag}<p>normal report</p></body></html>",
         pdf_bytes=b"%PDF-synthetic-only",
     )
     assert receipt["status"] == "sent"
     message = route.server.send_message.call_args.args[0]
-    assert "触发日报 #1" in str(message["Subject"])
+    prefix = "触发日报" if route.routed["_trigger_context"]["kind"] == "daily" else "触发简报"
+    assert f"{prefix} #1" in str(message["Subject"])
     assert message["To"] == "configured@example.invalid"
     body = next(
         part for part in message.walk() if part.get_content_type() == "text/html"
@@ -196,7 +200,46 @@ def test_email_preserves_pdf_and_html_content_with_safe_event_context(route):
     assert "<script>" not in body and "<img" not in body
     assert 'href="https://disclosure.invalid/q3?one=1&amp;two=2"' in body
     assert 'href="javascript:' not in body and "公告当天" in body
+    assert "触发器 #1" in body and "synthetic-source" in body and "601088" in body
+    assert NOW.isoformat() in body
+    context = BeautifulSoup(body, "html.parser").select_one(".trigger-context")
+    assert "padding:12px 16px 0" in context.parent["style"]
+    for declaration in (
+        "max-width:680px",
+        "margin:0 auto",
+        "padding:14px 16px",
+        "background:#173b62",
+        "color:#fff",
+        "border-radius:8px",
+        "line-height:1.6",
+    ):
+        assert declaration in context["style"]
+    assert "font-size:15px" in context.h2["style"]
+    assert "font-weight:700" in context.h2["style"]
+    assert "<h2>" not in body
+    assert all("font-size:12px" in p["style"] for p in context.find_all("p"))
+    assert "color:#dbe8f4" in context.a["style"]
+    assert body.index('class="trigger-context"') < body.index("normal report")
+    if body_tag:
+        assert body.index(body_tag) < body.index('class="trigger-context"')
     assert any(part.get_content_type() == "application/pdf" for part in message.walk())
+
+
+def test_trigger_context_preserves_escaped_details_and_later_day_offset():
+    unsafe = '<tag attr="value">&'
+    event = dict.fromkeys(
+        ("title", "symbol", "report_period", "published_at", "source"), unsafe
+    )
+    event["day_offset"] = 2
+    rendered = _trigger_context_html({"reason": unsafe, "events": [None, event, {}]})
+    assert rendered.count("&lt;tag attr=&quot;value&quot;&gt;&amp;") == 6
+    assert "公告后第2天" in rendered and "<tag" not in rendered
+    assert "公告</strong>" in rendered
+    assert "<a " not in rendered
+    for events in (None, [], "invalid"):
+        context = BeautifulSoup(_trigger_context_html({"events": events}), "html.parser")
+        assert context.h2.text == "触发报告"
+        assert len(context.find_all("p")) == 1
 
 
 @pytest.mark.parametrize("change", ["delete", "update", "pause"])

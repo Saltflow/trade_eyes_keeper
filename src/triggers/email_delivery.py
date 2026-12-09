@@ -55,9 +55,21 @@ def _trigger_context_html(binding):
     def escape(value):
         return html.escape(str(value or ""), quote=True)
 
+    # Match the daily card palette/width; email clients may discard <style>.
+    paragraph_style = "margin:8px 0 0;font-size:12px;line-height:1.6;color:#fff;"
     lines = [
-        '<section class="trigger-context"><h2>触发报告</h2>',
-        f"<p>{escape(binding.get('reason'))}</p>",
+        (
+            '<div style="padding:12px 16px 0;">'
+            '<section class="trigger-context" style="max-width:680px;margin:0 auto;'
+            'box-sizing:border-box;padding:14px 16px;border-radius:8px;'
+            'background:#173b62;color:#fff;font-size:12px;line-height:1.6;'
+            "font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',"
+            "'Microsoft YaHei','PingFang SC',sans-serif;"
+            'overflow-wrap:anywhere;word-break:break-word;">'
+            '<h2 style="margin:0;color:#fff;font-size:15px;font-weight:700;'
+            'line-height:1.6;">触发报告</h2>'
+        ),
+        f'<p style="{paragraph_style}">{escape(binding.get("reason"))}</p>',
     ]
     events = binding.get("events")
     if isinstance(events, list):
@@ -67,7 +79,11 @@ def _trigger_context_html(binding):
             title = escape(event.get("title") or "公告")
             url = _event_url(event.get("url"))
             if url:
-                title = f'<a href="{url}" rel="noopener noreferrer">{title}</a>'
+                title = (
+                    f'<a href="{url}" rel="noopener noreferrer" '
+                    'style="color:#dbe8f4;text-decoration:underline;">'
+                    f"{title}</a>"
+                )
             details = " · ".join(
                 escape(event.get(key))
                 for key in ("symbol", "report_period", "published_at", "source")
@@ -79,8 +95,11 @@ def _trigger_context_html(binding):
                     if event["day_offset"] == 0
                     else f"公告后第{event['day_offset']}天"
                 )
-            lines.append(f"<p><strong>{title}</strong><br>{details}</p>")
-    lines.append("</section>")
+            lines.append(
+                f'<p style="{paragraph_style}">'
+                f"<strong>{title}</strong><br>{details}</p>"
+            )
+    lines.append("</section></div>")
     return "".join(lines)
 
 
