@@ -126,6 +126,7 @@ def test_additive_tables_and_reopen_leave_existing_trigger_schema_untouched(tmp_
         "announcement_states",
         "announcement_batches",
         "announcement_admissions",
+        "announcement_releases",
     }
 
 

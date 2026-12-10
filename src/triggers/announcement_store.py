@@ -6,7 +6,9 @@ insertion. Admission hashes use S3a's exact internal key contract, not a second
 hash algorithm. Lifecycle/submission columns overlay immutable S3a batch evidence;
 they do not rewrite that evidence in state_json. due_batches is a read, NOT a claim
 or permission to send: due aggregation, recovery quotas and execution remain out
-of scope. Cancellation is terminal, including across subsequent pause/resume.
+of scope in S3b. S4a releases freeze payloads and reserve summary-day quotas;
+callbacks still execute outside transactions and must honor request_id idempotency.
+Cancellation is terminal, including across subsequent pause/resume.
 
 The display label is stored separately: changing it never rewrites the confirmed
 spec (whose hash includes its original label). creation_json retains the original
@@ -24,12 +26,14 @@ from pathlib import Path
 from typing import Mapping, Sequence
 
 from .announcement_admission import (
+    SHANGHAI,
     ActionRoute,
     AdmissionResult,
     AdmissionRule,
     action_fingerprint,
     apply_state_updates,
     empty_state,
+    quota_key,
 )
 from .announcement_admission import (
     _key as admission_key,
@@ -37,6 +41,8 @@ from .announcement_admission import (
 from .announcement_dependencies import AnnouncementRuleBinding
 from .announcement_identity import IdentityScope, load_identity_scope, validate_scope
 from .announcement_keywords import load_catalog
+from .announcement_payload import build_report_payload
+from .announcement_payload import payload_hash as report_payload_hash
 from .announcement_rule_schema import AnnouncementRuleSpec, normalize_announcement_rule
 
 TABLES = (
@@ -44,6 +50,7 @@ TABLES = (
     "announcement_states",
     "announcement_batches",
     "announcement_admissions",
+    "announcement_releases",
 )
 ELIGIBILITIES = frozenset({"eligible", "paused_review", "cancelled"})
 # Same lock-wait policy as TriggerStore; no provider HTTP takes place in a lock.
@@ -221,10 +228,26 @@ class AnnouncementStore:
                     decision_key TEXT PRIMARY KEY, rule_key TEXT NOT NULL REFERENCES announcement_rules(rule_key),
                     document_event_id TEXT, route_key TEXT, status TEXT NOT NULL,
                     batch_id TEXT REFERENCES announcement_batches(batch_id), decision_json TEXT NOT NULL)""",
+                """CREATE TABLE IF NOT EXISTS announcement_releases (
+                    release_id TEXT PRIMARY KEY, rule_key TEXT NOT NULL REFERENCES announcement_rules(rule_key),
+                    route_key TEXT NOT NULL, release_day TEXT NOT NULL, request_id TEXT NOT NULL UNIQUE,
+                    payload_json TEXT NOT NULL, payload_hash TEXT NOT NULL, member_batch_ids_json TEXT NOT NULL,
+                    immediate_batch_id TEXT UNIQUE REFERENCES announcement_batches(batch_id),
+                    status TEXT NOT NULL CHECK(status IN ('frozen','submitted','failed','unknown')),
+                    eligibility TEXT NOT NULL CHECK(eligibility IN ('eligible','paused_review','cancelled')),
+                    run_id TEXT, reason TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+                    UNIQUE(rule_key,route_key,release_day))""",
                 "CREATE INDEX IF NOT EXISTS announcement_batch_due ON announcement_batches(eligibility,due_at) WHERE submitted_run_id IS NULL",
                 "CREATE INDEX IF NOT EXISTS announcement_batch_rule ON announcement_batches(rule_key,submitted_run_id,eligibility)",
             ):
                 db.execute(sql)
+            # Additive migration confined to the announcement-owned table.
+            if "release_id" not in {
+                r[1] for r in db.execute("PRAGMA table_info(announcement_batches)")
+            }:
+                db.execute(
+                    "ALTER TABLE announcement_batches ADD COLUMN release_id TEXT REFERENCES announcement_releases(release_id)"
+                )
 
     @contextmanager
     def _connection(self, *, write: bool = False):
@@ -365,6 +388,13 @@ class AnnouncementStore:
         with self._connection() as db:
             return self._state(db, rule_key)[0]
 
+    def load_rule_by_key(self, rule_key: str) -> StoredAnnouncementRule | None:
+        with self._connection() as db:
+            row = db.execute(
+                "SELECT * FROM announcement_rules WHERE rule_key=?", (rule_key,)
+            ).fetchone()
+            return _rule(row) if row is not None else None
+
     def _lifecycle(
         self,
         owner: str,
@@ -401,11 +431,19 @@ class AnnouncementStore:
                     "UPDATE announcement_batches SET eligibility=? WHERE rule_key=? AND submitted_run_id IS NULL AND eligibility='paused_review'",
                     (eligibility, rule.rule_key),
                 )
+                db.execute(
+                    "UPDATE announcement_releases SET eligibility=?,updated_at=? WHERE rule_key=? AND status<>'submitted' AND eligibility='paused_review'",
+                    (eligibility, stamp, rule.rule_key),
+                )
             else:
                 eligibility = "paused_review" if state == "paused" else "cancelled"
                 db.execute(
                     "UPDATE announcement_batches SET eligibility=? WHERE rule_key=? AND submitted_run_id IS NULL AND eligibility<>'cancelled'",
                     (eligibility, rule.rule_key),
+                )
+                db.execute(
+                    "UPDATE announcement_releases SET eligibility=?,updated_at=? WHERE rule_key=? AND status<>'submitted' AND eligibility<>'cancelled'",
+                    (eligibility, stamp, rule.rule_key),
                 )
             db.execute(
                 "UPDATE announcement_rules SET state=?,revision=revision+1,updated_at=? WHERE rule_key=?",
@@ -683,6 +721,8 @@ class AnnouncementStore:
                 if row["submitted_run_id"] != run_id:
                     raise AnnouncementConflict("batch_already_submitted_to_other_run")
             else:
+                if row["release_id"] is not None:
+                    raise AnnouncementConflict("batch_submission_requires_release")
                 if row["rule_state"] != "active" or row["eligibility"] != "eligible":
                     raise AnnouncementConflict("batch_not_eligible")
                 if row["due_at"] > stamp:
@@ -694,6 +734,278 @@ class AnnouncementStore:
             return dict(
                 db.execute(
                     "SELECT * FROM announcement_batches WHERE batch_id=?", (batch_id,)
+                ).fetchone()
+            )
+
+    def freeze_release(
+        self,
+        rule_key: str,
+        route_key: str,
+        now: datetime,
+        payload: Mapping,
+        payload_hash: str,
+    ) -> dict:
+        """Atomically freeze ALL due, unlinked waiting batches or return defer.
+
+        The caller's payload includes an exact batch_ids snapshot. A changed
+        member set or rule revision conflicts rather than omitting new evidence.
+        Defer leaves original due times untouched; next invocation can aggregate
+        the whole outstanding set. Retry existing releases through due_releases.
+        """
+        return self._freeze(rule_key, route_key, now, payload, payload_hash)
+
+    def freeze_immediate(
+        self, batch_id: str, now: datetime, payload: Mapping, payload_hash: str
+    ) -> dict:
+        """Seal a S3a-reserved batch, including recovery after admission commit.
+
+        immediate_batch_id is separate: member_batch_ids_json contains ONLY
+        waiting batches. No second daily quota is taken for this immediate.
+        """
+        return self._freeze(
+            payload["rule_key"],
+            payload["route_key"],
+            now,
+            payload,
+            payload_hash,
+            immediate_batch_id=batch_id,
+        )
+
+    def _freeze(
+        self, rule_key, route_key, now, payload, payload_hash, immediate_batch_id=None
+    ) -> dict:
+        if now is None:
+            raise ValueError("explicit_release_time_required")
+        stamp = _stamp(now)
+        encoded = _encode(payload)
+        payload = json.loads(encoded)
+        if report_payload_hash(payload) != payload_hash:
+            raise ValueError("release_payload_hash_mismatch")
+        ids = payload.get("batch_ids")
+        if (
+            not isinstance(ids, list)
+            or not ids
+            or any(not isinstance(i, str) for i in ids)
+            or ids != sorted(set(ids))
+        ):
+            raise ValueError("release_member_ids_required")
+        with self._connection(write=True) as db:
+            row = db.execute(
+                "SELECT * FROM announcement_rules WHERE rule_key=?", (rule_key,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(rule_key)
+            rule = _rule(row)
+            if rule.state != "active":
+                raise AnnouncementConflict("rule_not_active")
+            # Existing sealed payload wins even if the display label later changes.
+            supplied = [
+                db.execute(
+                    "SELECT * FROM announcement_batches WHERE batch_id=? AND rule_key=? AND route_key=?",
+                    (id, rule_key, route_key),
+                ).fetchone()
+                for id in ids
+            ]
+            if any(b is None for b in supplied):
+                raise AnnouncementConflict("release_members_changed")
+            links = {b["release_id"] for b in supplied}
+            if len(links) == 1 and None not in links:
+                old = db.execute(
+                    "SELECT * FROM announcement_releases WHERE release_id=?",
+                    (next(iter(links)),),
+                ).fetchone()
+                old_ids = (
+                    json.loads(old["member_batch_ids_json"])
+                    if old["immediate_batch_id"] is None
+                    else [old["immediate_batch_id"]]
+                )
+                if old_ids != ids or old["payload_hash"] != payload_hash:
+                    raise AnnouncementConflict("frozen_release_payload_conflict")
+                return {"status": "existing", "release": dict(old)}
+            if links != {None}:
+                raise AnnouncementConflict("release_members_changed")
+            if immediate_batch_id is None:
+                batches = db.execute(
+                    """SELECT * FROM announcement_batches WHERE rule_key=? AND route_key=?
+                    AND status='waiting' AND eligibility='eligible' AND due_at<=?
+                    AND submitted_run_id IS NULL AND release_id IS NULL ORDER BY batch_id""",
+                    (rule_key, route_key, stamp),
+                ).fetchall()
+                day = now.astimezone(SHANGHAI).date()
+            else:
+                batches = supplied
+                if ids != [immediate_batch_id] or batches[0]["status"] != "immediate":
+                    raise ValueError("single_immediate_batch_required")
+                if (
+                    batches[0]["eligibility"] != "eligible"
+                    or batches[0]["submitted_run_id"] is not None
+                    or batches[0]["due_at"] > stamp
+                ):
+                    raise AnnouncementConflict("batch_not_eligible_or_due")
+                day = (
+                    datetime.fromisoformat(batches[0]["due_at"])
+                    .astimezone(SHANGHAI)
+                    .date()
+                )
+            if [b["batch_id"] for b in batches] != ids:
+                raise AnnouncementConflict("release_members_changed")
+            if build_report_payload([dict(b) for b in batches], rule) != payload:
+                raise AnnouncementConflict("release_payload_or_rule_changed")
+            state, old_hash = self._state(db, rule_key)
+            quota = quota_key(rule_key, route_key, day)
+            occupied = state["quotas"].get(quota)
+            if immediate_batch_id is None and occupied is not None:
+                return {
+                    "status": "deferred",
+                    "diagnostic": "daily_quota_occupied",
+                    "rule_key": rule_key,
+                    "route_key": route_key,
+                }
+            if immediate_batch_id is not None and (
+                occupied is None or occupied.get("batch_id") != immediate_batch_id
+            ):
+                raise AnnouncementConflict("immediate_quota_not_reserved")
+            release_id = admission_key(
+                "release", rule_key, route_key, day.isoformat(), ids, payload_hash
+            )
+            request_id = "announcement-report:" + release_id
+            sealed = {**payload, "release_id": release_id, "request_id": request_id}
+            db.execute(
+                """INSERT INTO announcement_releases
+                (release_id,rule_key,route_key,release_day,request_id,payload_json,payload_hash,
+                 member_batch_ids_json,immediate_batch_id,status,eligibility,created_at,updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,'frozen','eligible',?,?)""",
+                (
+                    release_id,
+                    rule_key,
+                    route_key,
+                    day.isoformat(),
+                    request_id,
+                    _encode(sealed),
+                    payload_hash,
+                    _encode(ids if immediate_batch_id is None else []),
+                    immediate_batch_id,
+                    stamp,
+                    stamp,
+                ),
+            )
+            if immediate_batch_id is None:
+                state["quotas"][quota] = {
+                    "release_id": release_id,
+                    "rule_key": rule_key,
+                    "route_key": route_key,
+                    "day": day.isoformat(),
+                    "reason": "summary_release",
+                }
+                changed = db.execute(
+                    "UPDATE announcement_states SET state_json=?,base_hash=?,updated_at=? WHERE rule_key=? AND base_hash=?",
+                    (
+                        _encode(state),
+                        admission_key("state", state),
+                        stamp,
+                        rule_key,
+                        old_hash,
+                    ),
+                )
+                if changed.rowcount != 1:
+                    raise AnnouncementConflict("stale_admission_state_snapshot")
+            for id in ids:
+                db.execute(
+                    "UPDATE announcement_batches SET release_id=? WHERE batch_id=? AND release_id IS NULL",
+                    (release_id, id),
+                )
+            return {
+                "status": "frozen",
+                "release": dict(
+                    db.execute(
+                        "SELECT * FROM announcement_releases WHERE release_id=?",
+                        (release_id,),
+                    ).fetchone()
+                ),
+            }
+
+    def get_release(self, release_id: str) -> dict | None:
+        with self._connection() as db:
+            row = db.execute(
+                "SELECT * FROM announcement_releases WHERE release_id=?", (release_id,)
+            ).fetchone()
+            return dict(row) if row is not None else None
+
+    def due_releases(self, now: datetime) -> tuple[dict, ...]:
+        if now is None:
+            raise ValueError("explicit_release_time_required")
+        stamp = _stamp(now)
+        with self._connection() as db:
+            return tuple(
+                dict(r)
+                for r in db.execute(
+                    """SELECT x.* FROM announcement_releases x
+                JOIN announcement_rules r ON r.rule_key=x.rule_key
+                WHERE x.status='frozen' AND x.eligibility='eligible' AND r.state='active'
+                  AND x.created_at<=? ORDER BY x.created_at,x.release_id""",
+                    (stamp,),
+                )
+            )
+
+    def mark_release_failed(
+        self, release_id: str, reason: str, *, at: datetime | None = None
+    ) -> None:
+        """Keep status=frozen for retry; do not change payload, members or quota."""
+        reason, stamp = _text(reason, "release_failure_reason"), _stamp(at)
+        with self._connection(write=True) as db:
+            if (
+                db.execute(
+                    "SELECT 1 FROM announcement_releases WHERE release_id=?",
+                    (release_id,),
+                ).fetchone()
+                is None
+            ):
+                raise KeyError(release_id)
+            db.execute(
+                "UPDATE announcement_releases SET reason=?,updated_at=? WHERE release_id=? AND status='frozen'",
+                (reason, stamp, release_id),
+            )
+
+    def mark_release_submitted(
+        self, release_id: str, run_id: str, at: datetime
+    ) -> dict:
+        if at is None:
+            raise ValueError("explicit_submission_time_required")
+        run_id, stamp = _text(run_id, "run_id"), _stamp(at)
+        with self._connection(write=True) as db:
+            row = db.execute(
+                "SELECT * FROM announcement_releases WHERE release_id=?", (release_id,)
+            ).fetchone()
+            if row is None:
+                raise KeyError(release_id)
+            if row["status"] == "submitted":
+                if row["run_id"] != run_id:
+                    raise AnnouncementConflict("release_already_submitted_to_other_run")
+                return dict(row)
+            if row["status"] != "frozen":
+                raise AnnouncementConflict("release_not_frozen")
+            # Record an actual callback receipt even if pause/delete raced with
+            # the callback: cancelling local eligibility cannot undo that run.
+            for b in db.execute(
+                "SELECT * FROM announcement_batches WHERE release_id=?", (release_id,)
+            ):
+                if (
+                    b["submitted_run_id"] is not None
+                    and b["submitted_run_id"] != run_id
+                ):
+                    raise AnnouncementConflict("batch_already_submitted_to_other_run")
+            db.execute(
+                "UPDATE announcement_releases SET status='submitted',run_id=?,reason=NULL,updated_at=? WHERE release_id=?",
+                (run_id, stamp, release_id),
+            )
+            db.execute(
+                "UPDATE announcement_batches SET submitted_run_id=?,submitted_at=? WHERE release_id=? AND submitted_run_id IS NULL",
+                (run_id, stamp, release_id),
+            )
+            return dict(
+                db.execute(
+                    "SELECT * FROM announcement_releases WHERE release_id=?",
+                    (release_id,),
                 ).fetchone()
             )
 
