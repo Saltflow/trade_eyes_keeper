@@ -106,7 +106,6 @@ class AnnouncementRuntime:
         self._pending_run = None
         self._lock = RLock()
         self._scope = sha256(str(self.store.path).encode()).hexdigest()
-        execution.bind_lifecycle(MODULE_ID, self._lifecycle)
         execution.register(
             ModuleSpec(
                 id=MODULE_ID,
@@ -122,6 +121,9 @@ class AnnouncementRuntime:
                 ),
             )
         )
+        # register() can notify lifecycle on a persisted generation change.
+        # Bind only afterwards: construction must not arm before host admission.
+        execution.bind_lifecycle(MODULE_ID, self._lifecycle)
 
     def _make_fetcher(self):
         from ..data.announcement_fetcher import AnnouncementFetcher
@@ -132,8 +134,36 @@ class AnnouncementRuntime:
         if self.execution.module_status(MODULE_ID)["enabled"]:
             self.execution.enable(MODULE_ID)
 
-    def stop(self) -> None:
-        self.execution.disable(MODULE_ID)
+    def stop(self, *, preserve_enabled: bool = False) -> None:
+        """Fence work; a host shutdown preserves the persisted operator setting."""
+        if preserve_enabled:
+            self._lifecycle(False)
+        else:
+            self.execution.disable(MODULE_ID)
+
+    def health(self) -> dict:
+        with self._lock:
+            return {
+                "enabled": bool(self.execution.module_status(MODULE_ID)["enabled"]),
+                "started": self.started,
+                "last_error": self.last_error or None,
+                "last_slot_at": (
+                    self.last_slot_at.isoformat() if self.last_slot_at else None
+                ),
+                "diagnostics": deepcopy(list(self.diagnostics)),
+                "last_summary": (
+                    {
+                        "active_rules": len(self.last_summary.active_rules),
+                        "fetch_call_count": self.last_summary.fetch_call_count,
+                        "documents": len(self.last_summary.documents),
+                        "matches": len(self.last_summary.matches),
+                        "submitted_releases": len(
+                            self.last_summary.submitted_release_ids
+                        ),
+                    }
+                    if self.last_summary else None
+                ),
+            }
 
     def _lifecycle(self, enabled: bool) -> None:
         with self._lock:

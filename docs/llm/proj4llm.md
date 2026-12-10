@@ -1,3 +1,14 @@
+### S6 公告运行时宿主装配（2026-12-11，本地未发布）
+
+- `RuntimeService` 在旧 TriggerRuntime 装配之后、共享执行器启动之前注册 AnnouncementRuntime，并在 execution_start / TriggerRuntime.start 之后启动公告模块。保留旧报告注册、Bot 校验/启动、scheduler 的相对顺序；无需修改 `main.py`（默认服务、`--service` 已共用此入口）。
+- `announcements.trigger_enabled` 严格接受布尔值，省略默认 true；false 时不构造、不注册公告模块。已在本地 `config/config.yaml` 的现有 announcements 节新增 true，未改 scheduler/notification。该文件被 Git 忽略，后续发布须单独核对；即使配置未增加该字段，代码默认仍为 true。此开关在宿主启动时读取，不宣称支持热重载。
+- 公告 store 显式传入 `execution_runtime.store.path`，report 配置路径显式传入 `DEFAULT_CONFIG_PATH`。助手已有 `trigger_store.path == execution_runtime.store.path` 校验，S5b2 公告工具复用该路径，因此未修改助手代码或新增数据库默认路径。无活跃公告规则时 timer/job 可运行，但不构造 fetcher、不发 collector HTTP、不提交报告。
+- 停机先停止公告计时/新工作，再沿原宿主流程暂停 Bot admission、停止 scheduler、排空执行器。新增 `AnnouncementRuntime.stop(preserve_enabled=True)` 仅供正常宿主停机使用，保留持久化启用选择以便重启；原无参 stop() 仍是持久禁用，原 start() 仍尊重操作员禁用。停机方法异常会记录宿主失败，并通过执行器 disable 兜底；这种故障禁用需运维核查后恢复。注册生命周期回调改在 register 之后，避免旧模块 generation 改变时在构造阶段提前启动计时。
+- `module_health.announcements` 包含 configured_enabled、enabled（持久化模块选择）、started、last_error、last_slot_at、diagnostics 和最近一轮数量统计，不复制公告正文。构造/start/health/停机异常沿宿主原故障策略保留 phase/diagnostics、清理资源并报告 failed；单槽错误继续由执行器记录失败并进入健康 issues，使 ready=false，不静默当成功。普通停止后 enabled 可为 true、started=false。
+- 本轮测试使用临时 SQLite、真实本地执行器和注入的 fake fetcher/submit；000958 P/N 标题来自现有官方 fixtures，日期/身份为回放数据。无生产启动、真实采集、报告生成或发送；未 commit/部署。
+- 验收结果：新宿主接入测试 18 passed；旧宿主、ownership/handoff、部署脚本接口和 build-version 相关组 98 passed（含当时17个新用例）；最终公告运行时/宿主联合复验 54 passed；`tests/triggers/ tests/validation/` 852 passed。四份 JUnit XML 按 classname/name 去重合计 951 passed，0 failed/0 skipped，日志位于 `.tmp/announcement-s6-{host,regression,final-focused,final-host}.{log,xml}`。复用 S5b2 的临时 PYTHONPATH 依赖，不改全局安装；变更 Python 的 ruff、`git diff --check` 和 YAML 布尔类型检查均通过。
+- 部署前检查：核对代码清单与本地忽略配置；确认 execution/助手/公告三者 SQLite 实际路径及备份；检查活跃规则已确认身份、actions/routes 和待发 release，核对 trigger_enabled 与持久化 module enabled 两层状态；检查共享执行器所有权、重启后 health/最近槽/零规则零HTTP，以及周末09:50只汇总；核查 S2c 来源速率/跨进程预算的实施状态（本轮不新增），另行授权真实源和投递验收，不以本地 mock 通过代替上线验证。
+
 ### S5b2 助手公告管理工具（2026-12-11，本地未发布）
 
 - 新增 `src/interactive/assistant/announcement_tools.py`：单工具 `announcement_manage`，action 为 preview/confirm/list/pause/resume/delete；schema 禁止额外字段，并按 action 校验必需字段。输入仅接受标签、主题/字面关键词、可选标的、daily/brief、确认 token、编号/revision，以及恢复积压所需 `pending_policy`。标签/短语上限200字符、短语/标的上限100项、标的20字符、token128字符、动作最多2个；这些是工具输入边界，不改变关键词匹配逻辑。

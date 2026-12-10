@@ -192,6 +192,8 @@ class RuntimeService:
         self.failure: str | None = None
         self.health_reporter = None
         self.trigger_runtime = None
+        self.announcement_runtime = None
+        self.announcements_enabled = True
         self.started_at = datetime.now(timezone.utc).isoformat()
         self.status_path = runtime_directory(config) / "service_status.json"
         self._execution_started = False
@@ -202,6 +204,41 @@ class RuntimeService:
         self._phase = "constructed"
         self._diagnostics = []
         self._accepted_stop_request_id = None
+
+    def _configure_announcements(self) -> None:
+        settings = self.config.get("announcements", {})
+        if not isinstance(settings, dict):
+            raise TypeError("announcements must be a mapping")
+        enabled = settings.get("trigger_enabled", True)
+        if type(enabled) is not bool:
+            raise TypeError("announcements.trigger_enabled must be boolean")
+        self.announcements_enabled = enabled
+        if not enabled:
+            return
+        from ..triggers.announcement_runtime import AnnouncementRuntime
+        from .config_store import DEFAULT_CONFIG_PATH
+
+        self.announcement_runtime = AnnouncementRuntime(
+            self.config,
+            self.execution_runtime,
+            store_path=self.execution_runtime.store.path,
+            config_path=DEFAULT_CONFIG_PATH,
+        )
+
+    def _stop_announcements(self) -> None:
+        if self.announcement_runtime is not None:
+            # Host shutdown must not persist an operator module-disable choice.
+            stopped = self._cleanup(
+                "announcement shutdown failed",
+                lambda: self.announcement_runtime.stop(preserve_enabled=True),
+            )
+            if not stopped:
+                # An exceptional fence failure is a real failure, not a normal
+                # restart: disable persistently and retain the host diagnostic.
+                self._cleanup(
+                    "announcement disable failed",
+                    lambda: self.execution_runtime.disable("announcements"),
+                )
 
     def _configure_bots(self) -> None:
         if self.bot_factory is not None:
@@ -263,7 +300,38 @@ class RuntimeService:
         module_health = {}
         if self.trigger_runtime is not None:
             module_health["triggers"] = self.trigger_runtime.health()
+        announcement_health = {
+            "configured_enabled": self.announcements_enabled,
+            "enabled": False,
+            "started": False,
+            "last_error": None,
+            "last_slot_at": None,
+            "diagnostics": [],
+        }
+        if self.announcement_runtime is not None:
+            try:
+                announcement_health.update(self.announcement_runtime.health())
+            except Exception as exc:
+                if state == "running":
+                    raise
+                self._diagnostic("announcement_health_status", exc)
+                self.failure = self.failure or "announcement health unavailable"
+                announcement_health["last_error"] = type(exc).__name__
+        module_health["announcements"] = announcement_health
         issues = []
+        if announcement_health["last_error"] or (
+            state == "running"
+            and announcement_health["enabled"]
+            and not announcement_health["started"]
+        ):
+            issues.append(
+                {
+                    "id": "announcements.health",
+                    "module_id": "announcements",
+                    "kind": "announcement_not_ready",
+                    "reason": announcement_health["last_error"] or "not_started",
+                }
+            )
         if self.failure:
             issues.append(
                 {"id": "runtime_service", "module_id": "host", "reason": self.failure}
@@ -444,6 +512,7 @@ class RuntimeService:
         self._previous_issue = None
 
     def stop(self, *, planned: bool = True) -> None:
+        self._stop_announcements()
         if planned and not self.failure and not self._planned_stop:
             try:
                 previous = json.loads(self.status_path.read_text(encoding="utf-8"))
@@ -563,6 +632,8 @@ class RuntimeService:
                     if assistant is not None:
                         assistant.trigger_runtime = self.trigger_runtime
                         assistant.trigger_changed = self.trigger_runtime.kick
+                self._phase = "announcement_registration"
+                self._configure_announcements()
                 from .execution_health import HealthReporter
 
                 self._phase = "health_registration"
@@ -582,6 +653,9 @@ class RuntimeService:
                 self._execution_started = True
                 if self.trigger_runtime is not None:
                     self.trigger_runtime.start()
+                if self.announcement_runtime is not None:
+                    self._phase = "announcement_start"
+                    self.announcement_runtime.start()
                 with self.execution_runtime.store.connection() as db:
                     owner = db.execute(
                         "SELECT pid,birth FROM execution_owners WHERE id=?",
