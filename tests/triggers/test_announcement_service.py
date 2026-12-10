@@ -199,6 +199,79 @@ def test_two_waiting_batches_merge_into_one_release_and_one_callback(store):
     assert not store.pending_batches()
 
 
+@pytest.mark.parametrize("lost_ack", [False, True])
+def test_summary_only_skips_collection_admission_and_preserves_retry(
+    store, monkeypatch, lost_ack
+):
+    register(store)
+    fetcher = FakeFetcher([official_title("P")])
+    submit = IdempotentSubmit()
+    run(store, fetcher, submit)
+    fetcher.items = [official_title("B")]
+    run(store, fetcher, submit, slot=SLOT.replace(hour=11, minute=0))
+    assert len(store.pending_batches()) == 1
+    submit.throw_after_create = lost_ack
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("collect=False must bypass factory, collect and admit")
+
+    monkeypatch.setattr(
+        "src.triggers.announcement_service.collect_with_fetcher", forbidden
+    )
+    monkeypatch.setattr(
+        "src.triggers.announcement_service.admit_announcements", forbidden
+    )
+
+    # Use a weekday collection slot: the switch must work independently of the
+    # planner's weekend/non-slot filtering.
+    def summary_only():
+        return run_slot(
+            store,
+            NoConfigReads(),
+            SLOT + timedelta(days=1),
+            forbidden,
+            submit,
+            collect=False,
+        )
+
+    result = summary_only()
+    assert result.fetch_call_count == 0
+    assert result.documents == result.matches == result.decisions == ()
+    assert len(result.release_ids) == 1
+    if lost_ack:
+        assert not result.submitted_release_ids
+        assert any(d.code == "release_submit_failed" for d in result.diagnostics)
+        assert store.get_release(result.release_ids[0])["status"] == "frozen"
+        retried = summary_only()
+        assert retried.submitted_release_ids == result.release_ids
+        assert submit.calls[-1] == submit.calls[-2]
+    else:
+        assert result.submitted_release_ids == result.release_ids
+    assert len(submit.runs) == 2  # original P plus one summary, including retries
+    calls = len(submit.calls)
+    assert not summary_only().submitted_release_ids
+    assert len(submit.calls) == calls
+
+
+def test_summary_only_without_due_work_is_empty(store, monkeypatch):
+    register(store)
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("empty summary must not collect, admit, construct or submit")
+
+    monkeypatch.setattr(
+        "src.triggers.announcement_service.collect_with_fetcher", forbidden
+    )
+    monkeypatch.setattr(
+        "src.triggers.announcement_service.admit_announcements", forbidden
+    )
+    result = run_slot(store, NoConfigReads(), SLOT, forbidden, forbidden, collect=False)
+    assert result.fetch_call_count == 0
+    assert result.documents == result.matches == result.decisions == ()
+    assert result.release_ids == result.submitted_release_ids == ()
+    assert not result.diagnostics
+
+
 def test_three_same_round_immediates_and_independent_routes(store):
     template = sample_rule(
         topics=["asset_injection"],

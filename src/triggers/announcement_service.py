@@ -98,7 +98,14 @@ def run_slot(
     submit_callback: Callable[[dict, str], str],
     clock: Callable[[], datetime] | None = None,
     markets: Sequence[str] | None = None,
+    *,
+    collect: bool = True,
 ) -> RunSummary:
+    """Process accepted due releases, then optionally collect new documents.
+
+    collect=False is a summary-only boundary: no collection/admission calls or
+    config/fetcher reads. Existing release recovery and retry semantics remain.
+    """
     slot_at = _aware(slot_at)
     active = store.list_active_rules()
     diagnostics, decisions = [], []
@@ -225,6 +232,9 @@ def run_slot(
     for _, rows in sorted(groups.items()):
         freeze(rows)
     submit_available()
+
+    if not collect:
+        return summary()
 
     # A callback may pause/edit/delete a rule. Only the same active revisions
     # captured at slot entry may participate in this collection.

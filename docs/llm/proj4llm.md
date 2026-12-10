@@ -5403,3 +5403,21 @@ fixture收口按内容哈希去除6份重复PDF实体，减少953698字节，保
 后续说明修正（2026-12-04，尚未部署）：验收方在生产手动日报run `5f4bef5c730f4c40824dd59c903bdbc4`的邮件/PDF中确认，BRK.B 16:07:11 ET、574.46及盘后说明正确，但NVDA 16:00:01 ET、150.57也被附上同一句说明，VOO同理。原条件仅要求源时间晚于收盘，过于宽泛。本次以命名常量`US_REGULAR_CLOSE_PUBLICATION_MINUTES=5`保留原常规收盘发布余量：原5分钟窗口内（含边界）的准点收盘不标盘后说明，超出后才提示可能含盘后成交价。16:00:01、16:04:49、16:05:00无说明；16:05:01、16:07:11、20:05:00有说明；20:05:01仍拒绝。245分钟接受窗口及`last_close`状态不变，说明阈值以实际`session_close`为基准，提前收市日亦如此。A股/港股、盘中/午休、20分钟延迟、未来时间、OHLC/身份校验保持不变。上述`7eef2d40`部署和当时待验状态保留为历史记录，本段补记后续实际日报及其发现；本次小修未commit、未部署、未发送。
 
 本次小修验证：报价评估/入口/实时源/共享报价测试，加完整`tests/notification/`和`tests/validation/`，新basetemp下810 passed（50.56秒）；变更Python文件ruff通过。四渠道渲染回归分别核验BRK有完整盘后说明、NVDA/VOO无说明，保留精确状态、源时间、OHLC、价格及PDF无CR断言；不代表本次小修已在生产送达。
+
+
+### 2026-12-11 公告规则 S4b：独立执行器任务与报告提交边界
+
+新增 `announcement_submit.make_submit_callback(config, runtime, config_path)`：从 S4a 冻结 release 的 `action.kind/payload` 选择 daily/brief（report_id 默认 morning_snapshot），通过既有 `submit_report` 以 `force=True`、`source="announcement_trigger"`、原 request_id 入队。根 payload 的 immediate/summary 是发送时机，不作为 report kind。完整 release/batch/关键词/别名/阶段证据保存在 `_announcement_context` 配置快照；不伪造旧 `_trigger_context` 授权、不修改通知渲染。返回字符串或字典 id 统一为 run_id；异常/空结果由 S4a 保持 frozen。执行器原生 SQLite request_id 唯一及输入一致性约束提供重试幂等；配置漂移造成输入冲突时明确失败，绝不换 request_id 另建 run。
+
+新增 `AnnouncementRuntime(config, execution, *, store_path, config_path, clock=None, fetcher_factory=None)`，显式组装后 start；不修改生产组装、不隐式选择生产数据库、不启动新进程或另建线程池。注册唯一 `announcements.slot` job，独立 `announcement_sources` lane；timer 只入队，任务内惰性创建 AnnouncementFetcher，调用 S4a run_slot。工作日 09:50/11:00/13:30/14:30/19:00；周末 10:00/14:00/19:00 只采 A，另保留自然日 09:50 纯汇总入口。无活跃规则不构造 fetcher、不提交报告、不展开池。模块 stop 只禁用自身并撤 timer，不停宿主；已开始的请求允许结束，后续请求/提交检查停止或取消标志。恢复已禁用模块由宿主显式 enable，start 保留持久禁用状态。
+
+槽按上海自然分钟识别，错过分钟不补采历史槽；已排队任务超过 design §5 的 360 秒轮次预算时跳过并记录原因。此预算是执行器协作式超时，不声称已实现 HTTP 硬中止或跨进程限流。已接纳 frozen release 在后续有效边界重试；配置在模块实例生命周期内固定，配置变更需调用方重新组装。注册的 report worker 仅沿用现有接口，本轮没有实际运行报告、发送通知、commit 或部署，也未改 TriggerRuntime/执行器/旧 report 路径。
+
+离线验收覆盖真实 P/N/B 标题（时间重放明确为构造）、临时公告库和真实执行器 SQLite 队列，宿主调度/网络/报告 worker 为替身：正常首发、次日/周末汇总、异常及空提交、创建 run 后回执丢失、重复 request_id、配置漂移拒绝、槽边界、busy/停止/错误隔离。S5 建议接 Bot 创建预览与确认身份/route，不把本轮保留的上下文误称为已经渲染或送达。
+
+本轮验证：`tests/triggers/test_announcement_runtime.py` 33 passed；完整 `tests/triggers/ tests/validation/` 812 passed（181.28 秒），均使用仓库 `.tmp/announcement-s4b-*` 临时库；新增三个 Python 文件 ruff check/format --check 通过，git diff --check 通过。此结果是离线队列/状态验收，不是生产启用或真实报告送达验收。
+
+
+S4b 周末纯汇总返工：`run_slot(..., collect=True)` 新增仅关键字开关；`collect=False` 在处理已接纳的到期批次/release（含既有恢复和失败重试）后直接返回，完全绕过 collect/admit/fetcher，summary 的新 documents/matches/decisions 为空、fetch_call_count=0，保留 release 提交结果与诊断。`AnnouncementRuntime` 对上海周六/周日 09:50 显式传 False，其余已批准采集槽传 True；每日 09:50 timer 保留，周末采集仍只 A。此前零 HTTP 依赖 planner 非采集槽过滤，现在服务边界自身保证不进入采集编排。测试直接禁止调用 collect/admit，覆盖有/无待发汇总、回执丢失后同 request_id 重试、周末 10:00 A 首发；既有工作日 09:50 先汇总再采集的顺序断言继续保留。未改其他准入、额度或提交语义，未 commit/部署/发送。
+
+返工验证：S4a/S4b 定向 66 passed；完整 `tests/triggers/ tests/validation/` 818 passed（186.04 秒）；变更 Python 文件 ruff check 及 git diff --check 通过。服务文件统一 LF 换行以消除 diff 尾随 CR 报错；忽略行尾后实现差异仅为 collect 开关、说明和短路返回。仍未 commit/部署/发送。
