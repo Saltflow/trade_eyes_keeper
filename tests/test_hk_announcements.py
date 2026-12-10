@@ -242,19 +242,68 @@ def test_hk_source_joins_existing_selection_and_email(fetcher, hkex_http, monkey
     ],
 )
 def test_hk_important_selection_and_five_item_limit(fetcher, monkeypatch, title, kind):
-    item = {"exchange": "hkex", "title": title, "type": kind}
+    # Synthetic distinct disclosures: equal titles/dates do not make URLs equal.
+    items = [
+        {
+            "exchange": "hkex",
+            "title": title,
+            "type": kind,
+            "date": "2026-10-30",
+            "url": f"https://example.invalid/hk/important-{index}.pdf",
+        }
+        for index in range(7)
+    ]
     monkeypatch.setattr(
-        fetcher, "fetch_announcements", lambda *_: {"00700": [item] * 7}
+        fetcher, "_fetch_from_exchange", lambda *_: items
     )
-    assert fetcher.get_recent_important_announcements(["00700"])["00700"] == [item] * 5
+    assert fetcher.get_recent_important_announcements(["00700"])["00700"] == items[:5]
+    diagnostic = fetcher.announcement_diagnostics["00700"]
+    assert diagnostic["selection_duplicate_count"] == 0
+    assert diagnostic["selection_candidate_count"] == 7
+    assert diagnostic["display_truncated_count"] == 2
 
 
 def test_hk_other_fallback_limit(fetcher, monkeypatch):
-    item = {"exchange": "hkex", "title": "董事名單", "type": ""}
+    items = [
+        {
+            "exchange": "hkex",
+            "title": "董事名單",
+            "type": "",
+            "date": "2026-10-30",
+            "url": f"https://example.invalid/hk/other-{index}.pdf",
+        }
+        for index in range(7)
+    ]
     monkeypatch.setattr(
-        fetcher, "fetch_announcements", lambda *_: {"00700": [item] * 7}
+        fetcher, "_fetch_from_exchange", lambda *_: items
     )
-    assert fetcher.get_recent_important_announcements(["00700"])["00700"] == [item] * 3
+    assert fetcher.get_recent_important_announcements(["00700"])["00700"] == items[:3]
+    diagnostic = fetcher.announcement_diagnostics["00700"]
+    assert diagnostic["selection_duplicate_count"] == 0
+    assert diagnostic["selection_candidate_count"] == 7
+    assert diagnostic["display_truncated_count"] == 4
+
+
+def test_hk_identical_announcements_deduplicated_with_diagnostics(fetcher, monkeypatch):
+    item = {
+        "exchange": "hkex",
+        "title": "年度報告",
+        "type": "",
+        "date": "2026-10-30",
+        "url": "https://example.invalid/hk/identical.pdf",
+    }
+    # Separate objects with identical source fields, not repeated object identity.
+    monkeypatch.setattr(
+        fetcher, "_fetch_from_exchange", lambda *_: [dict(item) for _ in range(7)]
+    )
+    assert fetcher.get_recent_important_announcements(["00700"])["00700"] == [item]
+    diagnostic = fetcher.announcement_diagnostics["00700"]
+    assert diagnostic["selection_input_count"] == 7
+    assert diagnostic["selection_duplicate_count"] == 6
+    assert diagnostic["pre_display_candidate_count"] == 1
+    assert diagnostic["selection_candidate_count"] == 1
+    assert diagnostic["returned_count"] == 1
+    assert diagnostic["display_truncated_count"] == 0
 
 
 def test_hk_provider_is_initialized_lazily_and_reused(fetcher, monkeypatch):

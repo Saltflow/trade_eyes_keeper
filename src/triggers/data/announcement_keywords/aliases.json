@@ -1,0 +1,1092 @@
+{
+  "schema_version": 1,
+  "versions": [
+    {
+      "version": "asset-topics-2026-12-10-v1",
+      "topics": {
+        "asset_injection": "资产注入"
+      },
+      "aliases": [
+        {
+          "alias_id": "asset_injection.share_purchase",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "发行股份购买资产",
+          "relation_type": "related_transaction_expression",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "candidate",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "target evidence"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "target evidence"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "target evidence"
+            }
+          ],
+          "positive_ids": [
+            "K-000958-P",
+            "K-000958-B"
+          ],
+          "negative_ids": [
+            "K-000958-N"
+          ],
+          "boundary_ids": [
+            "K-000958-B"
+          ],
+          "evidence_gap": null,
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "19a8133d84c9620528f08594fdea4a684c404275d0ed0819d7d1cec4676662e1"
+        },
+        {
+          "alias_id": "asset_injection.injected_assets",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "注入资产",
+          "relation_type": "word_order_variant",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "candidate",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "fad08199b341bbb74ec59c3bddb0659e549251c7c317c726eef2f45a58ad9562"
+        },
+        {
+          "alias_id": "asset_injection.shares_and_cash",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "发行股份及支付现金购买资产",
+          "relation_type": "related_transaction_expression",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "candidate",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "642002d4ca2c5114951dba0e671f8180fcdfd5b8259d59e2ceafa4fced7d0f47"
+        },
+        {
+          "alias_id": "asset_injection.reorganization",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "资产重组",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "c75337a7b9f02fb5a468d57ca0712cd2ebf63574c24863e8deaf3668c608ec23"
+        },
+        {
+          "alias_id": "asset_injection.major_reorganization",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "重大资产重组",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "b01aec8408fb6467e8308a35de8c75f6c6d085593905698fe471cb5cca689277"
+        },
+        {
+          "alias_id": "asset_injection.purchase",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "购买资产",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "e818331fd3f5a67af3700e13bd0a4e1203b207e75dc660148ebf65470f329d64"
+        },
+        {
+          "alias_id": "asset_injection.swap",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "资产置换",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v1",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "a12be424328d44a24ec9fe4e61596c580617c1128a44853bf8330c885cc5204f"
+        }
+      ],
+      "release_status": "candidate_baseline",
+      "hash_algorithm": "sha256 canonical JSON excluding own sha256; UTF-8, sorted keys, compact separators",
+      "sha256": "331c7b666abb92c314e6e30ce7a4d1864394018902d4a48ba037ac771740ac5a"
+    },
+    {
+      "version": "asset-topics-2026-12-10-v2",
+      "topics": {
+        "asset_injection": "资产注入"
+      },
+      "aliases": [
+        {
+          "alias_id": "asset_injection.share_purchase",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "发行股份购买资产",
+          "relation_type": "related_transaction_expression",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "approved",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "target evidence"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "target evidence"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "target evidence"
+            }
+          ],
+          "positive_ids": [
+            "K-000958-P",
+            "K-000958-B"
+          ],
+          "negative_ids": [
+            "K-000958-N"
+          ],
+          "boundary_ids": [
+            "K-000958-B"
+          ],
+          "evidence_gap": null,
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": {
+            "reviewer": "codex-foreman acceptor",
+            "policy_authorization": "User decision 2026-12-10, task decision 21",
+            "approved_at": "2026-12-10T01:07:07.770558+00:00",
+            "basis": "Official CNINFO P/N/B PDFs and PDF-derived metadata saved and hash-verified; initial 62 tests passed before promotion. Approved-path tests use synthetic catalog authorization with actual real titles; published version is replayed separately after promotion.",
+            "fixture_manifest": "tests/fixtures/announcements/000958/manifest.json",
+            "fixture_manifest_sha256": "3f29a909faee52d8c3017b68b96e3de3bf622957e18ce8b5722e83e1fe709a96",
+            "acceptance_command": "python -X utf8 -m pytest tests/triggers/test_announcement_keywords.py -q -o addopts= --basetemp=.tmp/announcement-p1a",
+            "pre_promotion_result": "62 passed in 0.88s",
+            "initial_test_sha256": "56ce8c998a61206308fe29ecc6c07e255b4f338b37aa926b20cf765b334621ef",
+            "test_hash_note": "Test file after formatting, before adding published-v2 acceptance cases",
+            "limits": "Pure matcher only; no trigger/Bot/report integration or real delivery. A/title alias evidence only.",
+            "accepted_at": "2026-12-10T09:13:37.834122+08:00",
+            "acceptance_result": "P1a 67 passed；港股/公告回归修复后五个指定测试文件合计 154 passed；P/N/B 真实 fixture、元数据与 manifest SHA256 校验通过。",
+            "regression_acceptance_command": "python -X utf8 -m pytest tests/test_hk_announcements.py tests/test_announcement_fetcher_status.py tests/test_sgx_disclosures.py tests/test_us_announcements.py tests/triggers/test_announcement_keywords.py -q -o addopts= --basetemp=.tmp/announcement-p1a-rework"
+          },
+          "sha256": "7dedfd534c873ae38314ce979d3cec5d1fbe08fa211212d7aaf947188ad91b40"
+        },
+        {
+          "alias_id": "asset_injection.injected_assets",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "注入资产",
+          "relation_type": "word_order_variant",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "candidate",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "ece74953754b4a1abc148e8823ba65f5fb02bfb8da5b3cc341b52e0664acd174"
+        },
+        {
+          "alias_id": "asset_injection.shares_and_cash",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "发行股份及支付现金购买资产",
+          "relation_type": "related_transaction_expression",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "candidate",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "7f253a6dbe6d44a4830c93fe24ee66a37a864c9844c6ee0a38e859f26f523653"
+        },
+        {
+          "alias_id": "asset_injection.reorganization",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "资产重组",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "1ab174875de45958c296663938c2500d437e33998df04dcfcaf190dbfa3e515c"
+        },
+        {
+          "alias_id": "asset_injection.major_reorganization",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "重大资产重组",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "96ed6ed4ac659d9218cc72b8d68d07cc3a8dbaa4ea94b687dd3582e1cad21c96"
+        },
+        {
+          "alias_id": "asset_injection.purchase",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "购买资产",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "ee834ff19eb7bbe54cc9d1b93675ebcc191861e50aabc0e4fd65672010dc0014"
+        },
+        {
+          "alias_id": "asset_injection.swap",
+          "topic_id": "asset_injection",
+          "canonical": "资产注入",
+          "alias": "资产置换",
+          "relation_type": "broader_topic",
+          "markets": [
+            "A"
+          ],
+          "fields": [
+            "title"
+          ],
+          "status": "disabled",
+          "version": "asset-topics-2026-12-10-v2",
+          "evidence_sources": [
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+              "date": "2026-01-10",
+              "fixture_id": "K-000958-P",
+              "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+              "location": {
+                "file": "P_1224928525.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  6
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+              "date": "2025-10-28",
+              "fixture_id": "K-000958-N",
+              "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+              "location": {
+                "file": "N_1224745368.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  4,
+                  4
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            },
+            {
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+              "date": "2026-12-08",
+              "fixture_id": "K-000958-B",
+              "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+              "location": {
+                "file": "B_1225711244.pdf",
+                "page": 1,
+                "text_lines_1_based": [
+                  3,
+                  5
+                ],
+                "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+              },
+              "role": "scope boundary, not approval evidence for this candidate"
+            }
+          ],
+          "positive_ids": [],
+          "negative_ids": [],
+          "boundary_ids": [],
+          "evidence_gap": "No separately validated real positive/negative pair for this phrase; do not expand.",
+          "policy_source": ".codex-jobs/20261209-2350-announcement-triggers/task.md decision 21; design.md 3.4",
+          "policy_date": "2026-12-10",
+          "limitations": "Related title disclosure, not new transaction proof. A title scope only; HK/SGX/US alias applicability not approved by this evidence. B requires unlock_follow_up hint, not excluded.",
+          "approval": null,
+          "sha256": "b5de48bb72aa62c02cac1726c9797db357b083928b6a9a4f2af4303aecdc5a8c"
+        }
+      ],
+      "release_status": "approved_target_alias",
+      "hash_algorithm": "sha256 canonical JSON excluding own sha256; UTF-8, sorted keys, compact separators",
+      "sha256": "6b5ab544d059d581316fe804b8e7f9763d90b7c76f8939e58a7a706e78dc25fe"
+    }
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "schema_version": 1,
+  "source": "CNINFO official PDF",
+  "synthetic": false,
+  "files": [
+    {
+      "purpose": "P",
+      "file": "P_1224928525.pdf",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+      "final_url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+      "fetched_at": "2026-12-10T01:01:27.950709+00:00",
+      "http_status": 200,
+      "sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb",
+      "size_bytes": 308286,
+      "scope": {
+        "symbol": "000958",
+        "announcement_id": "1224928525",
+        "publication_date_from_url": "2026-01-10",
+        "request": "individual official PDF GET"
+      },
+      "evidence_location": {
+        "file": "P_1224928525.pdf",
+        "page": 1,
+        "text_lines_1_based": [
+          4,
+          6
+        ],
+        "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+      }
+    },
+    {
+      "purpose": "N",
+      "file": "N_1224745368.pdf",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+      "final_url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+      "fetched_at": "2026-12-10T01:01:28.710087+00:00",
+      "http_status": 200,
+      "sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba",
+      "size_bytes": 123050,
+      "scope": {
+        "symbol": "000958",
+        "announcement_id": "1224745368",
+        "publication_date_from_url": "2025-10-28",
+        "request": "individual official PDF GET"
+      },
+      "evidence_location": {
+        "file": "N_1224745368.pdf",
+        "page": 1,
+        "text_lines_1_based": [
+          4,
+          4
+        ],
+        "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+      }
+    },
+    {
+      "purpose": "B",
+      "file": "B_1225711244.pdf",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+      "final_url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+      "fetched_at": "2026-12-10T01:01:29.899724+00:00",
+      "http_status": 200,
+      "sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c",
+      "size_bytes": 212415,
+      "scope": {
+        "symbol": "000958",
+        "announcement_id": "1225711244",
+        "publication_date_from_url": "2026-12-08",
+        "request": "individual official PDF GET"
+      },
+      "evidence_location": {
+        "file": "B_1225711244.pdf",
+        "page": 1,
+        "text_lines_1_based": [
+          3,
+          5
+        ],
+        "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+      }
+    }
+  ],
+  "metadata": {
+    "file": "metadata.json",
+    "sha256": "a830bfb3ec371f42af9647a1879900896f79e2ec7b5af7110d0a0e64a1a9a74e",
+    "size_bytes": 4960,
+    "generated_at": "2026-12-10T01:04:33.241448+00:00",
+    "source_files": [
+      "P_1224928525.pdf",
+      "N_1224745368.pdf",
+      "B_1225711244.pdf"
+    ],
+    "provenance": "CNINFO official PDF-derived metadata"
+  }
+}

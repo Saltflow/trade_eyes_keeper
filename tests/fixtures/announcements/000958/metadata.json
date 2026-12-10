@@ -1,0 +1,121 @@
+{
+  "synthetic": false,
+  "source": "CNINFO official PDF-derived metadata",
+  "directory_response_available": false,
+  "extracted_at": "2026-12-10T01:04:33.241448+00:00",
+  "scope": "three explicitly requested PDFs for 000958, not a market query",
+  "announcements": [
+    {
+      "fixture_id": "K-000958-P",
+      "purpose": "P",
+      "symbol": "000958",
+      "market": "A",
+      "announcement_id": "1224928525",
+      "announcement_id_basis": "official PDF asset filename",
+      "bulletin_number": "2026-002",
+      "title": "关于重大资产置换及发行股份购买资产并募集配套资金暨关联交易之发行股份购买资产发行结果暨股本变动的公告",
+      "title_raw_lines": [
+        "关于重大资产置换及发行股份购买资产并",
+        "募集配套资金暨关联交易之发行股份购买",
+        "资产发行结果暨股本变动的公告"
+      ],
+      "publication_date": "2026-01-10",
+      "date_basis": "official finalpage URL date, not inferred exact publication time",
+      "published_at": null,
+      "time_precision": "date",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2026-01-10/1224928525.PDF",
+      "fetched_at": "2026-12-10T01:01:27.950709+00:00",
+      "scope": {
+        "symbol": "000958",
+        "announcement_id": "1224928525",
+        "publication_date_from_url": "2026-01-10",
+        "request": "individual official PDF GET"
+      },
+      "provenance": "derived from official CNINFO PDF; not a directory API response",
+      "evidence_location": {
+        "file": "P_1224928525.pdf",
+        "page": 1,
+        "text_lines_1_based": [
+          4,
+          6
+        ],
+        "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+      },
+      "pdf_sha256": "fc8f2fa31310d6c513dda401b5c911e214e03a7380f22800fb53bfe6177c8aeb"
+    },
+    {
+      "fixture_id": "K-000958-N",
+      "purpose": "N",
+      "symbol": "000958",
+      "market": "A",
+      "announcement_id": "1224745368",
+      "announcement_id_basis": "official PDF asset filename",
+      "bulletin_number": "2025-062",
+      "title": "2025年第四次临时股东大会决议公告",
+      "title_raw_lines": [
+        "2025年第四次临时股东大会决议公告"
+      ],
+      "publication_date": "2025-10-28",
+      "date_basis": "official finalpage URL date, not inferred exact publication time",
+      "published_at": null,
+      "time_precision": "date",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2025-10-28/1224745368.PDF",
+      "fetched_at": "2026-12-10T01:01:28.710087+00:00",
+      "scope": {
+        "symbol": "000958",
+        "announcement_id": "1224745368",
+        "publication_date_from_url": "2025-10-28",
+        "request": "individual official PDF GET"
+      },
+      "provenance": "derived from official CNINFO PDF; not a directory API response",
+      "evidence_location": {
+        "file": "N_1224745368.pdf",
+        "page": 1,
+        "text_lines_1_based": [
+          4,
+          4
+        ],
+        "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+      },
+      "pdf_sha256": "554b78e4fcae500e440bcb2b1314e93523af923210dafff7c7741520f8200cba"
+    },
+    {
+      "fixture_id": "K-000958-B",
+      "purpose": "B",
+      "symbol": "000958",
+      "market": "A",
+      "announcement_id": "1225711244",
+      "announcement_id_basis": "official PDF asset filename",
+      "bulletin_number": "2026-067",
+      "title": "关于重大资产置换及发行股份购买资产并募集配套资金暨关联交易之部分限售股份解除限售上市流通的提示性公告",
+      "title_raw_lines": [
+        "关于重大资产置换及发行股份购买资产并",
+        "募集配套资金暨关联交易之部分限售股份",
+        "解除限售上市流通的提示性公告"
+      ],
+      "publication_date": "2026-12-08",
+      "date_basis": "official finalpage URL date, not inferred exact publication time",
+      "published_at": null,
+      "time_precision": "date",
+      "source_url": "https://static.cninfo.com.cn/finalpage/2026-12-08/1225711244.PDF",
+      "fetched_at": "2026-12-10T01:01:29.899724+00:00",
+      "scope": {
+        "symbol": "000958",
+        "announcement_id": "1225711244",
+        "publication_date_from_url": "2026-12-08",
+        "request": "individual official PDF GET"
+      },
+      "provenance": "derived from official CNINFO PDF; not a directory API response",
+      "evidence_location": {
+        "file": "B_1225711244.pdf",
+        "page": 1,
+        "text_lines_1_based": [
+          3,
+          5
+        ],
+        "extraction": "pypdf page.extract_text(); join exact title lines; no rewritten words"
+      },
+      "pdf_sha256": "4765bafa041a167e8aedc1c65aed6302b71f8ddad8f34d4471c884488328ae6c"
+    }
+  ]
+}
