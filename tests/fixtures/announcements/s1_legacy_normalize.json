@@ -1,0 +1,118 @@
+{
+  "baseline_commit": "1d87e519",
+  "synthetic": true,
+  "purpose": "Pre-S1 legacy normalize_spec byte snapshot; no market evidence",
+  "cases": [
+    {
+      "name": "q3",
+      "input": {
+        "label": "q3",
+        "actions": [
+          {
+            "kind": "daily",
+            "payload": {}
+          }
+        ],
+        "event": {
+          "kind": "announcement.q3_report",
+          "symbols": [
+            "BRK.B",
+            "601088"
+          ],
+          "day_offsets": [
+            1,
+            0,
+            1
+          ],
+          "notify_at": "10:30",
+          "offset_times": {
+            "1": "09:50"
+          },
+          "report_period": "2026Q3"
+        }
+      },
+      "normalized_json": "{\"label\":\"q3\",\"actions\":[{\"kind\":\"daily\",\"payload\":{}}],\"match_policy\":\"edge\",\"cooldown_seconds\":86400.0,\"event\":{\"kind\":\"announcement.q3_report\",\"timezone\":\"Asia/Shanghai\",\"day_offsets\":[0,1],\"day_after_time\":\"10:30\",\"notify_at\":\"10:30\",\"symbols\":[\"601088\",\"BRK-B\"],\"report_period\":\"2026Q3\",\"offset_times\":{\"1\":\"09:50\"}}}"
+    },
+    {
+      "name": "dividend",
+      "input": {
+        "label": "dividend",
+        "actions": [
+          {
+            "kind": "daily",
+            "payload": {}
+          }
+        ],
+        "event": {
+          "kind": "dividend.next_payment",
+          "symbols": [
+            "01339"
+          ]
+        }
+      },
+      "normalized_json": "{\"label\":\"dividend\",\"actions\":[{\"kind\":\"daily\",\"payload\":{}}],\"match_policy\":\"once\",\"cooldown_seconds\":86400.0,\"event\":{\"kind\":\"dividend.next_payment\",\"timezone\":\"Asia/Shanghai\",\"day_offsets\":[0],\"day_after_time\":\"09:50\",\"symbols\":[\"01339\"],\"offset_times\":{},\"notify_at\":\"09:50\"}}"
+    },
+    {
+      "name": "price",
+      "input": {
+        "label": "price",
+        "actions": [
+          {
+            "kind": "daily",
+            "payload": {}
+          }
+        ],
+        "condition": {
+          "field": "quotes.601088.last",
+          "op": "lt",
+          "value": 50,
+          "max_age_seconds": 120
+        }
+      },
+      "normalized_json": "{\"label\":\"price\",\"actions\":[{\"kind\":\"daily\",\"payload\":{}}],\"match_policy\":\"edge\",\"cooldown_seconds\":86400.0,\"condition\":{\"field\":\"quotes.601088.last\",\"op\":\"lt\",\"value\":50,\"max_age_seconds\":120.0,\"quantifier\":\"any\"}}"
+    },
+    {
+      "name": "dates",
+      "input": {
+        "label": "dates",
+        "actions": [
+          {
+            "kind": "daily",
+            "payload": {}
+          }
+        ],
+        "schedule": {
+          "kind": "dates",
+          "times": [
+            "2026-12-12T09:50:00+08:00"
+          ]
+        }
+      },
+      "normalized_json": "{\"label\":\"dates\",\"actions\":[{\"kind\":\"daily\",\"payload\":{}}],\"match_policy\":\"edge\",\"cooldown_seconds\":86400.0,\"schedule\":{\"kind\":\"dates\",\"timezone\":\"Asia/Shanghai\",\"times\":[\"2026-12-12T01:50:00+00:00\"]}}"
+    },
+    {
+      "name": "condition_event",
+      "input": {
+        "label": "condition_event",
+        "actions": [
+          {
+            "kind": "daily",
+            "payload": {}
+          }
+        ],
+        "condition": {
+          "any": [
+            {
+              "field": "quotes.*.last",
+              "op": "exists"
+            }
+          ]
+        },
+        "event": {
+          "kind": "announcement.q3_report"
+        }
+      },
+      "normalized_json": "{\"label\":\"condition_event\",\"actions\":[{\"kind\":\"daily\",\"payload\":{}}],\"match_policy\":\"edge\",\"cooldown_seconds\":86400.0,\"condition\":{\"any\":[{\"field\":\"quotes.*.last\",\"op\":\"exists\",\"quantifier\":\"any\"}]},\"event\":{\"kind\":\"announcement.q3_report\",\"timezone\":\"Asia/Shanghai\",\"day_offsets\":[0],\"day_after_time\":\"09:50\",\"offset_times\":{}}}"
+    }
+  ]
+}
