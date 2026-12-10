@@ -24,6 +24,7 @@ from uuid import uuid4
 import pandas as pd
 
 from ..markets import _detect_fine_group
+from .announcement_context import inject_announcement_html, render_announcement_context
 from .base import BaseNotifier
 from .receipts import combine_receipts, legacy_tuple, normalize_receipt
 from .report_builders import (  # noqa: F401
@@ -459,7 +460,7 @@ class EmailNotifier(BaseNotifier):
             if report_time.tzinfo is None
             else report_time.tz_convert("Asia/Shanghai")
         )
-        return template.format(
+        body = template.format(
             current_time=report_time.strftime("%Y-%m-%d %H:%M:%S"),
             deployment_status=deployment_status,
             summary_section=self._build_daily_summary_section(watchlist_rows),
@@ -473,6 +474,7 @@ class EmailNotifier(BaseNotifier):
                 announcement_diagnostics=announcement_diagnostics,
             ),
         )
+        return inject_announcement_html(body, self.config)
 
     def _get_server_info(self):
         """
@@ -607,7 +609,9 @@ class EmailNotifier(BaseNotifier):
             + "缺口价格与缺失指标显示为 —。"
             + ROE_ESTIMATE_NOTE,
         )
-        return f"{label} - {today:%Y-%m-%d}", body
+        return f"{label} - {today:%Y-%m-%d}", inject_announcement_html(
+            body, self.config
+        )
 
     # ────────────────────────────────────
 
@@ -1059,6 +1063,8 @@ class EmailNotifier(BaseNotifier):
     # ── 日报 PDF 生成 ──
 
     def _generate_daily_pdf(self, session, stock_data):
+        context = render_announcement_context(self.config)
+        kwargs = {"context": context} if context.context_text else {}
         return generate_daily_pdf(
-            session, stock_data, get_server_info=self._get_server_info
+            session, stock_data, get_server_info=self._get_server_info, **kwargs
         )

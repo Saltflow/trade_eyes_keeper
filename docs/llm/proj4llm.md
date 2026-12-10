@@ -5421,3 +5421,14 @@ fixture收口按内容哈希去除6份重复PDF实体，减少953698字节，保
 S4b 周末纯汇总返工：`run_slot(..., collect=True)` 新增仅关键字开关；`collect=False` 在处理已接纳的到期批次/release（含既有恢复和失败重试）后直接返回，完全绕过 collect/admit/fetcher，summary 的新 documents/matches/decisions 为空、fetch_call_count=0，保留 release 提交结果与诊断。`AnnouncementRuntime` 对上海周六/周日 09:50 显式传 False，其余已批准采集槽传 True；每日 09:50 timer 保留，周末采集仍只 A。此前零 HTTP 依赖 planner 非采集槽过滤，现在服务边界自身保证不进入采集编排。测试直接禁止调用 collect/admit，覆盖有/无待发汇总、回执丢失后同 request_id 重试、周末 10:00 A 首发；既有工作日 09:50 先汇总再采集的顺序断言继续保留。未改其他准入、额度或提交语义，未 commit/部署/发送。
 
 返工验证：S4a/S4b 定向 66 passed；完整 `tests/triggers/ tests/validation/` 818 passed（186.04 秒）；变更 Python 文件 ruff check 及 git diff --check 通过。服务文件统一 LF 换行以消除 diff 尾随 CR 报错；忽略行尾后实现差异仅为 collect 开关、说明和短路返回。仍未 commit/部署/发送。
+
+
+### 2026-12-11 公告规则 S5a：四个展示面的冻结上下文
+
+新增 `src/notification/announcement_context.py` 纯函数 `render_announcement_context(config)`，返回不可变的 context_text/context_html 与渲染行。只读取 `_announcement_context` 冻结 payload：规则 label/ref、release/batch、即时/汇总及原因、文档原题/安全 HTTP(S) URL/来源/发布时间或“仅日期＋来源时区”、首次发现、标的、关键词/alias ID/版本/命中片段、已有阶段证据和覆盖缺口。无上下文返回空；纯关键词没有类别时显示未分类，无阶段证据时明确未知，不根据标题再推断交易阶段。缺失的最近成功覆盖时间和 A+H 对端/排除证据显示未提供，不声称已验证。固定采集空窗说明依据 design §5.1/§8.3。
+
+接入点：EmailNotifier 的 daily `_build_email_body` 和 brief 准备结果在 `<body>` 内注入与旧触发卡一致的深蓝色/680px 上下文；`_generate_daily_pdf` 向共享 `daily_pdf.generate_daily_pdf` 传 context（新增可选参数默认 None，旧调用兼容），在文档开始插入独立说明段，沿用 TeX 转义和安全 href。飞书 daily sections 前增加公告说明、brief 卡正文前追加已转义 markdown；TG daily/brief 在正文前按证据行分段发送已转义 HTML 文本，长行按实体边界分割，保留普通链接完整，任何非 sent 回执仍停止后续块。无上下文走原分支，旧 `_trigger_context`、正文筛选/排序、原通知传输实现不改。
+
+测试 `tests/notification/test_announcement_context_rendering.py` 使用真实 000958 P/B/N 标题和 P1a 匹配结果、明确构造的 release envelope；P/B 保留原始阶段，N 无匹配不进入上下文。验证邮件 HTML/PDF 参数和 TeX/飞书卡片/TG sendMessage payload、源码时间精度、恶意 URL/HTML/TeX/markdown 转义、长文本完整性、unknown 回执停止和无 context 四端等价。SMTP/HTTP 与编译器均替换；PDF 证据是生成的 TeX 和编译输入，不是本轮真实 PDF 编译/视觉验收或送达。未接 Bot/catalog/创建入口，未 commit/部署/发送。S5b 可接规则预览/确认管理；真实四端视觉及渠道回执另行验收。
+
+S5a 最终验收：新文件定向 33 passed；`tests/notification/ tests/validation/ tests/triggers/test_trigger_email_delivery.py` 共 816 passed（103.94 秒）；变更 Python 文件 ruff check、git diff --check 通过。上述均为离线渲染/回执契约验收。

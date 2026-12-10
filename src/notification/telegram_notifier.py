@@ -13,6 +13,7 @@ from datetime import datetime
 
 import requests
 
+from .announcement_context import announcement_telegram_blocks
 from .base import BaseNotifier
 from .receipts import combine_receipts, legacy_tuple, normalize_receipt
 from .report_policy import fundamental_text
@@ -178,6 +179,8 @@ class TelegramNotifier(BaseNotifier):
         try:
             df = session.get_all_dataframe()
             sections = [("价格与基本面", f"<pre>{_esc(fundamental_text(df))}</pre>")]
+            context = announcement_telegram_blocks(self.config)
+            sections = [("公告触发", block) for block in context] + sections
         except Exception as exc:  # noqa: BLE001 - no HTTP call has started
             return {
                 "status": "failed",
@@ -224,13 +227,28 @@ class TelegramNotifier(BaseNotifier):
     def send_brief_report(self, session, report_config: dict) -> dict:
         try:
             title, body = self._prepare_brief_report(session, report_config)
+            context = announcement_telegram_blocks(self.config)
         except Exception as exc:  # noqa: BLE001 - no transport before preparation
             return {
                 "status": "failed",
                 "reason": "telegram_brief_preparation_failed",
                 "error": type(exc).__name__,
             }
-        return normalize_receipt(self._send(title, body, classified=True))
+        if not context:
+            return normalize_receipt(self._send(title, body, classified=True))
+        pieces = []
+        halted = False
+        for ordinal, (label, content) in enumerate(
+            [("公告触发", block) for block in context] + [("brief", body)]
+        ):
+            receipt = (
+                {"status": "skipped", "reason": "batch_stopped", "attempted": False}
+                if halted
+                else normalize_receipt(self._send(title, content, classified=True))
+            )
+            halted = halted or receipt["status"] != "sent"
+            pieces.append({**receipt, "ordinal": ordinal, "label": label})
+        return combine_receipts(pieces)
 
     def _prepare_brief_report(self, session, report_config: dict):
         title = report_config.get("label", "简报")

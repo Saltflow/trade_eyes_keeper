@@ -11,6 +11,7 @@ from pathlib import Path
 import pandas as pd
 
 from ..markets import _detect_fine_group
+from .announcement_context import AnnouncementContext, render_announcement_context
 from .report_builders import (
     build_daily_event_rows,
     build_fund_announcement_notes,
@@ -137,6 +138,7 @@ def generate_daily_pdf(
     stock_data,
     *,
     get_server_info,
+    context: AnnouncementContext | None = None,
 ) -> bytes | None:
     """生成日报 PDF（xelatex 编译 LaTeX 模板），返回 bytes"""
     import tempfile
@@ -363,6 +365,29 @@ def generate_daily_pdf(
         html = html.replace("\\VAR{events_section}", events_section)
         html = html.replace("\\VAR{table_section}", table_section)
         html = html.replace("\\VAR{fundamental_note}", bt_text)
+
+        context = (
+            context if context is not None else render_announcement_context(config)
+        )
+        if context.context_text:
+            context_lines = [
+                r"\section*{\color{navy}公告触发}",
+                r"\begingroup\small\raggedright",
+            ]
+            for line in context.lines:
+                if line.url:
+                    text = (
+                        r"\href{" + _esc(line.url) + r"}{原文：" + _esc(line.url) + "}"
+                    )
+                else:
+                    text = _esc(line.text).replace("\n", r"\par ")
+                context_lines.append(text + r"\par")
+            context_lines.append(r"\endgroup")
+            html = html.replace(
+                r"\begin{document}",
+                r"\begin{document}" + "\n" + "\n".join(context_lines),
+                1,
+            )
 
         # 8. xelatex 编译
         with tempfile.TemporaryDirectory() as tmpdir:

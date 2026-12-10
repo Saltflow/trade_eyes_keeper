@@ -11,6 +11,7 @@ from datetime import datetime
 
 import requests
 
+from .announcement_context import announcement_markdown
 from .base import BaseNotifier
 from .receipts import combine_receipts, legacy_tuple, normalize_receipt
 from .report_policy import (
@@ -88,6 +89,9 @@ class FeishuNotifier(BaseNotifier):
                     [self._fundamental_table(stock_data)],
                 )
             ]
+            context = announcement_markdown(self.config)
+            if context:
+                sections.insert(0, ("公告触发", context, None))
         except Exception as exc:  # noqa: BLE001 - no HTTP call has started
             return {
                 "status": "failed",
@@ -150,6 +154,9 @@ class FeishuNotifier(BaseNotifier):
         stock_data = session.get_all_dataframe()
         table = self._fundamental_table(stock_data)
         body = quote_status_summary(stock_data)
+        context = announcement_markdown(self.config)
+        if context:
+            body = context + "\n\n" + body
         card = _build_interactive_card(
             report_config.get("label", "简报"), body, extra_elements=[table]
         )
