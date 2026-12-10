@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -276,6 +276,10 @@ class AnnouncementStore:
             raise KeyError((owner, number))
         return _rule(row)
 
+    def transaction(self):
+        """Own one write transaction for additive announcement management work."""
+        return self._connection(write=True)
+
     @staticmethod
     def _revision(rule: StoredAnnouncementRule, expected: int | None) -> None:
         if expected is not None and (
@@ -307,7 +311,17 @@ class AnnouncementStore:
         number: int | None = None,
         label: str | None = None,
         at: datetime | None = None,
+        db: sqlite3.Connection | None = None,
     ) -> StoredAnnouncementRule:
+        """Create atomically; an injected transaction remains caller-owned.
+
+        S5b1 uses this to consume a preview and allocate its number in the same
+        commit. Existing calls still open/commit their own transaction.
+        """
+        if db is not None:
+            databases = {r[1]: r[2] for r in db.execute("PRAGMA database_list")}
+            if not db.in_transaction or Path(databases["main"]).resolve() != self.path:
+                raise ValueError("announcement_store_transaction_required")
         owner, request_key = _text(owner, "owner"), _text(request_key, "request_key")
         if number is not None:
             _number(number)
@@ -322,8 +336,8 @@ class AnnouncementStore:
                 "label": label,
             }
         )
-        with self._connection(write=True) as db:
-            old = db.execute(
+        with (self._connection(write=True) if db is None else nullcontext(db)) as connection:
+            old = connection.execute(
                 "SELECT * FROM announcement_rules WHERE owner=? AND request_key=?",
                 (owner, request_key),
             ).fetchone()
@@ -334,18 +348,18 @@ class AnnouncementStore:
                     raise AnnouncementConflict("request_key_payload_conflict")
                 return _rule(old)
             if number is None:
-                number = db.execute(
+                number = connection.execute(
                     "SELECT COALESCE(MAX(number),0)+1 FROM announcement_rules WHERE owner=?",
                     (owner,),
                 ).fetchone()[0]
             _number(number)
-            if db.execute(
+            if connection.execute(
                 "SELECT 1 FROM announcement_rules WHERE owner=? AND number=?",
                 (owner, number),
             ).fetchone():
                 raise AnnouncementConflict("owner_rule_number_conflict")
             key = stable_rule_key(owner, number)
-            db.execute(
+            connection.execute(
                 """INSERT INTO announcement_rules VALUES (?,?,?,?,?,?,?,'active',1,?,?,?,?)""",
                 (
                     key,
@@ -362,11 +376,11 @@ class AnnouncementStore:
                 ),
             )
             state = empty_state()
-            db.execute(
+            connection.execute(
                 "INSERT INTO announcement_states VALUES (?,?,?,?)",
                 (key, _encode(state), admission_key("state", state), stamp),
             )
-            return self._find(db, owner, number)
+            return self._find(connection, owner, number)
 
     def load_rule(self, owner: str, number: int) -> StoredAnnouncementRule | None:
         with self._connection() as db:

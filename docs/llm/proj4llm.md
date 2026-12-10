@@ -1,3 +1,15 @@
+### S5b1 公告规则预览、确认和管理（2026-12-11，本地未发布）
+
+- 新增 `src/triggers/announcement_bot_service.py`，提供 `preview_rule`、`confirm_preview`、`list_rules`、`pause_rule`、`resume_rule`、`delete_rule`。只调用本地 S1 身份/关键词库和显式路径 `AnnouncementStore`，不接 trigger_tools、助手提示、运行时组装、报告或消息发送。
+- `preview_rule(store, owner, chat, label=..., topics=("asset_injection",), symbols=("000958",), now=..., identity_records=...)` 生成 inferred 身份、冻结 spec/catalog/别名、逐标的能力缺口、槽位/准入/汇总/冷却说明和 token/hash。原词 keywords 保持 literal-only；明确选 topic 才自动展开已批准的“发行股份购买资产”。P 与 B 都会命中，B 是解禁后续，预览明确披露，不默认排除。候选别名仍不启用。
+- `symbols=None` 必须显式提供当前 `config`；确认使用已展示的身份快照，不在确认时重新推断或自动吸收配置池新增标的。身份解析失败、记录冲突、全范围缺少关键词字段均拒绝。US 必须明确选择真实 `primaryDocDescription` 字段能力，并提示仅有 form 标签不可匹配主题。
+- 懒创建 `announcement_previews` 和 `announcement_rule_numbers` 两张加法表；不改变单独使用 S3b 时的表清单或 `snapshot()` 输出。预览只保存随机 token 的 SHA256，绑定 owner/chat 和完整预览 hash。默认 TTL 为用户指定的 600 秒，可显式覆盖；到期瞬间及之后拒绝 token（包含过期重试），已创建的规则不受影响。
+- `confirm_preview(..., token=..., now=...)` 才将身份确认为 owner。编号预留、S3b 规则/初始状态写入和 token 回执消费处于同一个 `BEGIN IMMEDIATE`：store 新增 `transaction()` 和 `create_rule(..., db=...)` 可选参数，原调用方式不变。失败全部回滚；同 token 有效期内重复/并发确认返回同一创建回执，不复活已暂停或删除的规则。编号按 owner 单调分配，从 1 开始，删除不复用，并避开已有 S3b 显式编号。
+- owner/chat/可选 action-hash→route-key 必须由未来可信认证入口提供，token 本身不是认证。未提供 routes 时按 owner/chat/action hash 生成稳定键；动作 payload 不可注入 owner/chat/route 或私有上下文。支持 daily/brief，拒绝 optimize。未接真实 Bot 账户或投递路由认证。
+- list 区分每日 09:50 汇总槽与采集槽，显示各规则编号、状态、待提交批次和最近接受批次的 coverage 证据。尚无持久化采集水位，因此 `last_complete_coverage=None` 并明确诊断，不将批次覆盖误称为最新完整采集覆盖。暂停/恢复/删除完全复用 S3b，积压恢复仍需 `send_accepted` 或 `discard_accepted`。
+- 验收使用临时 SQLite、显式 synthetic 身份、禁止 requests/真实 fetcher/SMTP/report submit 的测试；覆盖 token 归属/过期/篡改、原子回滚、并发编号、全池快照、生命周期与旧 API 回归。本轮不提交、不部署、不发送；后续 S5b2 才接可信工具入口和显式确认交互。
+- 最终验证：`tests/triggers/test_announcement_bot_service.py` 34 passed；`python -X utf8 -m pytest tests/triggers/ tests/validation/ -q -o addopts= --basetemp=.tmp/announcement-s5b1-final-regression` 852 passed（193.39 秒）；变更 Python 文件 ruff 和 `git diff --check` 通过。列表槽位是政策计算值，不代表已完成生产运行时挂接或真实 Bot 验收。
+
 ### 触发邮件顶部卡片样式（2026-12-09，已部署生产）
 
 - `_trigger_context_html` 为日报/简报共享的触发上下文加入内联样式：深蓝底白字、圆角、内边距、居中最大宽度 680px 和外侧留白；标题、段落及链接不依赖模板 `<style>`。
