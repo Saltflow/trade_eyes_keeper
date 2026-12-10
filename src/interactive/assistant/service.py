@@ -107,6 +107,10 @@ read_configuration 返回标记writable的开放字段，包含公告业务设�
 已开放可写字段应调用propose_configuration生成确认预览，不要让用户登录主机或手改YAML。
 用户为自己创建、查询或管理定时提醒、日报/简报条件触发时，使用trigger_manage直接执行可逆管理；
 先用catalog核对真实字段，不要求全局配置提案确认。个人触发器始终绑定当前认证用户和会话。
+公告关键词规则是上述直接创建流程的例外，必须用announcement_manage：preview→用户单独确认→confirm。
+例如“留意000958资产注入，有公告发日报”，先预览symbols=["000958"]、topics=["asset_injection"]、actions=["daily"]。
+预览尚未创建规则，不能声称已创建，也不得自动确认；只在本条用户原文明确“确认公告 <token>”时调用confirm。
+公告管理编号与旧trigger_manage编号独立。保存规则不等于已启动公告运行时或已发送报告。
 固定日报/简报调度及其旧全局筛选配置已停用；旧值仅供查询，不可写入。报告调度统一使用trigger_manage；手动 /daily 或 /brief仍可生成完整报告。
 「几点采集／加查一次／到点查价、到价才发」管理全局采集时段。用read_configuration(prefix="scheduler.collection_slots")读当前配置和下次采集，用propose_configuration批量生成一次预览。只调整时刻时保留现有价格规则及其日报/简报种类。
 「每个工作日几点发简报／日报」用trigger_manage管理纯定时规则。按时间取消或改时先匹配当前会话、报告种类、周期和原时刻，多个匹配时列编号让用户选择。
@@ -758,12 +762,17 @@ class FeishuAssistant:
             else []
         )
         receipts.extend(item["message"] for item in context.get("trigger_receipts", []))
+        receipts.extend(item["message"] for item in context.get("announcement_receipts", []))
         return "\n\n".join(receipts)
 
     def _trigger_prompt(self) -> str:
+        from .announcement_tools import ANNOUNCEMENT_PROMPT
         from .trigger_tools import TRIGGER_PROMPT
 
-        return "\n" + TRIGGER_PROMPT if self._triggers_enabled() else ""
+        return (
+            "\n" + TRIGGER_PROMPT + "\n" + ANNOUNCEMENT_PROMPT
+            if self._triggers_enabled() else ""
+        )
 
     @staticmethod
     def _trigger_meta_text(text: str) -> bool:
@@ -818,6 +827,62 @@ class FeishuAssistant:
             now=context.get("effective_time"),
             catalog=catalog,
         )
+
+    def _announcement_tools_for(self, chat: str, sender: str):
+        from datetime import datetime
+
+        from ...triggers.announcement_store import AnnouncementStore
+        from .announcement_tools import AnnouncementTools
+
+        context = getattr(self._turn_context, "current", None) or {}
+        stamp = context.get("effective_time")
+        if (
+            any(not isinstance(value, str) or not value.strip() for value in (
+                sender, chat, context.get("message_id")
+            ))
+            or context.get("sender") != sender or context.get("chat") != chat
+            or not isinstance(stamp, datetime) or stamp.utcoffset() is None
+        ):
+            raise PermissionError("公告工具需要本条认证消息的用户、会话、消息ID和有效时间")
+        return AnnouncementTools(
+            AnnouncementStore(self.trigger_store.path), sender, chat,
+            now=stamp, config=self._runtime_config(), message_id=context["message_id"],
+        )
+
+    def _invoke_announcement_tool(self, chat: str, sender: str, arguments: dict):
+        from .announcement_tools import _validate, authorize_confirmation
+
+        if not self._triggers_enabled():
+            raise PermissionError("当前会话未开放公告规则工具")
+        action, params = _validate(arguments)
+        context = getattr(self._turn_context, "current", None) or {}
+        text = context.get("original_text", "")
+        if action == "confirm":
+            authorize_confirmation(text, params["confirmation_token"])
+        elif action in {"pause", "resume", "delete"}:
+            verbs = {"pause": "暂停", "resume": "恢复|启用", "delete": "删除|取消"}
+            if (
+                not isinstance(text, str) or self._trigger_meta_text(text)
+                or "公告" not in text or not re.search(verbs[action], text)
+                or not re.search(
+                    rf"公告(?:规则|触发器)?\s*#?\s*{params['number']}(?!\d)", text
+                )
+            ):
+                raise PermissionError("请明确本条消息要管理的公告规则编号和操作")
+            policy = params.get("pending_policy")
+            if policy and (
+                re.search(r"(?:不要|不|别|勿|禁止)\s*(?:发送|丢弃|send_accepted|discard_accepted)", text)
+                or not re.search(
+                    "发送.*积压|send_accepted" if policy == "send_accepted"
+                    else "丢弃.*积压|discard_accepted", text
+                )
+            ):
+                raise PermissionError("恢复积压需要用户明确选择发送或丢弃积压")
+        result = self._announcement_tools_for(chat, sender).execute(arguments)
+        if result["status"] in {"invalid", "failed", "not_found"}:
+            raise ValueError(result["message"])
+        context.setdefault("announcement_receipts", []).append(result)
+        return result
 
     def _report_tools_for(self, chat, sender, *, config=None):
         from .report_tools import ReportTools
@@ -1586,6 +1651,8 @@ class FeishuAssistant:
                 try:
                     result = self.call_tool(chat, sender, name, arguments)
                 except Exception:
+                    if name == "announcement_manage":
+                        context["announcement_tool_failed"] = True
                     if name == "trigger_manage" and arguments.get("action") in {
                         "create",
                         "update",
@@ -1613,11 +1680,16 @@ class FeishuAssistant:
                 require_retrieval=lambda: (
                     research_question and not (
                         context.get("trigger_receipts") or context.get("bot_command_results")
+                        or context.get("announcement_receipts")
                     )
                 ),
                 evidence_ready=evidence_ready,
             )
-            if context.get("personal_receipts") or context.get("trigger_receipts"):
+            if context.get("announcement_receipts"):
+                answer = self._committed_receipts(context)
+                if context.get("announcement_tool_failed"):
+                    answer += "\n其他公告操作未确认成功，请以回执状态为准；预览不等于创建。"
+            elif context.get("personal_receipts") or context.get("trigger_receipts"):
                 receipts = self._committed_receipts(context)
                 if context.get("trigger_tool_failed") and answer:
                     answer = (
@@ -1699,12 +1771,16 @@ class FeishuAssistant:
 
     def _tool_schemas(self) -> list[dict]:
         from ...research_pipeline.tools import research_tool_schema
+        from .announcement_tools import announcement_tool_schema
         from .data_tools import TOOLS
         from .personal_tools import personal_tool_schema
         from .research import ResearchJobSpec
         from .trigger_tools import trigger_tool_schema
 
-        personal = personal_tool_schema() + TOOLS + trigger_tool_schema()
+        personal = (
+            personal_tool_schema() + TOOLS + trigger_tool_schema()
+            + announcement_tool_schema()
+        )
         personal.extend(research_tool_schema())
         return personal + [
             _tool("report_request", "申请完整日报/简报，预览确认后进入既有报告队列并联发全部启用渠道",
@@ -2146,6 +2222,8 @@ class FeishuAssistant:
             return tools.call(name, arguments, chat, sender)
         if name == "trigger_manage":
             return self._invoke_trigger_tool(chat, sender, arguments)
+        if name == "announcement_manage":
+            return self._invoke_announcement_tool(chat, sender, arguments)
         if name.startswith("personal_monitor_"):
             context = getattr(self._turn_context, "current", None)
             if context is None:

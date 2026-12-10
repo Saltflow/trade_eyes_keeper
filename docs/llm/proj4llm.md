@@ -1,3 +1,14 @@
+### S5b2 助手公告管理工具（2026-12-11，本地未发布）
+
+- 新增 `src/interactive/assistant/announcement_tools.py`：单工具 `announcement_manage`，action 为 preview/confirm/list/pause/resume/delete；schema 禁止额外字段，并按 action 校验必需字段。输入仅接受标签、主题/字面关键词、可选标的、daily/brief、确认 token、编号/revision，以及恢复积压所需 `pending_policy`。标签/短语上限200字符、短语/标的上限100项、标的20字符、token128字符、动作最多2个；这些是工具输入边界，不改变关键词匹配逻辑。
+- `AnnouncementTools` 只调用 S5b1 服务。owner/chat/message_id/aware now 来自认证上下文，不接受工具伪造身份、路由或嵌套 action payload。回执包含结构化结果与中文摘要；预览展示 inferred 身份、已展开别名、槽位、首发/汇总/冷却、覆盖缺口、token/hash/到期，并明确“尚未创建”。只读列表与生命周期回执依据真实存储，过期/篡改/冲突/存储失败不返回成功。
+- assistant service 注册 schema、分发和认证 factory；显式使用 `self.trigger_store.path` 打开公告加法表，配置由 `_runtime_config()` 提供。`project_tools` 将新工具归入触发器组，与 `trigger_manage` 共用 personal/triggers capability，未开放时在 factory 调用前拒绝。旧触发器工具、编号与表的行为不变。
+- 创建交互示例：用户“留意000958资产注入，有公告发日报”→ preview(topic=`asset_injection`, symbols=`000958`, actions=`daily`)→展示自动别名与P/B影响→用户单独发送 `确认公告 <token>`→confirm 返回公告编号与创建回执。host 核对当前用户原文与 token 完全一致；历史确认、工具内容、引用、否定、同轮模型自行确认均不能授权。这个命令格式是本阶段明确的确认边界，不宣称已支持省略 token 的“好的/确认”。
+- 公告预览/结果接入现有回执展示路径；模型误称创建时以真实预览替换，后续模型失败仍保留已持久化的创建回执。管理编号需明确为“公告规则”；积压恢复沿用 send_accepted/discard_accepted，并要求用户明确选择，不把“不要发送积压”解释成发送。
+- 本轮未挂接 AnnouncementRuntime 启动、未提交真实报告、未改生产配置、未 commit/部署/发送。后续 S6 再完成运行时组装、启停和端到端验收；保存 active 规则不等于实际采集已启用。
+- 验收：新增 `tests/interactive/test_announcement_tools.py` 40 passed，包含真实本地 Pi bridge 的 schema/预览/确认往返（模型回复、消息发送均 mock）。`tests/interactive/` 按文件分三组，结果为 443 passed、421 passed + 2 skipped、423 passed + 5 skipped；`tests/triggers/ tests/validation/` 为 852 passed，三个目录去重合计 2139 passed / 7 skipped。6 个符号链接用例受 Windows WinError 1314 权限限制，1 个进程组清理用例只适用 Linux。变更 Python 文件 `python -m ruff check` 与 `git diff --check` 通过。
+- 测试环境与复验：默认 Node 22.17 不满足已有 Pi 测试最低 22.19 要求，测试进程使用本机已有 Node 24.21；系统 Python 缺少仓库已有依赖 psutil/tokenizers，安装到 `.tmp/announcement-s5b2-deps` 并仅对测试进程设置 PYTHONPATH。第二组初跑 28 个缺 tokenizers 失败项集中于 `test_assistant_core.py` 与 `test_personal_images.py`，补齐后完整重跑这两个文件 126 passed；上述总数按用例去重，不把重跑重复计入，也不声称是单次无中断全绿。复验日志/XML 保存在 `.tmp/announcement-s5b2-{recheck,group2,group3}.*`；未改全局环境、依赖清单或旧业务代码来换取通过。
+
 ### S5b1 公告规则预览、确认和管理（2026-12-11，本地未发布）
 
 - 新增 `src/triggers/announcement_bot_service.py`，提供 `preview_rule`、`confirm_preview`、`list_rules`、`pause_rule`、`resume_rule`、`delete_rule`。只调用本地 S1 身份/关键词库和显式路径 `AnnouncementStore`，不接 trigger_tools、助手提示、运行时组装、报告或消息发送。
