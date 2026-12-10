@@ -1,0 +1,70 @@
+{
+  "synthetic": false,
+  "data": [
+    {
+      "id": "HK-ZH-0",
+      "title": "根據騰訊控股有限公司最高限額為300億美元之全球中期票據計劃發行將於二零三六年到期的1,300,000,000美元6.10%優先票據及將於二零四六年到期的500,000,000美元6.75%優先票據及將於二零三六年到期的人民幣20,000,000,000元2.40%優先票據及將於二零五六年到期的人民幣6,000,000,000元3.00%優先票據刊發定價補充文件",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1022/2026102200203_c.pdf",
+      "language": "zh-Hant",
+      "source_file": "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+      "source_sha256": "209f478bc0905b1754823e5e91e7b67edba9ed3bf7c22e4ef3b387e50ac59d4b",
+      "location": ".doc-link a[0]",
+      "capture_kind": "official_excerpt_title",
+      "synthetic": false
+    },
+    {
+      "id": "HK-ZH-1",
+      "title": "翌日披露報表 - 已發行股份變動及股份購回",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1014/2026101400742_c.pdf",
+      "language": "zh-Hant",
+      "source_file": "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+      "source_sha256": "209f478bc0905b1754823e5e91e7b67edba9ed3bf7c22e4ef3b387e50ac59d4b",
+      "location": ".doc-link a[1]",
+      "capture_kind": "official_excerpt_title",
+      "synthetic": false
+    },
+    {
+      "id": "HK-ZH-2",
+      "title": "截至二零二六年六月三十日止三個月及六個月業績公佈",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0812/2026081200297_c.pdf",
+      "language": "zh-Hant",
+      "source_file": "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+      "source_sha256": "209f478bc0905b1754823e5e91e7b67edba9ed3bf7c22e4ef3b387e50ac59d4b",
+      "location": ".doc-link a[2]",
+      "capture_kind": "official_excerpt_title",
+      "synthetic": false
+    },
+    {
+      "id": "HK-ZH-3",
+      "title": "翌日披露報表 - 已發行股份變動及股份購回",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1013/2026101300432_c.pdf",
+      "language": "zh-Hant",
+      "source_file": "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+      "source_sha256": "209f478bc0905b1754823e5e91e7b67edba9ed3bf7c22e4ef3b387e50ac59d4b",
+      "location": ".doc-link a[3]",
+      "capture_kind": "official_excerpt_title",
+      "synthetic": false
+    },
+    {
+      "id": "HK-EN",
+      "title": "ANNOUNCEMENT OF THE RESULTS FOR THE THREE AND NINE MONTHS ENDED 30 SEPTEMBER 2026",
+      "title_raw_lines": [
+        "ANNOUNCEMENT OF THE RESULTS",
+        "FOR THE THREE AND NINE MONTHS ENDED 30 SEPTEMBER 2026"
+      ],
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1118/2026111800448.pdf",
+      "language": "en",
+      "source_file": "tests/fixtures/announcements/p1b/hkex_tencent_20261118_en.pdf",
+      "source_sha256": "cc70d57e4a3677f0ac9bb28085b8a9f1c2c83e49cbdae3a0d916cd82624d9614",
+      "location": {
+        "page": 1,
+        "lines_1_based": [
+          7,
+          8
+        ]
+      },
+      "capture_kind": "official_pdf_title_not_directory_response",
+      "synthetic": false
+    }
+  ]
+}

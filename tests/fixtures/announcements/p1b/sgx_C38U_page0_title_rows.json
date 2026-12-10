@@ -1,0 +1,130 @@
+{
+  "synthetic": false,
+  "capture_kind": "unchanged_rows_from_original_response",
+  "source_file": "tests/fixtures/report_fixes/sgx/C38U_page0.json",
+  "source_sha256": "4a031ae01745f76a8566be0fbf22ad8debfca149c4ab7f817de06093aedd5371",
+  "row_indices_0_based": [
+    4,
+    14,
+    37,
+    57
+  ],
+  "data": [
+    {
+      "ref_id": "SG261029OTHROTHU",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "General Announcement::3Q 2026 Business Updates",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/3PQVW1J3DJO49A76/671737d8ea5175793d739b1eea75586c834c719f03f4376f7d6ce44c81891868",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20261029",
+      "submission_date_time": 1793228443000,
+      "broadcast_date_time": 1793228444000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "3PQVW1J3DJO49A76",
+      "sn": null,
+      "product_category": null
+    },
+    {
+      "ref_id": "SG260914OTHROP4Y",
+      "sub": "ANNC18",
+      "category_name": "General Announcement",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "General Announcement::Notice of Date for 3Q 2026 Business Updates",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/ALDJ7PNWXO2IISWA/6fc1db88bce57182ff06da349889d945be17f9b7cb6d9d9e0e582e7164178e93",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260914",
+      "submission_date_time": 1789377645000,
+      "broadcast_date_time": 1789377646000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "ALDJ7PNWXO2IISWA",
+      "sn": null,
+      "product_category": null
+    },
+    {
+      "ref_id": "SG260526XMETBL3Q",
+      "sub": "ANNC16",
+      "category_name": "Extraordinary/ Special General Meeting",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "REPL::Extraordinary/ Special General Meeting::Voluntary",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/8SB5TIIKFB2KITRX/a6306e82de50425351364f3d48709ce90c0d007b1379d13cbb633b4af4973aa1",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260526",
+      "submission_date_time": 1779748186000,
+      "broadcast_date_time": 1781083373000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "8SB5TIIKFB2KITRX",
+      "sn": null,
+      "product_category": null
+    },
+    {
+      "ref_id": "SG260420OTHRQ0QT",
+      "sub": "ANNC23",
+      "category_name": "Placements",
+      "submitted_by": "Hon Wei Seng / Lee Wei Hsiung",
+      "title": "REPL::Placements::Issue of 326,087,000 New Units in CICT pursuant to the Private Placement",
+      "announcer_name": null,
+      "issuers": [
+        {
+          "isin_code": "SG1M51904654",
+          "stock_code": "C38U",
+          "security_name": "CAPITALAND INTEGRATED COMM TR",
+          "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+          "ibm_code": "1M51"
+        }
+      ],
+      "security_name": "CAPITALAND INTEGRATED COMM TR",
+      "url": "https://links.sgx.com/1.0.0/corporate-announcements/W1NLWI743271SN7W/4b3cf4bd68f1a3d5435e147e9012c9477187d45d13a6539b82df7d33a0b84cf8",
+      "issuer_name": "CAPITALAND INTEGRATED COMMERCIAL TRUST MANAGEMENT LIMITED",
+      "submission_date": "20260420",
+      "submission_date_time": 1776642059000,
+      "broadcast_date_time": 1777418112000,
+      "xml": null,
+      "submission_time": null,
+      "cat": "ANNC",
+      "id": "W1NLWI743271SN7W",
+      "sn": null,
+      "product_category": null
+    }
+  ]
+}

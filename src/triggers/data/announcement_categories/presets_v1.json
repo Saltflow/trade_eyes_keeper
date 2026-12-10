@@ -1,0 +1,2381 @@
+{
+  "version": "announcement-presets-2026-12-10-v1",
+  "markets": [
+    "A_company",
+    "A_fund",
+    "HK",
+    "SGX",
+    "US"
+  ],
+  "security_types": [
+    "company",
+    "fund",
+    "REIT"
+  ],
+  "stages": [
+    "proposal",
+    "approved",
+    "implementation",
+    "progress",
+    "completed",
+    "amended",
+    "withdrawn",
+    "unknown"
+  ],
+  "evidence_levels": [
+    "source_specific",
+    "title_specific",
+    "source_broad",
+    "insufficient"
+  ],
+  "support_statuses": {
+    "V": "已验证支持，必须真实正反例及分类回放",
+    "C": "设计条件支持目标，未完成分类验收",
+    "U": "未验证，宽信号不足",
+    "N": "不适用"
+  },
+  "categories": [
+    {
+      "id": "C01",
+      "key": "periodic_results",
+      "name": "定期报告/业绩",
+      "aliases": [
+        "年报",
+        "中报",
+        "季报",
+        "业绩公告"
+      ],
+      "evidence_requirement": "正式年度/中期/季度报告，明确已实现业绩；报告期有独立证据",
+      "must_not_infer": "业绩预期不混入；年报内提到分红不自动添加分配标签",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C02",
+      "key": "earnings_guidance",
+      "name": "业绩预告/快报",
+      "aliases": [
+        "盈警",
+        "盈喜",
+        "盈利预测"
+      ],
+      "evidence_requirement": "明确预期、指引、预告或快报文种",
+      "must_not_infer": "8-K 2.02 不能仅凭 item 判预告；未知报告期不猜",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C03",
+      "key": "distribution",
+      "name": "分红派息/基金分配",
+      "aliases": [
+        "权益分派",
+        "收益分配",
+        "派息"
+      ],
+      "evidence_requirement": "方案、批准、实施、更改、取消；现金/实物等方式如来源明示则保留",
+      "must_not_infer": "会议仅提分红议案不假装已实施；分配公告不等于实际券商到账",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C04",
+      "key": "repurchase",
+      "name": "回购",
+      "aliases": [
+        "股份購回",
+        "buy-back"
+      ],
+      "evidence_requirement": "计划、授权、进展、完成、取消；港股需完整分类路径符合 §4.3",
+      "must_not_infer": "港股翌日报表不因开启例行而变成 C04",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C05",
+      "key": "ownership",
+      "name": "增减持/权益披露",
+      "aliases": [
+        "持股变动",
+        "大股东权益",
+        "控制权变动"
+      ],
+      "evidence_requirement": "真实权益申报、持股计划/变动及阶段；Form 3/4/5、13D/13G",
+      "must_not_infer": "form 本身不证明净增持/减持，不把机构所持其他公司当监控发行人事件",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C06",
+      "key": "trading_risk",
+      "name": "停复牌/风险警示",
+      "aliases": [
+        "停牌",
+        "复牌",
+        "上市资格风险"
+      ],
+      "evidence_requirement": "交易状态或正式证券风险/上市资格通知",
+      "must_not_infer": "基金溢价提示归 C14 子类型，不把一般商业风险段落当交易风险",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C07",
+      "key": "material_contract",
+      "name": "重大合同/中标",
+      "aliases": [
+        "订单",
+        "合同变更"
+      ],
+      "evidence_requirement": "明确经营合同/订单/中标及相关实质变更",
+      "must_not_infer": "SEC 1.01 广义协议不足以证明经营合同；不设无来源金额门槛",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C08",
+      "key": "litigation",
+      "name": "诉讼/仲裁",
+      "aliases": [
+        "判决",
+        "裁决",
+        "和解"
+      ],
+      "evidence_requirement": "明确案件、程序、裁决、和解、执行及进展",
+      "must_not_infer": "通用法律声明、风险提示不是案件",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C09",
+      "key": "guarantee_related",
+      "name": "担保/关联交易",
+      "aliases": [
+        "对外担保",
+        "关连交易"
+      ],
+      "evidence_requirement": "明确担保或关联/关连交易对象与披露性质",
+      "must_not_infer": "一般融资协议不自动证明关联关系或担保",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C10",
+      "key": "governance_meeting",
+      "name": "股东会/董事会",
+      "aliases": [
+        "持有人大会",
+        "会议决议",
+        "投票结果"
+      ],
+      "evidence_requirement": "会议通知、议案、决议、表决；基金持有人大会同类",
+      "must_not_infer": "单独任免不等于会议公告；会议提到业务主题仅凭明确议案/决议才多标签",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C11",
+      "key": "equity_incentive",
+      "name": "股权激励/员工持股",
+      "aliases": [
+        "授予",
+        "归属",
+        "行权"
+      ],
+      "evidence_requirement": "明确计划、授予、归属、行权、取消",
+      "must_not_infer": "通用薪酬安排或 5.02 不足以确定股权激励",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C12",
+      "key": "financing",
+      "name": "再融资/配售/可转债",
+      "aliases": [
+        "增发",
+        "扩募",
+        "发行"
+      ],
+      "evidence_requirement": "注册、方案、审批、发行、完成、终止等阶段",
+      "must_not_infer": "招股材料不等于融资已完成；普通基金申赎不是再融资",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C13",
+      "key": "restructuring_acquisition",
+      "name": "重组并购/收购",
+      "aliases": [
+        "要约",
+        "资产收购/出售",
+        "交易终止"
+      ],
+      "evidence_requirement": "明确交易/重组方案、要约、审批、完成、终止",
+      "must_not_infer": "控制权变动不自动证明有收购对价交易",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C14",
+      "key": "fund_distribution_premium",
+      "name": "基金/REIT 分红与溢价风险",
+      "aliases": [
+        "基金分红",
+        "溢价提示"
+      ],
+      "evidence_requirement": "基金分配派生标签，或明确基金/REIT 溢价风险；保留 `fund_distribution`/`premium_risk` 子类型",
+      "must_not_infer": "不是第二份分配事件；不默认把所有基金运作公告纳入",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "C15",
+      "key": "other_material",
+      "name": "其他重大事项",
+      "aliases": [
+        "其他重要披露"
+      ],
+      "evidence_requirement": "已有来源性质依据，但不能可靠细分；SGX General Announcement、有效而不可细分 8-K 按已定宽类兜底",
+      "must_not_infer": "未知类型、抓取失败、无效身份不假装重大；宽类兜底不宣称已验证经济重要性",
+      "evidence_levels": [
+        "source_specific",
+        "title_specific",
+        "source_broad",
+        "insufficient"
+      ],
+      "stage_support": {
+        "values": [
+          "proposal",
+          "approved",
+          "implementation",
+          "progress",
+          "completed",
+          "amended",
+          "withdrawn",
+          "unknown"
+        ],
+        "default": "unknown",
+        "requires_explicit_evidence": true
+      },
+      "security_types": [
+        "company",
+        "fund",
+        "REIT"
+      ],
+      "applicable_markets": [
+        "A_company",
+        "A_fund",
+        "HK",
+        "SGX",
+        "US"
+      ],
+      "evidence_refs": [
+        "design-contract"
+      ]
+    }
+  ],
+  "matrix": [
+    {
+      "category_id": "C01",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 正式年/中/季报，F-A",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-A"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 正式年/中/季报，F-A",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C01",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 报告文种，F-F1/F-F2",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-F1",
+        "F-F2"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 报告文种，F-F1/F-F2",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C01",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 财务业绩/报告，F-H1中期业绩行",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-H1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 财务业绩/报告，F-H1中期业绩行",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C01",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S financial results/annual report，F-S1",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S financial results/annual report，F-S1",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C01",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "UForm 10-K/Q、20-F/40-F、N-CSR；UItem 2.02，F-U 待原始响应",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UForm 10-K/Q、20-F/40-F、N-CSR；UItem 2.02，F-U 待原始响应",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C02",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 预告/快报（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 预告/快报（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C02",
+      "market": "A_fund",
+      "status": "U",
+      "signal_contract": "F 产品层业绩预告不普遍，不能借用管理人公告",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 产品层业绩预告不普遍，不能借用管理人公告",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C02",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 盈利警告/正面盈利预告（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 盈利警告/正面盈利预告（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C02",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S profit guidance/明确标题（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S profit guidance/明确标题（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C02",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "UItem 不足；明确 guidance 标题/官方元数据方可细分",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UItem 不足；明确 guidance 标题/官方元数据方可细分",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C03",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 权益分派/利润分配（待该类实样）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 权益分派/利润分配（待该类实样）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C03",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 收益分配，F-F1/F-F2，待新分类标注",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-F1",
+        "F-F2"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 收益分配，F-F1/F-F2，待新分类标注",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C03",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 股息/分派；F-H2仅内容证据，目录待补",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-H2"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 股息/分派；F-H2仅内容证据，目录待补",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C03",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S distribution/dividend，F-S1",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S distribution/dividend，F-S1",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C03",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "form/items 通常不足；仅已验证明确 dividend 元数据",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 form/items 通常不足；仅已验证明确 dividend 元数据",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C04",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 回购文种（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 回购文种（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C04",
+      "market": "A_fund",
+      "status": "U",
+      "signal_contract": "产品级份额回购需明确证据，不能把申赎作回购",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 产品级份额回购需明确证据，不能把申赎作回购",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C04",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 公告及通告/股份購回待正例；F-H1翌日行仅作反例",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-H1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 公告及通告/股份購回待正例；F-H1翌日行仅作反例",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C04",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S share buy-back/明确标题（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S share buy-back/明确标题（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C04",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "8-K 8.01 不足；需明确 repurchase 元数据",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 8-K 8.01 不足；需明确 repurchase 元数据",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C05",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 增减持/权益（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 增减持/权益（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C05",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 持有人权益/解禁等只依明确子类型；普通净值排除",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 持有人权益/解禁等只依明确子类型；普通净值排除",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C05",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 权益披露＋标题；月/翌日报表例行门控",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 权益披露＋标题；月/翌日报表例行门控",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C05",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S interest/securities change，F-S1待逐条标注",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S interest/securities change，F-S1待逐条标注",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C05",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "UForm 3/4/5、13D/G；UItem 5.01 控制权，F-U 待原始",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UForm 3/4/5、13D/G；UItem 5.01 控制权，F-U 待原始",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C06",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 停复牌/风险警示（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 停复牌/风险警示（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C06",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 证券停复牌，申赎业务通知另列",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 证券停复牌，申赎业务通知另列",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C06",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 停牌/复牌/上市资格（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 停牌/复牌/上市资格（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C06",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S trading halt/resumption，F-S1；listing notice待样本",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S trading halt/resumption，F-S1；listing notice待样本",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C06",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "UItem 3.01 上市资格；不是全部停牌事项覆盖",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UItem 3.01 上市资格；不是全部停牌事项覆盖",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C07",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 明确经营合同/中标（待样本，F-A不证明本类）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-A"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 明确经营合同/中标（待样本，F-A不证明本类）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C07",
+      "market": "A_fund",
+      "status": "U",
+      "signal_contract": "F 仅基金/项目自身重大合同；管理人合同不归产品",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 仅基金/项目自身重大合同；管理人合同不归产品",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C07",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 明确交易/合同标题（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 明确交易/合同标题（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C07",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S 明确 contract/order（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S 明确 contract/order（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C07",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "1.01/1.02 需补证据；不能全归经营合同",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 1.01/1.02 需补证据；不能全归经营合同",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C08",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 诉讼/仲裁（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 诉讼/仲裁（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C08",
+      "market": "A_fund",
+      "status": "U",
+      "signal_contract": "F 必须指向该基金/项目案件",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 必须指向该基金/项目案件",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C08",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 诉讼明确标题（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 诉讼明确标题（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C08",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S litigation/arbitration 明确标题（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S litigation/arbitration 明确标题（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C08",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "无专属 form/item 保证，需明确官方描述",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 无专属 form/item 保证，需明确官方描述",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C09",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 担保/关联交易，F-A 关联交易候选",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-A"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 担保/关联交易，F-A 关联交易候选",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C09",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 关联交易/项目担保，产品身份必须一致",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 关联交易/项目担保，产品身份必须一致",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C09",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 关连交易/担保完整分类（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 关连交易/担保完整分类（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C09",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S interested person transaction，F-S1；guarantee待样本",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S interested person transaction，F-S1；guarantee待样本",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C09",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "1.01/2.03 不能证明关联关系；明确证据才命中",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 1.01/2.03 不能证明关联关系；明确证据才命中",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C10",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 会议/决议，F-A",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-A"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 会议/决议，F-A",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C10",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 持有人大会（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 持有人大会（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C10",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 会议/表决结果，F-H3仅PDF内容证据，目录分类待补",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-H3"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 会议/表决结果，F-H3仅PDF内容证据，目录分类待补",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C10",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S meeting/notice/results，F-S1",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S meeting/notice/results，F-S1",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C10",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "UForm 明确代理材料；UItem 5.07，F-U 待原始",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UForm 明确代理材料；UItem 5.07，F-U 待原始",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C11",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 股权激励/员工持股（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 股权激励/员工持股（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C11",
+      "market": "A_fund",
+      "status": "N",
+      "signal_contract": "产品本身不设公司员工股权激励；管理人事件不借用",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": null,
+      "acceptance_conditions": [],
+      "unsupported_reason": "产品本身不设公司员工股权激励；管理人事件不借用"
+    },
+    {
+      "category_id": "C11",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 股份计划等明确类别（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 股份计划等明确类别（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C11",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S share incentive 明确标题（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S share incentive 明确标题（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C11",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "5.02 需明确股权证据，不等同一般薪酬",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 5.02 需明确股权证据，不等同一般薪酬",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C12",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 增发/配售/可转债；F-A有募集配套资金进展候选，子类仍需补齐",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-A"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 增发/配售/可转债；F-A有募集配套资金进展候选，子类仍需补齐",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C12",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 扩募/新增份额发行，普通申赎除外",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 扩募/新增份额发行，普通申赎除外",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C12",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 配售/发行/可转债（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 配售/发行/可转债（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C12",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S placement，F-S1；rights等待样本",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S placement，F-S1；rights等待样本",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C12",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "UForm S/F 注册及相关招股材料、UItem 3.02，阶段单列",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UForm S/F 注册及相关招股材料、UItem 3.02，阶段单列",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C13",
+      "market": "A_company",
+      "status": "C",
+      "signal_contract": "A 重组/收购/资产交易；F-A有购买资产进展候选，待标注",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-A"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 A 重组/收购/资产交易；F-A有购买资产进展候选，待标注",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C13",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 扩募资产收购/合并，不能仅凭“扩募”推断收购",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 扩募资产收购/合并，不能仅凭“扩募”推断收购",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C13",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 收购/合并/资产处置（待样本）",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 收购/合并/资产处置（待样本）",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C13",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S acquisition/disposal，F-S1；offer待样本",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S acquisition/disposal，F-S1；offer待样本",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C13",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "UItem 2.01；明确要约/并购文档；不能仅凭 5.01 判收购",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 UItem 2.01；明确要约/并购文档；不能仅凭 5.01 判收购",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C14",
+      "market": "A_company",
+      "status": "N",
+      "signal_contract": "普通公司不适用基金专题",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": null,
+      "acceptance_conditions": [],
+      "unsupported_reason": "普通公司不适用基金专题"
+    },
+    {
+      "category_id": "C14",
+      "market": "A_fund",
+      "status": "C",
+      "signal_contract": "F 分配派生 C03＋C14，F-F1/F-F2；溢价风险原始样本待补",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-F1",
+        "F-F2"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F 分配派生 C03＋C14，F-F1/F-F2；溢价风险原始样本待补",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C14",
+      "market": "HK",
+      "status": "U",
+      "signal_contract": "仅已确认基金/REIT，分配派生或明确溢价风险",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 仅已确认基金/REIT，分配派生或明确溢价风险",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C14",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S 已确认基金/REIT 的 distribution，F-S1；溢价子类型 U",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract",
+        "F-S1"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S 已确认基金/REIT 的 distribution，F-S1；溢价子类型 U",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C14",
+      "market": "US",
+      "status": "U",
+      "signal_contract": "产品分配/溢价需直接证据；NPORT 不是分配",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 产品分配/溢价需直接证据；NPORT 不是分配",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C15",
+      "market": "A_company",
+      "status": "U",
+      "signal_contract": "仅未细分但来源明确重大事项；不能将所有未知码装入",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 仅未细分但来源明确重大事项；不能将所有未知码装入",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C15",
+      "market": "A_fund",
+      "status": "U",
+      "signal_contract": "F “基金运作”过宽，不自动判重大",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 F “基金运作”过宽，不自动判重大",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C15",
+      "market": "HK",
+      "status": "C",
+      "signal_contract": "H 明确重要披露/纯 H 海外监管保留；仍需分类证据",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 H 明确重要披露/纯 H 海外监管保留；仍需分类证据",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C15",
+      "market": "SGX",
+      "status": "C",
+      "signal_contract": "S General Announcement 宽类兜底，F-S",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 S General Announcement 宽类兜底，F-S",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    },
+    {
+      "category_id": "C15",
+      "market": "US",
+      "status": "C",
+      "signal_contract": "有效 8-K/6-K 无法细分时宽类兜底，F-U 待原始",
+      "runtime_validation": "unverified",
+      "evidence_refs": [
+        "design-contract"
+      ],
+      "gap": "尚无该格分类器及完整真实正反例分类回放验收；现有标题/元数据样本不等于类别已验证。 有效 8-K/6-K 无法细分时宽类兜底，F-U 待原始",
+      "acceptance_conditions": [
+        "验证证券主体、来源字段和该格精确判定路径",
+        "补齐该格真实正例、误判反例、来源位置及hash",
+        "后续分类实现通过逐格离线回放，保留适用条件"
+      ],
+      "unsupported_reason": null
+    }
+  ],
+  "document_subtypes": [
+    {
+      "id": "hk.monthly_return",
+      "name": "月報表",
+      "markets": [
+        "HK"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "完整来源月报表文种；不按所有含月的标题泛化",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "hk.next_day_return",
+      "name": "翌日披露報表",
+      "markets": [
+        "HK"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "翌日披露報表 - [股份購回] 即使开启例行也不成为 C04",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "sgx.nta_periodic",
+      "name": "周期性净有形资产披露",
+      "markets": [
+        "SGX"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "仅明确周期性 NTA/Net Tangible Assets",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "sgx.appointment",
+      "name": "任命披露",
+      "markets": [
+        "SGX"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "来源任命类别且标题明确 Appointment；不包含辞任/免职/混合实质事项",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "us.nport",
+      "name": "基金组合披露",
+      "markets": [
+        "US"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "NPORT-P/NPORT-EX 及修订；不是分配，不归 C03",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "us.13f",
+      "name": "机构持仓披露",
+      "markets": [
+        "US"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "13F-HR/NT 及修订；不是所持各发行人的新公告",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "us.144",
+      "name": "拟出售披露",
+      "markets": [
+        "US"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "144 及修订，须显式开启例行；仅计划，不能声称已出售",
+      "conditional_categories": [
+        "C05"
+      ],
+      "stage_if_evidenced": "proposal",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "a.nav_daily",
+      "name": "每日净值",
+      "markets": [
+        "A_fund"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "仅明确产品每日净值，主体核实",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "a.subscription_routine",
+      "name": "常规申赎安排",
+      "markets": [
+        "A_fund"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "不把收益分配/停复牌/扩募/溢价提示当例行",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    },
+    {
+      "id": "a.sales_routine",
+      "name": "常规销售费率文档",
+      "markets": [
+        "A_fund"
+      ],
+      "routine": true,
+      "include_routine_required": true,
+      "boundary": "仅明确常规产品销售/费率事项",
+      "conditional_categories": [],
+      "stage_if_evidenced": "unknown",
+      "evidence_refs": [
+        "design-contract"
+      ]
+    }
+  ],
+  "evidence": [
+    {
+      "id": "design-contract",
+      "kind": "design_contract",
+      "path": "tests/fixtures/announcements/p1b/design_contract.json",
+      "sha256": "c9089ad21666d0d7f0396306ce3b68aab8d3ddcc7c5a1c1fbf49d18206da59a1",
+      "location": "sections 3.1 / 4.1",
+      "purpose": "normative scope/status; not runtime validation"
+    },
+    {
+      "id": "F-A",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/announcements/cninfo_601088_202510_response.json",
+      "sha256": "65a0e351a2aff3c51026fd8ee9aa6c5c66097291f815d2f1e71cfdd610c8cdc3",
+      "location": "`https://www.cninfo.com.cn/new/hisAnnouncement/query` POST；抓取2026-10-31T13:03:16.048174+08:00；查询2025-10-01至10-31",
+      "purpose": "13条含Q3、股东会/董事会、关联交易、购买资产并募集资金进展；数字码不是单一主题"
+    },
+    {
+      "id": "F-F1",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/announcement_window/520550-001.json",
+      "sha256": "27e4515d6129a9215a445f7bf46b25cf9a34071fb1c99ca8f8d68d25d13de5a3",
+      "location": "`https://query.sse.com.cn/commonQuery.do` GET，COMMON_PL_JJXX_JJGG_NEW_L；抓取2026-12-04T00:58:37.536200+00:00；历史窗口截至2026-12-02，完整参数见同目录manifest",
+      "purpose": "收益分配、季度报告、申赎、营销/产品材料；日期级；事后重取，不是12-02生产快照"
+    },
+    {
+      "id": "F-F2",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/announcement_window/159209-007.json",
+      "sha256": "922e01f1aaf4855019d33cc8626091104d2122dbfa9781a03825e576dd9a8a39",
+      "location": "CNINFO同F-A URL；抓取2026-12-04T00:59:06.024120+00:00；该片段2026-05-07至12-02",
+      "purpose": "分红、Q3、中报、增加申赎券商；完整拆窗还需002–006，不以本文件代替全窗"
+    },
+    {
+      "id": "F-H1",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+      "sha256": "209f478bc0905b1754823e5e91e7b67edba9ed3bf7c22e4ef3b387e50ac59d4b",
+      "location": "`https://www1.hkexnews.hk/search/titlesearch.xhtml` POST；抓取2026-10-30，时刻缺失；sidecar请求2025-09-05至2026-10-30",
+      "purpose": "中期业绩、债务定价补充、两条翌日股份回购；真实4行摘录，包装总数已改；仅分类/解析样本，不能证明分页或窗口完整"
+    },
+    {
+      "id": "F-H2",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/hkex/2026092901567.pdf",
+      "sha256": "d571419b66ba9f93dff591d0d8b7f1b021acb72a4b6e9736e2fe757a41737c6b",
+      "location": "`https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0929/2026092901567.pdf`；发布日期2026-09-29；下载2026-10-16 UTC，精确时刻缺失",
+      "purpose": "01339现金分配更新，完整两页PDF；可作内容/展示证据，不代替目录原始type"
+    },
+    {
+      "id": "F-H3",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/hkex/ltn201804191437.pdf",
+      "sha256": "c65a043563b606e679e9ddf6bd0d460c661a5e99fc19afd0dfdabd3f5edb73ba",
+      "location": "`https://www1.hkexnews.hk/listedco/listconews/sehk/2018/0419/ltn201804191437.pdf`；发布日期2018-04-19；下载2026-10-18 UTC，时刻缺失",
+      "purpose": "表决结果/分配相关，完整PDF；不是近期采集时效样本"
+    },
+    {
+      "id": "F-S1",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/sgx/C38U_page0.json",
+      "sha256": "4a031ae01745f76a8566be0fbf22ad8debfca149c4ab7f817de06093aedd5371",
+      "location": "`https://api.sgx.com/announcements/v1.1/securitycode?value=C38U&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100`；抓取2026-12-03T15:54:41.565471+00:00",
+      "purpose": "权益、General、分配、收购处置、关联方、配售、会议、报告、停复牌、任免；110条窗口的前100条，完整性须合并page1"
+    },
+    {
+      "id": "F-S1b",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/sgx/C38U_page1.json",
+      "sha256": "d546e62f1cb0c0a53ff158f6be9dd8c1ea69442b6ae53adc7049b83bb0e03aab",
+      "location": "同F-S1完整URL仅pagestart=1；抓取2026-12-03T15:54:42.335636+00:00，窗口同F-S1；必须与page0、count一起读取",
+      "purpose": "完整窗口剩余页；不可单页冒充110条"
+    },
+    {
+      "id": "F-S2",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/sgx/XND_page0.json",
+      "sha256": "03e6939c2812950345fbcb04102ebfffc336684a51ee5c190a7cabc8f9d5cb02",
+      "location": "同SGX模板value=XND，窗口2025-12-01至2026-12-03；抓取2026-12-03T15:54:58.267806+00:00",
+      "purpose": "Appointment/REPL、共享文档与例行反例"
+    },
+    {
+      "id": "F-S3",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/sgx/XUS_page0.json",
+      "sha256": "2e6af8a8ff5d5c0688fb53f434f4221a68a6c9ca13f9cc2eb81600120d5b2a87",
+      "location": "同模板value=XUS；抓取2026-12-03T15:55:00.165124+00:00；范围同F-S2",
+      "purpose": "与XND比较公告ID和证券关联，不能仅比标题"
+    },
+    {
+      "id": "F-D",
+      "kind": "existing_fixture",
+      "path": "tests/fixtures/report_fixes/display/production-extracted.json",
+      "sha256": "59fed91fc9917020c609ece8d5701d38edb8a8ec269f808bc58691435c150e4f",
+      "location": "派生manifest生成2026-12-04T01:14:29.539514+00:00；原始HTTP抓取时刻/响应hash缺失",
+      "purpose": "含REIT508091分配和VOO NPORT行；仅历史显示回归，不算原始provider证据"
+    },
+    {
+      "id": "SEC-AAPL",
+      "kind": "title_field_fixture",
+      "path": "tests/fixtures/announcements/p1b/sec_AAPL_submissions.json",
+      "sha256": "ca5b426d5a337ffab725490acd7d096fdeb0a345e85daa845fcb111101db780a",
+      "location": "p1b/manifest.json entry SEC-AAPL",
+      "purpose": "Real description/items/acceptance field capability; not category verification"
+    },
+    {
+      "id": "HK-EN-PDF",
+      "kind": "title_field_fixture",
+      "path": "tests/fixtures/announcements/p1b/hkex_tencent_20261118_en.pdf",
+      "sha256": "cc70d57e4a3677f0ac9bb28085b8a9f1c2c83e49cbdae3a0d916cd82624d9614",
+      "location": "p1b/manifest.json entry HK-EN-PDF",
+      "purpose": "English official title field; not category classifier validation"
+    },
+    {
+      "id": "SGX-C38U",
+      "kind": "title_field_fixture",
+      "path": "tests/fixtures/announcements/p1b/sgx_C38U_page0_title_rows.json",
+      "sha256": "c413a75247a90365e4c20dda80b12614e98587c0d529b1c7897c190957ef82f6",
+      "location": "p1b/manifest.json entry SGX-C38U",
+      "purpose": "General title, notice, REPL/WD preservation; not complete acquisition coverage"
+    },
+    {
+      "id": "SGX-XND",
+      "kind": "title_field_fixture",
+      "path": "tests/fixtures/announcements/p1b/sgx_XND_page0_title_rows.json",
+      "sha256": "0858502806f5cae813e340bf5c11c7d7d175adbf766784d472aca56eea6bcb43",
+      "location": "p1b/manifest.json entry SGX-XND",
+      "purpose": "General title, notice, REPL/WD preservation; not complete acquisition coverage"
+    },
+    {
+      "id": "HK-TITLES",
+      "kind": "title_field_fixture",
+      "path": "tests/fixtures/announcements/p1b/hkex_title_rows.json",
+      "sha256": "4d0d06795d5840e38ee81c812e3757b39378f0808af0bc6faa1c189c9857656e",
+      "location": "p1b/manifest.json entry HK-TITLES",
+      "purpose": "Traditional and English title matching, no class or coverage certification"
+    }
+  ],
+  "relationships": [
+    {
+      "source": "C14",
+      "target": "C03",
+      "condition": "fund_distribution",
+      "same_document_event": true,
+      "automatic_for_all_c14": false,
+      "not_for": [
+        "premium_risk"
+      ],
+      "reason": "基金分配 C03+C14 共用同一文档事件；溢价风险不派生分红"
+    }
+  ],
+  "boundaries": {
+    "unknown": "unknown is not C15; keyword-only does not require a category",
+    "ah_overseas": {
+      "requires_official_relationship": true,
+      "unknown_action": "retain_with_diagnostic",
+      "default_exclude_only_verified_ah": true,
+      "explicit_override_allowed": true,
+      "a_side_missing_monitoring_gap_required": true,
+      "infer_relationship_from_symbol": false
+    },
+    "hk_repurchase": {
+      "C04_source_path": "公告及通告 - [股份購回]",
+      "excluded_path": "翌日披露報表 - [股份購回]",
+      "excluded_subtype": "hk.next_day_return",
+      "include_routine_does_not_change_category": true
+    },
+    "sgx_general": {
+      "fallback_category": "C15",
+      "evidence_level": "source_broad",
+      "economic_materiality_verified": false,
+      "exclude_whole_category": false
+    },
+    "sec": {
+      "1.01_not_sufficient_for": [
+        "C07"
+      ],
+      "2.02_not_sufficient_for": [
+        "C02"
+      ],
+      "5.02_not_sufficient_for": [
+        "C10",
+        "C11"
+      ],
+      "5.01_not_sufficient_for": [
+        "C13"
+      ],
+      "unknown_form_not_8k_fallback": true,
+      "missing_items_preserve_valid_8k": true,
+      "NPORT_not_distribution": true,
+      "routine_default_excludes_3_4_5_13DG": false,
+      "acceptanceDateTime_not_reportDate": true
+    }
+  },
+  "notes": [
+    "Pure registry only; no classifier, runtime, identity lookup or automatic event label derivation.",
+    "All 75 design statuses frozen; title capability evidence does not promote category status."
+  ],
+  "sha256": "83f0fd2410c76cc9a570cbac1824831c7c75c4690e7125e5268a7b2a0fd13082"
+}

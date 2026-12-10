@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "files": [
+    {
+      "id": "SEC-AAPL",
+      "url": "https://data.sec.gov/submissions/CIK0000320193.json",
+      "fetched_at": "2026-12-10T14:26:36.191822+00:00",
+      "http_status": 200,
+      "sha256": "ca5b426d5a337ffab725490acd7d096fdeb0a345e85daa845fcb111101db780a",
+      "size_bytes": 163708,
+      "scope": {
+        "cik": "0000320193",
+        "symbol": "AAPL",
+        "request": "entire current submissions response, no historical blocks",
+        "filing_date_range": [
+          "2015-10-19",
+          "2026-12-03"
+        ]
+      },
+      "purpose": "Real description/items/acceptance field capability; not category verification",
+      "synthetic": false,
+      "capture_kind": "original_http_response",
+      "file": "sec_AAPL_submissions.json"
+    },
+    {
+      "id": "HK-EN-PDF",
+      "file": "hkex_tencent_20261118_en.pdf",
+      "url": "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1118/2026111800448.pdf",
+      "fetched_at": "2026-12-10T14:28:10.807362+00:00",
+      "http_status": 200,
+      "scope": {
+        "symbol": "00700",
+        "date": "2026-11-18",
+        "pages": "entire official PDF, title on page 1"
+      },
+      "purpose": "English official title field; not category classifier validation",
+      "synthetic": false,
+      "capture_kind": "original_http_response",
+      "sha256": "cc70d57e4a3677f0ac9bb28085b8a9f1c2c83e49cbdae3a0d916cd82624d9614",
+      "size_bytes": 748377
+    },
+    {
+      "id": "SGX-C38U",
+      "file": "sgx_C38U_page0_title_rows.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=C38U&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100",
+      "fetched_at": "2026-12-03T15:54:41.565471+00:00",
+      "http_status": 200,
+      "scope": {
+        "symbol": "C38U",
+        "window": {
+          "start": "2025-12-01",
+          "end": "2026-12-03"
+        },
+        "row_indices_0_based": [
+          4,
+          14,
+          37,
+          57
+        ]
+      },
+      "purpose": "General title, notice, REPL/WD preservation; not complete acquisition coverage",
+      "synthetic": false,
+      "capture_kind": "unchanged_rows_from_original_response",
+      "source_file": "tests/fixtures/report_fixes/sgx/C38U_page0.json",
+      "source_sha256": "4a031ae01745f76a8566be0fbf22ad8debfca149c4ab7f817de06093aedd5371",
+      "sha256": "c413a75247a90365e4c20dda80b12614e98587c0d529b1c7897c190957ef82f6",
+      "size_bytes": 5043,
+      "extracted_at": "2026-12-10T14:28:10.954990+00:00"
+    },
+    {
+      "id": "SGX-XND",
+      "file": "sgx_XND_page0_title_rows.json",
+      "url": "https://api.sgx.com/announcements/v1.1/securitycode?value=XND&periodstart=20251201_000000&periodend=20261203_235959&pagestart=0&pagesize=100",
+      "fetched_at": "2026-12-03T15:54:58.267806+00:00",
+      "http_status": 200,
+      "scope": {
+        "symbol": "XND",
+        "window": {
+          "start": "2025-12-01",
+          "end": "2026-12-03"
+        },
+        "row_indices_0_based": [
+          1,
+          8
+        ]
+      },
+      "purpose": "General title, notice, REPL/WD preservation; not complete acquisition coverage",
+      "synthetic": false,
+      "capture_kind": "unchanged_rows_from_original_response",
+      "source_file": "tests/fixtures/report_fixes/sgx/XND_page0.json",
+      "source_sha256": "03e6939c2812950345fbcb04102ebfffc336684a51ee5c190a7cabc8f9d5cb02",
+      "sha256": "0858502806f5cae813e340bf5c11c7d7d175adbf766784d472aca56eea6bcb43",
+      "size_bytes": 3752,
+      "extracted_at": "2026-12-10T14:28:10.961652+00:00"
+    },
+    {
+      "id": "HK-TITLES",
+      "file": "hkex_title_rows.json",
+      "url": [
+        "https://www1.hkexnews.hk/search/titlesearch.xhtml",
+        "https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1118/2026111800448.pdf"
+      ],
+      "fetched_at": {
+        "zh": "2026-10-30",
+        "en": "2026-12-10T14:28:10.807362+00:00"
+      },
+      "http_status": {
+        "zh": null,
+        "en": 200
+      },
+      "scope": {
+        "zh": {
+          "lang": "ZH",
+          "stockId": "7609",
+          "from": "20250905",
+          "to": "20261030",
+          "t1code": "-2"
+        },
+        "en": "00700 PDF first-page title"
+      },
+      "purpose": "Traditional and English title matching, no class or coverage certification",
+      "synthetic": false,
+      "capture_kind": "derived_unchanged_official_titles",
+      "sha256": "4d0d06795d5840e38ee81c812e3757b39378f0808af0bc6faa1c189c9857656e",
+      "size_bytes": 3301,
+      "extracted_at": "2026-12-10T14:29:26.526389+00:00",
+      "gaps": [
+        "Existing ZH excerpt lacks exact capture time/HTTP status; neither inferred nor invented."
+      ],
+      "source_files": [
+        {
+          "path": "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+          "sha256": "209f478bc0905b1754823e5e91e7b67edba9ed3bf7c22e4ef3b387e50ac59d4b"
+        },
+        {
+          "path": "tests/fixtures/announcements/p1b/hkex_tencent_20261118_en.pdf",
+          "sha256": "cc70d57e4a3677f0ac9bb28085b8a9f1c2c83e49cbdae3a0d916cd82624d9614"
+        }
+      ]
+    },
+    {
+      "id": "DESIGN-CONTRACT",
+      "file": "design_contract.json",
+      "url": null,
+      "fetched_at": "2026-12-10T14:29:26.527511+00:00",
+      "http_status": null,
+      "scope": [
+        "design 3.1",
+        "design 4.1"
+      ],
+      "purpose": "Frozen category/matrix acceptance baseline; not real market sample",
+      "synthetic": false,
+      "capture_kind": "user_design_contract_not_market_response",
+      "sha256": "c9089ad21666d0d7f0396306ce3b68aab8d3ddcc7c5a1c1fbf49d18206da59a1",
+      "size_bytes": 18973
+    }
+  ]
+}
