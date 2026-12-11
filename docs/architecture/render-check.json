@@ -1,0 +1,564 @@
+{
+  "browser": "Edg/157.0.4341.60",
+  "url": "file:///E:/CodeBases/trade_eyes_keeper/docs/architecture/current-state.html",
+  "offline": true,
+  "checks": [
+    {
+      "name": "Offline file opened",
+      "passed": true
+    },
+    {
+      "name": "View: overview",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/sources",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/fetch",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/session",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/notifier",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/bots",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/trigger",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/jobs",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/report",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/deploy",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/runtime",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/executor",
+      "passed": true
+    },
+    {
+      "name": "Node detail: overview/strategy",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: overview",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: storage",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/fetch",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/csv",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/cache",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/materials",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/backfill",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/pit_market",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/pit_fin",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/catalog",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/executor",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/runtime_db",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/authority",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/research_store",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/archive",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/worker_files",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/portfolio",
+      "passed": true
+    },
+    {
+      "name": "Node detail: storage/fixtures",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: storage",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: reports",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/cli",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/jobs",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/report",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/session",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/quotes",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/builders",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/notifier",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/trigger_delivery",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/pdf",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/email",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/chat",
+      "passed": true
+    },
+    {
+      "name": "Node detail: reports/archive",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: reports",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: triggers",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/bots",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/rule_tools",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/rules",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/trigger_store",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/trigger",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/facts",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/evaluator",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/jobs",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/snapshots",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/next_dividend",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/lifecycle",
+      "passed": true
+    },
+    {
+      "name": "Node detail: triggers/report",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: triggers",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: announcements",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/ann_rule",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/planner",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/collection",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/admission",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/ann_store",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/release",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/ann_submit",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/jobs",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/ann_runtime",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/ann_slots",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/sources",
+      "passed": true
+    },
+    {
+      "name": "Node detail: announcements/report",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: announcements",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: deployment",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/deploy",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/systemd",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/cli",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/runtime",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/scheduler",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/executor",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/bots",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/trigger",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/ann_runtime",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/heartbeat",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/build",
+      "passed": true
+    },
+    {
+      "name": "Node detail: deployment/settings",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: deployment",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: analysis",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/research_runner",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/research_docker",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/backtest",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/research_output",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/search",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/strategy",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/features",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/profiles",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/experiment",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/pit_market",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/pit_fin",
+      "passed": true
+    },
+    {
+      "name": "Node detail: analysis/retired",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: analysis",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "View: research",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/financial",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/pipeline",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/workspace",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/model_sandbox",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/research_store",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/gateway",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/harness",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/pi",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/materials",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/request_policy",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/authority",
+      "passed": true
+    },
+    {
+      "name": "Node detail: research/executor",
+      "passed": true
+    },
+    {
+      "name": "Edges avoid unrelated nodes: research",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "Zoom in",
+      "passed": true,
+      "detail": {
+        "before": 1.0743589743589743,
+        "after": 1.2892307692307692
+      }
+    },
+    {
+      "name": "Zoom out",
+      "passed": true
+    },
+    {
+      "name": "Drag pan",
+      "passed": true
+    },
+    {
+      "name": "Wheel zoom",
+      "passed": true
+    },
+    {
+      "name": "Path search",
+      "passed": true
+    },
+    {
+      "name": "Search navigation",
+      "passed": true
+    },
+    {
+      "name": "Coverage index",
+      "passed": true
+    },
+    {
+      "name": "File disclosure",
+      "passed": true
+    },
+    {
+      "name": "Keyboard node detail",
+      "passed": true
+    },
+    {
+      "name": "Desktop layout 1280px",
+      "passed": true
+    },
+    {
+      "name": "Mobile layout 390px",
+      "passed": true
+    },
+    {
+      "name": "No page external requests",
+      "passed": true,
+      "detail": [
+        "file:///E:/CodeBases/trade_eyes_keeper/docs/architecture/current-state.html"
+      ]
+    },
+    {
+      "name": "No console errors",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "No JavaScript exceptions",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "name": "Node labels contained",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "consoleErrors": [],
+  "exceptions": [],
+  "requests": [
+    "file:///E:/CodeBases/trade_eyes_keeper/docs/architecture/current-state.html"
+  ],
+  "labelOverflow": [],
+  "browserDiagnostics": "[80192:90292:1211/230011.876:ERROR:components\\edge_ess\\vbs_encoder.cc:100] LoadEnclaveImageW failed, error code 577\r\n\r\nDevTools listening on ws://127.0.0.1:10062/devtools/browser/ea7fd0fe-f47c-4b48-b32e-8394b2cb9cb3\r\n[80192:90292:1211/230012.826:ERROR:chrome\\browser\\task_manager\\providers\\fallback_task_provider.cc:126] Every renderer should have at least one task provided by a primary task provider. If a \"Renderer\" fallback task is shown, it is a bug. If you have repro steps, please file a new bug and tag it as a dependency of crbug.com/40528867.\r\n[80192:83048:1211/230013.487:ERROR:chrome\\browser\\importer\\edge_china_browsers\\edge_qqbrowser_importer_utils_win.cc:165] QQBrowser user data path not found.\r\n",
+  "nodeClicks": 100,
+  "passed": true,
+  "finishedAt": "2026-12-11T15:00:20.596Z",
+  "temporaryProfile": "E:\\CodeBases\\trade_eyes_keeper\\docs\\architecture\\.render-profile-ALcIq2"
+}

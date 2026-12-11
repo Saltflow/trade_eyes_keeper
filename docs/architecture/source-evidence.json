@@ -1,0 +1,3891 @@
+{
+  "nodes": {
+    "sources": {
+      "id": "sources",
+      "title": "行情与公开披露来源",
+      "subtitle": "市场路由 · 公告状态接口",
+      "kind": "external",
+      "role": "StockWebCrawler 按市场选择行情来源；AnnouncementFetcher 提供公告及来源状态。普通 A 股：新浪→QQ；A 股 ETF：QQ→新浪；HK：新浪港股→QQ→Yahoo→QQ 国际；US：新浪美股→Yahoo→QQ 国际；SG：SGX。",
+      "refs": [
+        {
+          "path": "src/data/web_crawler.py",
+          "line": 207,
+          "symbol": "fetch_stock_data",
+          "sha256": "dd7e057e9e2bd72799efbeca1b37cbf3f24acdda1fd6651487e2665f7676d030"
+        },
+        {
+          "path": "src/data/announcement_fetcher.py",
+          "line": 260,
+          "symbol": "fetch_announcements_status",
+          "sha256": "185bec9843831d52c007764622e9f88055df8297287aa17053513d6a3f661904"
+        },
+        {
+          "path": "src/data/sgx.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "303977fde93fc9bacac09045d8a8424b3902cbd6a73c56b47533cd66e89cf3fd"
+        }
+      ],
+      "boundary": "外部服务是 I/O 边界；此次未请求来源，未核验实时可达性或数据覆盖。路由来自实现分支，不采用旧注释中的来源清单。",
+      "location": ""
+    },
+    "fetch": {
+      "id": "fetch",
+      "title": "采集与数据装配",
+      "subtitle": "StockDataFetcher / DataSource",
+      "kind": "process",
+      "role": "经 DataSource 读取或补充历史，计算技术指标并补基本面；fetch_to_session 汇入 Session，导出合并历史 CSV。实时报告报价通过另一入口冻结。",
+      "refs": [
+        {
+          "path": "src/core/data_fetcher.py",
+          "line": 23,
+          "symbol": "StockDataFetcher",
+          "sha256": "e32a2bcc8b9bffa25cbcb1398192dc60564c50a4af690564bcb0c2ca4057c27a"
+        },
+        {
+          "path": "src/data/data_source.py",
+          "line": 20,
+          "symbol": "DataSource",
+          "sha256": "4cbe854138530e723d718fa15a72916d5bdff9474d1fab54e0c7a363d2b60e74"
+        },
+        {
+          "path": "src/data/technical_indicators.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "b70354f6200c37ae328cd9f94baf287c6f96be946ddb303c13f249c4d3c02107"
+        }
+      ],
+      "boundary": "历史数据、展示基本面与报告原始实时价具有不同用途；本次未执行采集。",
+      "location": ""
+    },
+    "session": {
+      "id": "session",
+      "title": "报告会话",
+      "subtitle": "SessionManager → SessionContext",
+      "kind": "process",
+      "role": "SessionManager 创建并在进程内维护会话。SessionContext 承载 stocks_data、公告、配售、分红日程、错误及报告报价质量；get_all_dataframe 汇总股票行。",
+      "refs": [
+        {
+          "path": "src/session/session_manager.py",
+          "line": 66,
+          "symbol": "SessionManager",
+          "sha256": "d49cf0ca8532636d3e4017fdebf042c755c58d84305bc9679a1433329b031f35"
+        },
+        {
+          "path": "src/models/schemas.py",
+          "line": 248,
+          "symbol": "SessionContext",
+          "sha256": "6f5d681d5709f13e85dd1fb511e5690a4df87436d552a7810e73314fcb50a5cf"
+        }
+      ],
+      "boundary": "_sessions 是内存字典，不是持久化数据库。",
+      "location": ""
+    },
+    "quotes": {
+      "id": "quotes",
+      "title": "报告报价快照",
+      "subtitle": "prepare_report_quotes / assess_quote",
+      "kind": "process",
+      "role": "按配置标的冻结原始实时价格、来源时间与质量判定到 Session；参考组合使用 memoized 报价适配。报告展示与净值估值共用这一轮报价。",
+      "refs": [
+        {
+          "path": "src/core/report_quotes.py",
+          "line": 180,
+          "symbol": "prepare_report_quotes",
+          "sha256": "74cfa149b2054f2c3ce83a3a71411d0a3bc83e2038a7f4124e4762e4f5a69fce"
+        },
+        {
+          "path": "src/core/report_quotes.py",
+          "line": 72,
+          "symbol": "assess_quote",
+          "sha256": "74cfa149b2054f2c3ce83a3a71411d0a3bc83e2038a7f4124e4762e4f5a69fce"
+        }
+      ],
+      "boundary": "强制报告不绕过报价质量检查；本次未验证实时行情。",
+      "location": ""
+    },
+    "report": {
+      "id": "report",
+      "title": "日报 / 简报业务",
+      "subtitle": "run_daily_task / run_brief_report",
+      "kind": "process",
+      "role": "业务函数创建 Session、获取报告上下文、冻结报价、读取参考持仓并调用 NotifierManager。日报可应用公司行为并保存参考持仓，再生成展示状态。",
+      "refs": [
+        {
+          "path": "main.py",
+          "line": 391,
+          "symbol": "run_daily_task",
+          "sha256": "4bbfdaf7bed98a094c0be6af66c65ae471468c5946eed1fff5bf04dc0d7344ff"
+        },
+        {
+          "path": "main.py",
+          "line": 611,
+          "symbol": "run_brief_report",
+          "sha256": "4bbfdaf7bed98a094c0be6af66c65ae471468c5946eed1fff5bf04dc0d7344ff"
+        },
+        {
+          "path": "src/core/ref_portfolio.py",
+          "line": 298,
+          "symbol": "RefPortfolioManager",
+          "sha256": "2645fa0a8c2eb1e52ed1d9bde7b6ba01fffa42ee09cbbc4340260199fed1119f"
+        }
+      ],
+      "boundary": "常规报告没有自动进入研究/参数搜索的必经调用；公司行为更新不等同策略调仓。",
+      "location": ""
+    },
+    "builders": {
+      "id": "builders",
+      "title": "事件与就绪投影",
+      "subtitle": "report_builders / report_policy",
+      "kind": "process",
+      "role": "report_builders 统一事件行、事件文本及数据就绪投影；report_policy 提供各渠道共用的价格与基本面展示。",
+      "refs": [
+        {
+          "path": "src/notification/report_builders.py",
+          "line": 443,
+          "symbol": "build_daily_event_rows",
+          "sha256": "8b4df5ad99ba1c5200b2f310ab260840179f7a6a8d096e677d149b714959db2c"
+        },
+        {
+          "path": "src/notification/report_builders.py",
+          "line": 775,
+          "symbol": "report_data_readiness",
+          "sha256": "8b4df5ad99ba1c5200b2f310ab260840179f7a6a8d096e677d149b714959db2c"
+        },
+        {
+          "path": "src/notification/report_policy.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "e3492bf867aa43638cd3ccd179875e1c3f994ef53178d9ccc259ef1140ab2155"
+        }
+      ],
+      "boundary": "不是全部 HTML/PDF 的唯一生成器；HTML、卡片、文本和 PDF 各有渲染入口。",
+      "location": ""
+    },
+    "notifier": {
+      "id": "notifier",
+      "title": "通知分发与回执",
+      "subtitle": "NotifierManager",
+      "kind": "process",
+      "role": "依启用渠道实例化通知器，分发 daily/brief，汇总各渠道 sent/failed/unknown/partial/skipped 等结果。",
+      "refs": [
+        {
+          "path": "src/notification/manager.py",
+          "line": 15,
+          "symbol": "NotifierManager",
+          "sha256": "fcedf87b7086b1cd07cf1e5a041d3db13d514b4daa850df8415ae447464d4406"
+        },
+        {
+          "path": "src/notification/manager.py",
+          "line": 64,
+          "symbol": "_dispatch",
+          "sha256": "fcedf87b7086b1cd07cf1e5a041d3db13d514b4daa850df8415ae447464d4406"
+        }
+      ],
+      "boundary": "_trigger_context 存在时使用三种 trigger 专用适配，否则使用普通通知器；本次未发送。",
+      "location": ""
+    },
+    "email": {
+      "id": "email",
+      "title": "邮件 HTML",
+      "subtitle": "EmailNotifier",
+      "kind": "external",
+      "role": "构建日报/简报 HTML，添加日报 PDF 附件，经 SMTP 发送并保存本地邮件副本。",
+      "refs": [
+        {
+          "path": "src/notification/email_notifier.py",
+          "line": 100,
+          "symbol": "send_daily_report_from_session",
+          "sha256": "94c4a1e836797917622bd41fe36133a0c4d179a2f6ced670d14c80b8da014510"
+        },
+        {
+          "path": "src/notification/email_notifier.py",
+          "line": 432,
+          "symbol": "_build_email_body",
+          "sha256": "94c4a1e836797917622bd41fe36133a0c4d179a2f6ced670d14c80b8da014510"
+        },
+        {
+          "path": "src/notification/email_notifier.py",
+          "line": 621,
+          "symbol": "_send_email",
+          "sha256": "94c4a1e836797917622bd41fe36133a0c4d179a2f6ced670d14c80b8da014510"
+        }
+      ],
+      "boundary": "本地图示仅描述实现路径；不代表收件箱已接收。",
+      "location": ""
+    },
+    "pdf": {
+      "id": "pdf",
+      "title": "PDF 编译",
+      "subtitle": "LaTeX → XDV → PDF",
+      "kind": "process",
+      "role": "generate_daily_pdf 读取 report_daily.tex；xelatex -no-pdf 编译两遍后由 xdvipdfmx 生成 PDF bytes，交给邮件附件链。",
+      "refs": [
+        {
+          "path": "src/notification/daily_pdf.py",
+          "line": 136,
+          "symbol": "generate_daily_pdf",
+          "sha256": "12e85b1b3974759665873ce0429a4b6aeaed122805ca032a4f9fe52912f6c10f"
+        },
+        {
+          "path": "src/notification/daily_pdf.py",
+          "line": 71,
+          "symbol": "_compile_pdf",
+          "sha256": "12e85b1b3974759665873ce0429a4b6aeaed122805ca032a4f9fe52912f6c10f"
+        },
+        {
+          "path": "src/templates/report_daily.tex",
+          "line": 1,
+          "symbol": "",
+          "sha256": "d6bcd19b898daa99295407930fb4d76fbf527589e34fcefd0219aa6f19b3579a"
+        }
+      ],
+      "boundary": "飞书/TG 普通报告不以 PDF 为必经依赖；本次未运行 TeX 编译。",
+      "location": ""
+    },
+    "chat": {
+      "id": "chat",
+      "title": "飞书 / Telegram 报告",
+      "subtitle": "卡片 / 分段文本",
+      "kind": "external",
+      "role": "普通飞书报告生成基本面表和事件卡片；TG 生成基本面和事件文本；两者组合分段投递回执。",
+      "refs": [
+        {
+          "path": "src/notification/feishu_notifier.py",
+          "line": 82,
+          "symbol": "_send_report",
+          "sha256": "2f1abcb9ccf358a95ba71af65e9ad079add12432fb08571469babedf5b9260f4"
+        },
+        {
+          "path": "src/notification/telegram_notifier.py",
+          "line": 178,
+          "symbol": "_send_report",
+          "sha256": "da6c7d09d837341ecb8307ce7f93e6249f8a398a42bbe65de425d5d6e04bf684"
+        }
+      ],
+      "boundary": "实际渠道开关、凭证与外部送达状态未核验。",
+      "location": ""
+    },
+    "trigger_delivery": {
+      "id": "trigger_delivery",
+      "title": "触发报告渠道",
+      "subtitle": "Email / Chat / Telegram adapters",
+      "kind": "external",
+      "role": "_trigger_context 驱动 TriggerEmailNotifier、TriggerChatNotifier、TriggerTelegramNotifier；沿用完整报告业务，检查绑定并记录投递状态。",
+      "refs": [
+        {
+          "path": "src/triggers/email_delivery.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "2c807eb2f59849e8a9cf4a03e1db3c4f349ea64e0f6fc8282cb1b67fb3dcd7d9"
+        },
+        {
+          "path": "src/triggers/delivery.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "e8f50d19c4577ef226e0ea8ab5f4135e832dc3bc68505a983a1223d1cf1b4b48"
+        },
+        {
+          "path": "src/triggers/telegram_delivery.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "293b02a330b3c41ec4aff1ffc63406b4fd2609545b9deccfc5dfe7b4bf97dc09"
+        }
+      ],
+      "boundary": "公告分类上下文与普通触发上下文不是同一个字段；不能据事件类型推断使用哪一组渠道实例。",
+      "location": ""
+    },
+    "cli": {
+      "id": "cli",
+      "title": "CLI 与业务入口",
+      "subtitle": "main.py / report_cli",
+      "kind": "control",
+      "role": "--once/--brief 先走轻量 report_cli 入共享执行器；服务模式启动 RuntimeService；另外提供画像审计和 PIT 回填显式入口。",
+      "refs": [
+        {
+          "path": "main.py",
+          "line": 17,
+          "symbol": "17",
+          "sha256": "4bbfdaf7bed98a094c0be6af66c65ae471468c5946eed1fff5bf04dc0d7344ff"
+        },
+        {
+          "path": "main.py",
+          "line": 816,
+          "symbol": "_build_argument_parser",
+          "sha256": "4bbfdaf7bed98a094c0be6af66c65ae471468c5946eed1fff5bf04dc0d7344ff"
+        },
+        {
+          "path": "src/core/report_cli.py",
+          "line": 14,
+          "symbol": "main",
+          "sha256": "ed72b5445ffd20186b0edf46c9c0b484a321a455692b4f4e9648546d40bcd15a"
+        }
+      ],
+      "boundary": "当前参数表没有 --optimize。此图不沿用旧运行示例。",
+      "location": ""
+    },
+    "jobs": {
+      "id": "jobs",
+      "title": "报告队列与子进程",
+      "subtitle": "reports.daily / reports.brief",
+      "kind": "control",
+      "role": "注册 report lane、共享 reports concurrency key；_report_handler 启动 main.py --report-worker，worker 直接调用日报/简报业务并写结果。",
+      "refs": [
+        {
+          "path": "src/core/report_execution.py",
+          "line": 389,
+          "symbol": "register_report_jobs",
+          "sha256": "e6f7e796eaa7ec826c819ce5bde4e301e2c97137535ebae5c4191066fde145d1"
+        },
+        {
+          "path": "src/core/report_execution.py",
+          "line": 277,
+          "symbol": "_report_handler",
+          "sha256": "e6f7e796eaa7ec826c819ce5bde4e301e2c97137535ebae5c4191066fde145d1"
+        },
+        {
+          "path": "src/core/report_execution.py",
+          "line": 512,
+          "symbol": "run_report_worker",
+          "sha256": "e6f7e796eaa7ec826c819ce5bde4e301e2c97137535ebae5c4191066fde145d1"
+        }
+      ],
+      "boundary": "有效报告 job 只有 daily/brief；每次请求携带配置快照，敏感值由 worker 从当前配置恢复，页面不展示内容。",
+      "location": ""
+    },
+    "executor": {
+      "id": "executor",
+      "title": "共享任务执行器",
+      "subtitle": "ExecutionRuntime / ExecutionStore",
+      "kind": "control",
+      "role": "SQLite 持久队列、ModuleSpec/JobSpec 注册、lane 调度、owner 心跳、租约、取消和结果。core.execution 仅兼容映射到 task_runtime.execution。",
+      "refs": [
+        {
+          "path": "src/task_runtime/execution.py",
+          "line": 1001,
+          "symbol": "ExecutionRuntime",
+          "sha256": "451eb55ddb81ccfe00d2845b05c7757f74751bbb8d83434ee34bfe7340390f48"
+        },
+        {
+          "path": "src/task_runtime/execution.py",
+          "line": 181,
+          "symbol": "ExecutionStore",
+          "sha256": "451eb55ddb81ccfe00d2845b05c7757f74751bbb8d83434ee34bfe7340390f48"
+        },
+        {
+          "path": "src/core/execution.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "a7da3088990c1126c2a670fd3fa269f5756649d4c1f0c32b0f4a4d9dc9cf4e59"
+        }
+      ],
+      "boundary": "库可被不同 Authority 实例复用；应用运行 DB 和共享材料/模型 DB 不应画成同一个固定物理文件。",
+      "location": ""
+    },
+    "bots": {
+      "id": "bots",
+      "title": "出站 Bot 接收",
+      "subtitle": "Feishu WS / Telegram polling",
+      "kind": "external",
+      "role": "飞书 SDK 的出站 WebSocket 与 Telegram getUpdates 长轮询接收消息，进入命令或 assistant 工具。",
+      "refs": [
+        {
+          "path": "src/interactive/feishu_bot.py",
+          "line": 110,
+          "symbol": "FeishuBot",
+          "sha256": "eca7d1dad3b7070acd1e700adec5aff2862d34990b1011270b4c8d2da71a15fc"
+        },
+        {
+          "path": "src/interactive/telegram_bot.py",
+          "line": 22,
+          "symbol": "TelegramBot",
+          "sha256": "a8115d5077fcc9edf4c0973f548d92f3b738e8d04e1f20d4ce3b404033538f5f"
+        },
+        {
+          "path": "src/interactive/assistant/service.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "8a1c872a301ce9baf81b8e09ec9e475639b9d12a1134c87bc8d124f59d27ce67"
+        }
+      ],
+      "boundary": "RuntimeService 没有装配 HTTP 管理监听器；当前连接与授权配置未核验。",
+      "location": ""
+    },
+    "trigger": {
+      "id": "trigger",
+      "title": "普通触发器运行时",
+      "subtitle": "TriggerRuntime",
+      "kind": "control",
+      "role": "timer 提交 evaluate/refresh/due 工作；加载事实、评估规则、记录 occurrence/action，合并待处理 action 并事务提交报告任务，reconcile 跟踪结果。",
+      "refs": [
+        {
+          "path": "src/triggers/runtime.py",
+          "line": 35,
+          "symbol": "TriggerRuntime",
+          "sha256": "5a3b9f1896d9710a17d5fe70253b4df75dd2afa22bb5a217427abdc2f28537d6"
+        },
+        {
+          "path": "src/triggers/runtime.py",
+          "line": 578,
+          "symbol": "_submit_pending",
+          "sha256": "5a3b9f1896d9710a17d5fe70253b4df75dd2afa22bb5a217427abdc2f28537d6"
+        },
+        {
+          "path": "src/triggers/runtime.py",
+          "line": 660,
+          "symbol": "reconcile",
+          "sha256": "5a3b9f1896d9710a17d5fe70253b4df75dd2afa22bb5a217427abdc2f28537d6"
+        }
+      ],
+      "boundary": "当前宿主仅在 register_reports 且 Feishu Bot 存在时装配；不能推断实际运行规则。",
+      "location": ""
+    },
+    "ann_runtime": {
+      "id": "ann_runtime",
+      "title": "公告分类运行时",
+      "subtitle": "AnnouncementRuntime",
+      "kind": "control",
+      "role": "timer 将 announcements.slot 交给 announcement_sources lane；run_slot 执行采集、admission、批次冻结和提交。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_runtime.py",
+          "line": 79,
+          "symbol": "AnnouncementRuntime",
+          "sha256": "9fe48946642f1acdadd543c4156421adc8315fcd7ee73e88afdbbe16cfcfadac"
+        },
+        {
+          "path": "src/triggers/announcement_service.py",
+          "line": 93,
+          "symbol": "run_slot",
+          "sha256": "b004e346812d04db36a86f9b1c03d4945a372b0bc7972db4a4c027698d7dcb40"
+        }
+      ],
+      "boundary": "与普通 TriggerEvaluator 独立；由 announcements.trigger_enabled（代码缺省 True）控制装配。实际开关未读取。",
+      "location": ""
+    },
+    "runtime": {
+      "id": "runtime",
+      "title": "服务生命周期",
+      "subtitle": "RuntimeService",
+      "kind": "control",
+      "role": "持有服务进程锁，注册报告、出站 Bots、普通/公告触发器及健康记录，管理 executor、scheduler 与 Bot 线程的启动停止。",
+      "refs": [
+        {
+          "path": "src/core/runtime_service.py",
+          "line": 154,
+          "symbol": "RuntimeService",
+          "sha256": "c2fbf417324fe11e63b8c24b7c29bc76beb797a010fd586dc2a51ef5886ed7fc"
+        },
+        {
+          "path": "src/core/runtime_service.py",
+          "line": 596,
+          "symbol": "run",
+          "sha256": "c2fbf417324fe11e63b8c24b7c29bc76beb797a010fd586dc2a51ef5886ed7fc"
+        }
+      ],
+      "boundary": "已核查代码装配；本次没有启动服务或检查生产存活状态。",
+      "location": ""
+    },
+    "deploy": {
+      "id": "deploy",
+      "title": "部署入口",
+      "subtitle": "ci_cd_deploy.py",
+      "kind": "control",
+      "role": "执行部署前检查、配置同步、源文件同步、发布清单生成，装配 systemd 并校验 MainPID 与本地 heartbeat。",
+      "refs": [
+        {
+          "path": "ci_cd_deploy.py",
+          "line": 638,
+          "symbol": "deploy",
+          "sha256": "9b73c70483f662fd1a3d0ad1a7e17514beac27e2609e75ca82b4bed1d23c326e"
+        },
+        {
+          "path": "ci_cd_deploy.py",
+          "line": 433,
+          "symbol": "_pre_deploy_checks",
+          "sha256": "9b73c70483f662fd1a3d0ad1a7e17514beac27e2609e75ca82b4bed1d23c326e"
+        },
+        {
+          "path": "ci_cd_deploy.py",
+          "line": 200,
+          "symbol": "_build_runtime_verify_command",
+          "sha256": "9b73c70483f662fd1a3d0ad1a7e17514beac27e2609e75ca82b4bed1d23c326e"
+        }
+      ],
+      "boundary": "这里只记录部署实现；未执行 dry-run、部署、SSH 或远程核验。",
+      "location": ""
+    },
+    "systemd": {
+      "id": "systemd",
+      "title": "systemd 服务定义",
+      "subtitle": "trade-eyes.service",
+      "kind": "control",
+      "role": "部署脚本构建 /etc/systemd/system/trade-eyes.service，ExecStart 指向 python3 main.py --service，Restart=on-failure，并处理旧 health 服务与 cron 迁移。",
+      "refs": [
+        {
+          "path": "ci_cd_deploy.py",
+          "line": 156,
+          "symbol": "_build_runtime_systemd_command",
+          "sha256": "9b73c70483f662fd1a3d0ad1a7e17514beac27e2609e75ca82b4bed1d23c326e"
+        },
+        {
+          "path": "scripts/server_init.sh",
+          "line": 1,
+          "symbol": "",
+          "sha256": "af079755d2b65f8ece0bc9a8eac0abf1e772dbd6f90982be7e9870c88b7a6867"
+        }
+      ],
+      "boundary": "服务文件由脚本生成；不是当前远端服务内容的读取结果。",
+      "location": ""
+    },
+    "build": {
+      "id": "build",
+      "title": "进程固定发布身份",
+      "subtitle": "build_info / release.json",
+      "kind": "store",
+      "role": "write_release_manifest 保存版本、commit、源文件哈希与 deployment_id；get_build_info 缓存每进程发布身份。",
+      "refs": [
+        {
+          "path": "src/core/build_info.py",
+          "line": 184,
+          "symbol": "write_release_manifest",
+          "sha256": "c706cb457b77be8bd4bca86c155b3d08c7fa1b8cc6ab00b07f0db36cf29ae38d"
+        },
+        {
+          "path": "src/core/build_info.py",
+          "line": 169,
+          "symbol": "get_build_info",
+          "sha256": "c706cb457b77be8bd4bca86c155b3d08c7fa1b8cc6ab00b07f0db36cf29ae38d"
+        }
+      ],
+      "boundary": "代码 HEAD 与已部署身份是两种证据；本次只记录本地 HEAD，不声称部署一致。",
+      "location": "data/deployment/release.json（代码默认）"
+    },
+    "heartbeat": {
+      "id": "heartbeat",
+      "title": "本地运行证据",
+      "subtitle": "service_status.json / stop request",
+      "kind": "store",
+      "role": "状态文件包括 freshness、Bot 线程、execution 和健康通知；stop request 绑定进程身份，服务读取并处理。",
+      "refs": [
+        {
+          "path": "src/core/runtime_service.py",
+          "line": 118,
+          "symbol": "read_service_status",
+          "sha256": "c2fbf417324fe11e63b8c24b7c29bc76beb797a010fd586dc2a51ef5886ed7fc"
+        },
+        {
+          "path": "src/core/runtime_service.py",
+          "line": 111,
+          "symbol": "runtime_directory",
+          "sha256": "c2fbf417324fe11e63b8c24b7c29bc76beb797a010fd586dc2a51ef5886ed7fc"
+        },
+        {
+          "path": "src/core/runtime_service.py",
+          "line": 60,
+          "symbol": "request_service_stop",
+          "sha256": "c2fbf417324fe11e63b8c24b7c29bc76beb797a010fd586dc2a51ef5886ed7fc"
+        }
+      ],
+      "boundary": "未读取实际状态文件；文件路径来自代码。",
+      "location": "<storage.data_dir>/runtime/service_status.json；service_stop.json"
+    },
+    "scheduler": {
+      "id": "scheduler",
+      "title": "非报告调度生命周期",
+      "subtitle": "ScheduleManager",
+      "kind": "control",
+      "role": "启动与 reload 移除 daily/startup_task/optimize/brief_*/fundamental_quant* 旧任务；保留非报告任务与 scheduler 生命周期。",
+      "refs": [
+        {
+          "path": "src/core/schedule_manager.py",
+          "line": 31,
+          "symbol": "ScheduleManager",
+          "sha256": "ea088160a5b226574d03703d7f1b50f086d79afac688da8b8bd35c44fe3f6e22"
+        },
+        {
+          "path": "src/core/schedule_manager.py",
+          "line": 53,
+          "symbol": "_retired_job",
+          "sha256": "ea088160a5b226574d03703d7f1b50f086d79afac688da8b8bd35c44fe3f6e22"
+        }
+      ],
+      "boundary": "旧固定报告配置可以被读取，但不会注册报告回调；自动报告由 managed triggers 负责。",
+      "location": ""
+    },
+    "settings": {
+      "id": "settings",
+      "title": "配置与业务装配",
+      "subtitle": "ConfigStore / authority_for",
+      "kind": "control",
+      "role": "ConfigStore 提供运行配置和受控更新；platform_composition 将项目存储/时间策略注入可复用库。",
+      "refs": [
+        {
+          "path": "src/core/config_store.py",
+          "line": 47,
+          "symbol": "ConfigStore",
+          "sha256": "49a5400e14214f1cfabfbd9f59def0ea22470bb349ea3c50ef51506efc97f676"
+        },
+        {
+          "path": "src/platform_composition.py",
+          "line": 19,
+          "symbol": "authority_for",
+          "sha256": "362ef88adf34055d2bd8351275fbd9f9763b96f48f3fd82da87ec1cc3819d93d"
+        },
+        {
+          "path": "src/platform_composition.py",
+          "line": 11,
+          "symbol": "collection_expiry",
+          "sha256": "362ef88adf34055d2bd8351275fbd9f9763b96f48f3fd82da87ec1cc3819d93d"
+        }
+      ],
+      "boundary": "本次没有读取 config/.env 或展示配置秘密；路径覆盖与启用状态未确认。",
+      "location": ""
+    },
+    "runtime_db": {
+      "id": "runtime_db",
+      "title": "应用运行 SQLite",
+      "subtitle": "execution + triggers + announcements",
+      "kind": "store",
+      "role": "报告执行、普通规则、公告规则和各自状态表共享配置中的应用运行 DB 文件；表职责独立。",
+      "refs": [
+        {
+          "path": "src/core/report_execution.py",
+          "line": 73,
+          "symbol": "runtime_path",
+          "sha256": "e6f7e796eaa7ec826c819ce5bde4e301e2c97137535ebae5c4191066fde145d1"
+        },
+        {
+          "path": "src/triggers/store.py",
+          "line": 92,
+          "symbol": "TriggerStore",
+          "sha256": "17e62c162fbec3e717ce791e53cab1cc1ac6caaf2e92ee23c1525fecb75af53e"
+        },
+        {
+          "path": "src/triggers/announcement_store.py",
+          "line": 198,
+          "symbol": "AnnouncementStore",
+          "sha256": "e3a55c9242eed4087f15456af1bd23398a8d5761ee97ac9b9169c3703154238e"
+        }
+      ],
+      "boundary": "路径是代码默认，不是本次打开数据库的结果。",
+      "location": "<storage.data_dir>/runtime/feishu_assistant.sqlite3；缺省 data/runtime/feishu_assistant.sqlite3"
+    },
+    "csv": {
+      "id": "csv",
+      "title": "行情缓存与历史导出",
+      "subtitle": "CSV / CSV.meta",
+      "kind": "store",
+      "role": "DataSource 保存每标的行情 CSV 和抓取元数据；StockDataFetcher 导出合并完整历史。",
+      "refs": [
+        {
+          "path": "src/data/data_source.py",
+          "line": 20,
+          "symbol": "DataSource",
+          "sha256": "4cbe854138530e723d718fa15a72916d5bdff9474d1fab54e0c7a363d2b60e74"
+        },
+        {
+          "path": "src/core/data_fetcher.py",
+          "line": 312,
+          "symbol": "fetch_to_session",
+          "sha256": "e32a2bcc8b9bffa25cbcb1398192dc60564c50a4af690564bcb0c2ca4057c27a"
+        }
+      ],
+      "boundary": "缓存复权历史与原始报告实时价不等价；不能将 CacheManager 的保留期套到全部存储。",
+      "location": "cache/data/{code}.csv + .csv.meta；data/{code}_history.csv（代码默认）"
+    },
+    "cache": {
+      "id": "cache",
+      "title": "多类缓存",
+      "subtitle": "CacheManager",
+      "kind": "store",
+      "role": "分别保存 data、analysis、analysis_financial、announcement_content、announcement_extraction、pdf_files、historical/data 与 metadata。",
+      "refs": [
+        {
+          "path": "src/data/cache_manager.py",
+          "line": 15,
+          "symbol": "CacheManager",
+          "sha256": "7a4d97330adf0807248fb35441b2e861d4812b1410f3e5f04d6fc40e567b882a"
+        }
+      ],
+      "boundary": "保留期读取配置（默认 7 天）；各读写和清理方法有独立范围。目录存在不证明数据有效。",
+      "location": "<storage.cache_dir>/…（缺省 ./cache）"
+    },
+    "pit_market": {
+      "id": "pit_market",
+      "title": "时点市场仓",
+      "subtitle": "PointInTimeMarketStore",
+      "kind": "store",
+      "role": "存储原始/复权价格、公司行为、来源和诊断，供严格历史回测与季度特征读取。",
+      "refs": [
+        {
+          "path": "src/data/market_history.py",
+          "line": 934,
+          "symbol": "PointInTimeMarketStore",
+          "sha256": "1d298e7abfca18693477a934b914072d83c662035221925c93f17625ead2c97f"
+        },
+        {
+          "path": "src/data/backtest_data.py",
+          "line": 322,
+          "symbol": "prepare_backtest_data",
+          "sha256": "e27001955f50b26094294bede9313747dca67657a265274c8705756110115bc7"
+        }
+      ],
+      "boundary": "需要遵守市场 cutoff；本次未检查仓内数据完整率。",
+      "location": "data/point_in_time/market/{safe_code}.csv、.actions.json、.meta.json（缺省）"
+    },
+    "pit_fin": {
+      "id": "pit_fin",
+      "title": "时点财报仓",
+      "subtitle": "PointInTimeFundamentalStore",
+      "kind": "store",
+      "role": "按报告期、真实披露日和来源保留财报及修订；as_of 读取当时已公开的资料，无披露日期的行不写入。",
+      "refs": [
+        {
+          "path": "src/instruments/point_in_time.py",
+          "line": 2344,
+          "symbol": "PointInTimeFundamentalStore",
+          "sha256": "0497aa5a1c8d84082a8faf732b5243ba7a634ab215197dd2fd7e176b06f3f802"
+        }
+      ],
+      "boundary": "当前最新基本面不等同历史时点财报；本次未验证实际披露覆盖。",
+      "location": "data/point_in_time/fundamentals/{safe_code}.statements.json（缺省）"
+    },
+    "backfill": {
+      "id": "backfill",
+      "title": "时点数据回填",
+      "subtitle": "PointInTimeBackfillService",
+      "kind": "process",
+      "role": "按显式入口获取市场历史及披露财务，分别写入两个 PIT store；可选择不回填市场历史。",
+      "refs": [
+        {
+          "path": "src/data/point_in_time_backfill.py",
+          "line": 53,
+          "symbol": "PointInTimeBackfillService",
+          "sha256": "ed9275361e1c42aa3c23a35cc10767072f70773f9cf2552d862a8a8ef7c1bee9"
+        },
+        {
+          "path": "scripts/backfill_point_in_time.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "cebf6fd6f0ef809bee682c3b816d9034d96bae2dc2020da7eb3e6af29c2df653"
+        }
+      ],
+      "boundary": "本次没有执行回填或新增事实数据。",
+      "location": ""
+    },
+    "authority": {
+      "id": "authority",
+      "title": "共享存储身份",
+      "subtitle": "AuthorityRef",
+      "kind": "store",
+      "role": "authority_for 选择 root/scope；AuthorityRef 提供 execution、requests、models 账本路径及按 scope 隔离的材料根。",
+      "refs": [
+        {
+          "path": "src/shared_contracts/authority.py",
+          "line": 11,
+          "symbol": "AuthorityRef",
+          "sha256": "87a4b82931c55a61ba88a50202045791686034fb71c9fc7e741afd96cb9e9365"
+        },
+        {
+          "path": "src/platform_composition.py",
+          "line": 19,
+          "symbol": "authority_for",
+          "sha256": "362ef88adf34055d2bd8351275fbd9f9763b96f48f3fd82da87ec1cc3819d93d"
+        }
+      ],
+      "boundary": "可由参数、配置或环境覆写；默认目录不是所有部署的固定路径。",
+      "location": "缺省 data/shared_platform；execution.sqlite3 / requests.sqlite3 / models.sqlite3 / materials/<scope_id>"
+    },
+    "materials": {
+      "id": "materials",
+      "title": "材料与解析对象",
+      "subtitle": "DataHub / AuthorityHTTP",
+      "kind": "store",
+      "role": "按内容地址保存 objects、来源 aliases、parsed 与 renditions；AuthorityHTTP 应用请求策略，材料生产任务使用共享执行库。",
+      "refs": [
+        {
+          "path": "src/data_hub/materials.py",
+          "line": 32,
+          "symbol": "DataHub",
+          "sha256": "804999d4df03e75ac353c73743fef55939561e7761838220d82e7bdcc3ca4791"
+        },
+        {
+          "path": "src/data_hub/http.py",
+          "line": 42,
+          "symbol": "AuthorityHTTP",
+          "sha256": "5b3d6635f74d95065579ecfac58775e80d961630e04ace7f0be3451261b8af5d"
+        },
+        {
+          "path": "src/data_hub/runtime.py",
+          "line": 22,
+          "symbol": "run_material_task",
+          "sha256": "1f1efed6e490bcf25fa2ed68cab141be75689d88cda59c8c390fcf55b1ab1fa9"
+        }
+      ],
+      "boundary": "下载/解析 callback 是外部 I/O 边界；材料与模型输出分账。",
+      "location": "<authority_root>/materials/<scope_id>/{objects,aliases,parsed,renditions}"
+    },
+    "catalog": {
+      "id": "catalog",
+      "title": "数据文件目录索引",
+      "subtitle": "DatasetCatalog",
+      "kind": "store",
+      "role": "扫描并索引业务文件与材料，支持目录构建和文本读取；SQLite 保存目录索引而非替代所有原始数据文件。",
+      "refs": [
+        {
+          "path": "src/data/dataset_catalog.py",
+          "line": 779,
+          "symbol": "DatasetCatalog",
+          "sha256": "8da2102eba21db974e80abe07ebcfd8c84759ce49ed56026d6151d303d31b549"
+        },
+        {
+          "path": "scripts/build_dataset_catalog.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "9f6514483fc2a97572d0b7e75a675d617edcd50cb49e6baaf567a6c54c3f176f"
+        }
+      ],
+      "boundary": "本次未构建/更新索引。",
+      "location": "data/dataset_catalog/catalog.sqlite3（代码默认）"
+    },
+    "archive": {
+      "id": "archive",
+      "title": "邮件与附件归档",
+      "subtitle": "HTML / MIME bytes / hashes",
+      "kind": "store",
+      "role": "EmailNotifier 为邮件正文生成唯一命名的本地副本，附件 bytes 与哈希保存在附件目录。",
+      "refs": [
+        {
+          "path": "src/notification/email_notifier.py",
+          "line": 1010,
+          "symbol": "_save_email_copy",
+          "sha256": "94c4a1e836797917622bd41fe36133a0c4d179a2f6ced670d14c80b8da014510"
+        },
+        {
+          "path": "src/notification/email_notifier.py",
+          "line": 815,
+          "symbol": "815",
+          "sha256": "94c4a1e836797917622bd41fe36133a0c4d179a2f6ced670d14c80b8da014510"
+        }
+      ],
+      "boundary": "本地归档存在与远端送达是不同事实；本次未读取业务邮件。",
+      "location": "data/email_archive/*.html；data/email_archive/.attachments（默认）"
+    },
+    "worker_files": {
+      "id": "worker_files",
+      "title": "每次报告运行产物",
+      "subtitle": "request / result / phase / log",
+      "kind": "store",
+      "role": "报告 handler 为每次执行保存 request.json、result.json、phase.json、worker.log，用于子进程通信和结果留痕。",
+      "refs": [
+        {
+          "path": "src/core/report_execution.py",
+          "line": 277,
+          "symbol": "_report_handler",
+          "sha256": "e6f7e796eaa7ec826c819ce5bde4e301e2c97137535ebae5c4191066fde145d1"
+        },
+        {
+          "path": "src/core/report_execution.py",
+          "line": 512,
+          "symbol": "run_report_worker",
+          "sha256": "e6f7e796eaa7ec826c819ce5bde4e301e2c97137535ebae5c4191066fde145d1"
+        }
+      ],
+      "boundary": "页面只引用代码，不嵌入请求配置、日志或任何凭证。",
+      "location": ""
+    },
+    "fixtures": {
+      "id": "fixtures",
+      "title": "固定测试资料",
+      "subtitle": "tests/fixtures",
+      "kind": "boundary",
+      "role": "公告、披露、财务契约、研究与报告回放资料；同时包含保存的来源材料和显式合成用例。测试代码读取这些文件进行离线检查。",
+      "refs": [
+        {
+          "path": "tests/fixtures/baostock_profit_scope.json",
+          "line": 1,
+          "symbol": "",
+          "sha256": "35d2a46592ac6beca0354c391f8742a6f0fd7fdc33a2db11fd84bf28b0223824"
+        },
+        {
+          "path": "tests/test_research_pipeline_history_flow.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "dea82b657f52fb0949849658dfe80b26bfac2ae01e254231856e28776f121641"
+        },
+        {
+          "path": "tests/triggers/test_announcement_categories.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "4e32c5417280ba28d9b8d36f084a2cb19d8bd65acf7c1227779c109de5214c52"
+        }
+      ],
+      "boundary": "测试输入不作为生产事实库。此次只验证架构页面；没有运行业务测试或真实报告。",
+      "location": "tests/fixtures/（当前受跟踪文件见覆盖索引）"
+    },
+    "portfolio": {
+      "id": "portfolio",
+      "title": "参考持仓与个人持仓",
+      "subtitle": "RefPortfolioManager / personal store",
+      "kind": "store",
+      "role": "参考组合 YAML 由日报/简报读取并做公司行为更新；个人持仓模块保留数据与历史回执。个人报价工具复用公开来源。",
+      "refs": [
+        {
+          "path": "src/core/ref_portfolio.py",
+          "line": 298,
+          "symbol": "RefPortfolioManager",
+          "sha256": "2645fa0a8c2eb1e52ed1d9bde7b6ba01fffa42ee09cbbc4340260199fed1119f"
+        },
+        {
+          "path": "src/personal_monitor/store.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "ae9cce73a028bee44eaf36b1efe0fcef08180f2553a1326c2e2266e189a0bb2c"
+        },
+        {
+          "path": "src/personal_monitor_runtime.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "17be0fef4b19ef6328645eea10332ddd4bbbd576969c8a25f7a18ad6169593c6"
+        }
+      ],
+      "boundary": "独立 personal-monitor 通知运行时已不承担通知；所有定时/条件报告走 managed pipeline。",
+      "location": "data/ref_portfolio_a.yaml、ref_portfolio_hk.yaml、ref_portfolio_us.yaml；个人存储路径由 store 配置"
+    },
+    "rule_tools": {
+      "id": "rule_tools",
+      "title": "规则管理入口",
+      "subtitle": "TriggerTools",
+      "kind": "control",
+      "role": "assistant 将 trigger_manage 分发给 TriggerTools，归一化规则并写普通 TriggerStore；规则生命周期与执行状态分开。",
+      "refs": [
+        {
+          "path": "src/interactive/assistant/trigger_tools.py",
+          "line": 335,
+          "symbol": "TriggerTools",
+          "sha256": "0a01fff72b46c98506309793945fbdae9020a073ff8da22677e2acebb88b63c4"
+        },
+        {
+          "path": "src/interactive/assistant/service.py",
+          "line": 2233,
+          "symbol": "2233",
+          "sha256": "8a1c872a301ce9baf81b8e09ec9e475639b9d12a1134c87bc8d124f59d27ce67"
+        }
+      ],
+      "boundary": "只描述工具接线；实际用户规则与授权对象未读取。",
+      "location": ""
+    },
+    "rules": {
+      "id": "rules",
+      "title": "规则模型与依赖",
+      "subtitle": "normalize_spec / schedule",
+      "kind": "process",
+      "role": "校验 condition、schedule、event 和 action，收集字段依赖；managed action 保留 optimize 值但拒绝执行，执行仅 daily/brief。",
+      "refs": [
+        {
+          "path": "src/triggers/models.py",
+          "line": 177,
+          "symbol": "normalize_spec",
+          "sha256": "539ce44a6ea345f38fe20b1c75d67e95b2836926575907e91bdf4924aa6e0398"
+        },
+        {
+          "path": "src/triggers/models.py",
+          "line": 338,
+          "symbol": "collect_dependencies",
+          "sha256": "539ce44a6ea345f38fe20b1c75d67e95b2836926575907e91bdf4924aa6e0398"
+        },
+        {
+          "path": "src/triggers/schedule.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "b206518bb2d98c8403a121f11f94de5f03ec984c38a4cde8121414a00370308b"
+        }
+      ],
+      "boundary": "dividend.next_payment 限 once + 单个 daily；dividend.lifecycle 限单个 daily/brief。",
+      "location": ""
+    },
+    "facts": {
+      "id": "facts",
+      "title": "普通触发事实",
+      "subtitle": "FactSnapshot / load_trigger_facts",
+      "kind": "process",
+      "role": "合并行情、免费历史/估值、已完成报告快照、公告与公开分红计划；昂贵字段依赖已准备的报告快照。",
+      "refs": [
+        {
+          "path": "src/triggers/facts.py",
+          "line": 476,
+          "symbol": "load_trigger_facts",
+          "sha256": "9ecd737b556f56f96f7941373818499d9f094fbb52e8d8834cdf802fd656e06f"
+        },
+        {
+          "path": "src/triggers/facts.py",
+          "line": 66,
+          "symbol": "FactSnapshot",
+          "sha256": "9ecd737b556f56f96f7941373818499d9f094fbb52e8d8834cdf802fd656e06f"
+        },
+        {
+          "path": "src/triggers/catalog.py",
+          "line": 297,
+          "symbol": "build_report_field_catalog",
+          "sha256": "bffce7933ce1f6a3ad54265b6337dd8c4e5e0ff813131f7ec7ffd0e2d4c73e36"
+        }
+      ],
+      "boundary": "普通公告事件读取关闭 content fetching 与 LLM extraction；缺失事实不凭空填补。",
+      "location": ""
+    },
+    "evaluator": {
+      "id": "evaluator",
+      "title": "价格 / 日期 / 通用事件",
+      "subtitle": "TriggerEvaluator",
+      "kind": "process",
+      "role": "评估条件三值结果、日期计划和事件 occurrence，交由普通规则账本记录 action。",
+      "refs": [
+        {
+          "path": "src/triggers/evaluator.py",
+          "line": 422,
+          "symbol": "TriggerEvaluator",
+          "sha256": "9f8544f335c34cdc948470a53386bf9a32a03e9791aa6f37ba652014bd3052a0"
+        },
+        {
+          "path": "src/triggers/evaluator.py",
+          "line": 213,
+          "symbol": "event_occurrences",
+          "sha256": "9f8544f335c34cdc948470a53386bf9a32a03e9791aa6f37ba652014bd3052a0"
+        }
+      ],
+      "boundary": "announcement.classified 不走此 evaluator；它有独立 collection/admission/release 链。",
+      "location": ""
+    },
+    "next_dividend": {
+      "id": "next_dividend",
+      "title": "下一笔公开派息",
+      "subtitle": "dividend.next_payment",
+      "kind": "process",
+      "role": "从公开分红计划确定下一笔目标并生成到期 occurrence，不依赖个人持仓。",
+      "refs": [
+        {
+          "path": "src/triggers/evaluator.py",
+          "line": 287,
+          "symbol": "dividend_target",
+          "sha256": "9f8544f335c34cdc948470a53386bf9a32a03e9791aa6f37ba652014bd3052a0"
+        },
+        {
+          "path": "src/triggers/facts.py",
+          "line": 793,
+          "symbol": "793",
+          "sha256": "9ecd737b556f56f96f7941373818499d9f094fbb52e8d8834cdf802fd656e06f"
+        },
+        {
+          "path": "src/data/dividend_events.py",
+          "line": 809,
+          "symbol": "DailyDividendEventResolver",
+          "sha256": "22688cf330279528b0550bb258962c36f184a6d7d06e9877f347a31ace34d502"
+        }
+      ],
+      "boundary": "只支持单次完整日报动作；未验证实际目标日期。",
+      "location": ""
+    },
+    "lifecycle": {
+      "id": "lifecycle",
+      "title": "分红生命周期",
+      "subtitle": "dividend.lifecycle",
+      "kind": "process",
+      "role": "将 ex_date/payment_date 归一化成事件目标与 edge/once occurrence；使用公开分红事实。",
+      "refs": [
+        {
+          "path": "src/triggers/dividend_lifecycle.py",
+          "line": 71,
+          "symbol": "targets",
+          "sha256": "1ea5067880a554fd4ea71b1a7adede7884b8fa0963f90c69c84cbd81ddf44414"
+        },
+        {
+          "path": "src/triggers/dividend_lifecycle.py",
+          "line": 20,
+          "symbol": "normalize_event",
+          "sha256": "1ea5067880a554fd4ea71b1a7adede7884b8fa0963f90c69c84cbd81ddf44414"
+        },
+        {
+          "path": "src/triggers/evaluator.py",
+          "line": 516,
+          "symbol": "516",
+          "sha256": "9f8544f335c34cdc948470a53386bf9a32a03e9791aa6f37ba652014bd3052a0"
+        }
+      ],
+      "boundary": "不推断个人持仓权益；单个 daily/brief 动作。",
+      "location": ""
+    },
+    "trigger_store": {
+      "id": "trigger_store",
+      "title": "普通规则账本",
+      "subtitle": "TriggerStore",
+      "kind": "store",
+      "role": "持久化规则、评估状态、occurrences 和 actions；claim_pending 获取待提交动作。报告提交与 action 标记使用同一 SQLite 事务。",
+      "refs": [
+        {
+          "path": "src/triggers/store.py",
+          "line": 92,
+          "symbol": "TriggerStore",
+          "sha256": "17e62c162fbec3e717ce791e53cab1cc1ac6caaf2e92ee23c1525fecb75af53e"
+        },
+        {
+          "path": "src/triggers/store.py",
+          "line": 599,
+          "symbol": "record_occurrence",
+          "sha256": "17e62c162fbec3e717ce791e53cab1cc1ac6caaf2e92ee23c1525fecb75af53e"
+        },
+        {
+          "path": "src/triggers/store.py",
+          "line": 734,
+          "symbol": "claim_pending",
+          "sha256": "17e62c162fbec3e717ce791e53cab1cc1ac6caaf2e92ee23c1525fecb75af53e"
+        }
+      ],
+      "boundary": "与 AnnouncementStore 使用同配置文件路径但独立表结构。",
+      "location": ""
+    },
+    "snapshots": {
+      "id": "snapshots",
+      "title": "报告事实快照",
+      "subtitle": "capture_report_snapshot",
+      "kind": "store",
+      "role": "已完成报告准备过程将公开数据快照提供给普通触发器事实读取，避免在评估中重复昂贵准备。",
+      "refs": [
+        {
+          "path": "src/triggers/snapshots.py",
+          "line": 87,
+          "symbol": "capture_report_snapshot",
+          "sha256": "452f196a22bb809c2bd0756b2426c208c206a507cbd6d3008e655a3291b75c66"
+        },
+        {
+          "path": "src/triggers/facts.py",
+          "line": 489,
+          "symbol": "489",
+          "sha256": "9ecd737b556f56f96f7941373818499d9f094fbb52e8d8834cdf802fd656e06f"
+        }
+      ],
+      "boundary": "快照可用性与当前市场实时价不是同一判断；此次未检查实际快照。",
+      "location": ""
+    },
+    "ann_rule": {
+      "id": "ann_rule",
+      "title": "分类公告规则与身份",
+      "subtitle": "announcement.classified",
+      "kind": "control",
+      "role": "announcement_manage 独立入口，preview/confirm 冻结规则与已确认的证券身份绑定。",
+      "refs": [
+        {
+          "path": "src/interactive/assistant/announcement_tools.py",
+          "line": 233,
+          "symbol": "AnnouncementTools",
+          "sha256": "1b7b3288c49296c83714dd068c73862ab9028a8439318288bb0507191524d45f"
+        },
+        {
+          "path": "src/triggers/announcement_bot_service.py",
+          "line": 155,
+          "symbol": "preview_rule",
+          "sha256": "a86312f2da025df6556fbe7990939e3a6e36fa23f9b8f60e4d30d2458f88c385"
+        },
+        {
+          "path": "src/triggers/announcement_rule_schema.py",
+          "line": 96,
+          "symbol": "normalize_announcement_rule",
+          "sha256": "4b725e41a53d2d7b46acd50b5f1bec1a2d4879d687f528996e63feefc7b4b8e0"
+        }
+      ],
+      "boundary": "不是普通 TriggerStore 的 event 变体；使用独立 schema 与 store。",
+      "location": ""
+    },
+    "planner": {
+      "id": "planner",
+      "title": "依赖计划",
+      "subtitle": "plan_announcement_dependencies",
+      "kind": "process",
+      "role": "由 active 规则、确认身份和 slot 形成查询计划，交给 collection adapter。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_dependencies.py",
+          "line": 90,
+          "symbol": "plan_announcement_dependencies",
+          "sha256": "83ee190cee09ae305c12bca490213ba9e76a7bce67ac3670bc4ef3f44912bada"
+        },
+        {
+          "path": "src/triggers/announcement_identity.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "bfa8370d53e6aa46e13458dd4d135ee204d38b0a099bfd19a0c1c9ec5f45e836"
+        }
+      ],
+      "boundary": "planner 本身不联网、不写数据库。",
+      "location": ""
+    },
+    "collection": {
+      "id": "collection",
+      "title": "公告采集与匹配",
+      "subtitle": "collect_with_fetcher → collect_announcements",
+      "kind": "process",
+      "role": "adapter 先调用 planner，再使用 AnnouncementFetcher 状态接口采集，返回 documents、逐规则 matches 与 diagnostics。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_fetch_adapter.py",
+          "line": 505,
+          "symbol": "collect_with_fetcher",
+          "sha256": "c4751bd15f58c823db10e24684f38c7b6bd391ceb89c105172a4a568d7e5a799"
+        },
+        {
+          "path": "src/triggers/announcement_collection.py",
+          "line": 376,
+          "symbol": "collect_announcements",
+          "sha256": "4dd6a581f797619ea40d185eda5034ab09a4bf444577a562fe76fd389b8339c1"
+        },
+        {
+          "path": "src/data/announcement_fetcher.py",
+          "line": 260,
+          "symbol": "fetch_announcements_status",
+          "sha256": "185bec9843831d52c007764622e9f88055df8297287aa17053513d6a3f661904"
+        }
+      ],
+      "boundary": "外部来源在此进入；本次未调用来源接口。",
+      "location": ""
+    },
+    "admission": {
+      "id": "admission",
+      "title": "公告准入决策",
+      "subtitle": "admit_announcements",
+      "kind": "process",
+      "role": "结合 documents、matches 与已持久状态，输出逐文档/路由决策和 observation、occurrence、quota、cooldown 状态变更提案。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_admission.py",
+          "line": 464,
+          "symbol": "admit_announcements",
+          "sha256": "97dacea461a69756674515d7377a9c91592ae105a8621ffecd36f9e225128190"
+        }
+      ],
+      "boundary": "此层生成提案，由 store 原子提交；不直接渲染报告或发送消息。",
+      "location": ""
+    },
+    "ann_store": {
+      "id": "ann_store",
+      "title": "公告状态与批次",
+      "subtitle": "AnnouncementStore.apply_admission",
+      "kind": "store",
+      "role": "独立公告 rules/states/batches/admissions/releases 表保存规则及准入结果。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_store.py",
+          "line": 198,
+          "symbol": "AnnouncementStore",
+          "sha256": "e3a55c9242eed4087f15456af1bd23398a8d5761ee97ac9b9169c3703154238e"
+        },
+        {
+          "path": "src/triggers/announcement_store.py",
+          "line": 545,
+          "symbol": "apply_admission",
+          "sha256": "e3a55c9242eed4087f15456af1bd23398a8d5761ee97ac9b9169c3703154238e"
+        }
+      ],
+      "boundary": "与普通 triggers 共用应用 DB 文件，但不是同一规则账本。",
+      "location": ""
+    },
+    "release": {
+      "id": "release",
+      "title": "冻结待释放批次",
+      "subtitle": "freeze_release / due_releases",
+      "kind": "store",
+      "role": "将 batch 冻结为 payload、hash 与 request_id；提供 immediate 和到期 release，提交时保留请求身份。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_store.py",
+          "line": 754,
+          "symbol": "freeze_release",
+          "sha256": "e3a55c9242eed4087f15456af1bd23398a8d5761ee97ac9b9169c3703154238e"
+        },
+        {
+          "path": "src/triggers/announcement_store.py",
+          "line": 771,
+          "symbol": "freeze_immediate",
+          "sha256": "e3a55c9242eed4087f15456af1bd23398a8d5761ee97ac9b9169c3703154238e"
+        },
+        {
+          "path": "src/triggers/announcement_store.py",
+          "line": 948,
+          "symbol": "due_releases",
+          "sha256": "e3a55c9242eed4087f15456af1bd23398a8d5761ee97ac9b9169c3703154238e"
+        }
+      ],
+      "boundary": "冻结与提交是不同步骤；release 存在不代表通知已送达。",
+      "location": ""
+    },
+    "ann_submit": {
+      "id": "ann_submit",
+      "title": "公告报告适配",
+      "subtitle": "make_submit_callback",
+      "kind": "control",
+      "role": "把 frozen release 放入 _announcement_context，通过 submit_report 提交既有 daily/brief，保持原 request_id。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_submit.py",
+          "line": 17,
+          "symbol": "make_submit_callback",
+          "sha256": "9e7f0ca12aecfce1c0e11e6118aa6a96a15ee4171dbbb18f1ca9d93cac221b98"
+        },
+        {
+          "path": "src/triggers/announcement_service.py",
+          "line": 93,
+          "symbol": "run_slot",
+          "sha256": "b004e346812d04db36a86f9b1c03d4945a372b0bc7972db4a4c027698d7dcb40"
+        }
+      ],
+      "boundary": "适配器不自行渲染或发送；后续由完整报告业务处理。",
+      "location": ""
+    },
+    "ann_slots": {
+      "id": "ann_slots",
+      "title": "公告时段与编排",
+      "subtitle": "slot / summary / run_slot",
+      "kind": "control",
+      "role": "工作日采集 slot：09:50/11:00/13:30/14:30/19:00；周末：10:00/14:00/19:00。09:50 summary 每自然日处理；周末 09:50 只 release summary，周末采集仅 A 市场。run_slot 先处理旧到期批次，再采集/准入/冻结/提交。",
+      "refs": [
+        {
+          "path": "src/triggers/announcement_dependencies.py",
+          "line": 27,
+          "symbol": "27",
+          "sha256": "83ee190cee09ae305c12bca490213ba9e76a7bce67ac3670bc4ef3f44912bada"
+        },
+        {
+          "path": "src/triggers/announcement_runtime.py",
+          "line": 54,
+          "symbol": "next_announcement_slot",
+          "sha256": "9fe48946642f1acdadd543c4156421adc8315fcd7ee73e88afdbbe16cfcfadac"
+        },
+        {
+          "path": "src/triggers/announcement_service.py",
+          "line": 93,
+          "symbol": "run_slot",
+          "sha256": "b004e346812d04db36a86f9b1c03d4945a372b0bc7972db4a4c027698d7dcb40"
+        }
+      ],
+      "boundary": "next slot 不回补漏掉时段；代码时段不是本次观测到的生产触发记录。",
+      "location": ""
+    },
+    "strategy": {
+      "id": "strategy",
+      "title": "策略注册与插件",
+      "subtitle": "TradingStrategy → TradePlan",
+      "kind": "process",
+      "role": "discover_strategies 导入 plugins 注册表；策略按统一 API 生成 TradePlan，供回测执行。",
+      "refs": [
+        {
+          "path": "src/strategy/registry.py",
+          "line": 39,
+          "symbol": "discover_strategies",
+          "sha256": "b059e11a30b0af4c4e249ac4c21d973831db7617a59674e4e0fe6d1f991f4b48"
+        },
+        {
+          "path": "src/strategy/api.py",
+          "line": 327,
+          "symbol": "TradingStrategy",
+          "sha256": "66b3795ad2a3f9429f11d7008616e205e4d4b79c4ee5596c8dc6d87633d3f5a4"
+        },
+        {
+          "path": "src/strategy/registry.py",
+          "line": 52,
+          "symbol": "get_strategy",
+          "sha256": "b059e11a30b0af4c4e249ac4c21d973831db7617a59674e4e0fe6d1f991f4b48"
+        }
+      ],
+      "boundary": "当前有 11 个具体策略插件；存在策略实现不代表正在生产激活。",
+      "location": ""
+    },
+    "backtest": {
+      "id": "backtest",
+      "title": "共享回测引擎",
+      "subtitle": "Backtester / evaluate_all_groups",
+      "kind": "process",
+      "role": "使用 raw/qfq 行情、执行价格政策、公司行为与实物分配，产生 EvaluationReport 和 PortfolioTrace。",
+      "refs": [
+        {
+          "path": "src/backtest/engine.py",
+          "line": 2355,
+          "symbol": "Backtester",
+          "sha256": "ccafbdf3efba4e08c232f0ce1d0a5f1d362806c495532849532fe16778687745"
+        },
+        {
+          "path": "src/backtest/engine.py",
+          "line": 3265,
+          "symbol": "evaluate_all_groups",
+          "sha256": "ccafbdf3efba4e08c232f0ce1d0a5f1d362806c495532849532fe16778687745"
+        },
+        {
+          "path": "src/backtest/execution.py",
+          "line": 288,
+          "symbol": "FillPricePolicy",
+          "sha256": "324d03e8f00d6d2e89819ac4a357979ace49f1b23c2bb19c4651da93929446e1"
+        },
+        {
+          "path": "src/backtest/in_kind.py",
+          "line": 312,
+          "symbol": "build_in_kind_schedule",
+          "sha256": "a3652f02afd989e610a0aafc3d50a7362b9703de872676b82a357372139bc39b"
+        }
+      ],
+      "boundary": "此次没有运行回测，不声明全量标的验收。",
+      "location": ""
+    },
+    "features": {
+      "id": "features",
+      "title": "季度基本面与估值特征",
+      "subtitle": "QuarterlyPricingDatasetBuilder",
+      "kind": "process",
+      "role": "同时读取 PIT 市场和财报仓，按评价日 as_of 选财报；资本成本与估值路由为策略上下文和独立筛选脚本提供特征。",
+      "refs": [
+        {
+          "path": "src/fundamental_embedding/dataset.py",
+          "line": 192,
+          "symbol": "QuarterlyPricingDatasetBuilder",
+          "sha256": "e6535b4fafba5adcb5e36e92d8e90f7bc16f7783515b8c729a6421e244f44702"
+        },
+        {
+          "path": "src/fundamental_embedding/capital_cost.py",
+          "line": 311,
+          "symbol": "estimate_robust_beta",
+          "sha256": "44f950db59ab7dda623437ea0b4f60d676528d5c383dcec6c7163f1482687cb3"
+        },
+        {
+          "path": "src/fundamental_embedding/dcf_entry_calibration.py",
+          "line": 1016,
+          "symbol": "1016",
+          "sha256": "65dbb41c953f900ea787c7ab36d5fe273109b1a67e5d4cfe3c2b9c900c15c874"
+        },
+        {
+          "path": "src/strategy/capm_dcf_value_context.py",
+          "line": 392,
+          "symbol": "392",
+          "sha256": "e15c01d90b615db5990c7e8f530ded17cdbbab8db37d273381d1cb38bfc5cd5e"
+        },
+        {
+          "path": "src/fundamental_embedding/valuation_router.py",
+          "line": 105,
+          "symbol": "route_valuation_model",
+          "sha256": "6e7e2de0124579e60e31c12ef5c12bc357fda9744b6bd0976831c3afb6602114"
+        },
+        {
+          "path": "src/strategy/justified_pb_value_context.py",
+          "line": 58,
+          "symbol": "58",
+          "sha256": "de441305390b0559111c1f627efc4e9284b8883eee49dda00bbf3d159eeedd7f"
+        }
+      ],
+      "boundary": "库调用，不是单独的常驻后台服务；不能用最新财报替换历史时点资料。",
+      "location": ""
+    },
+    "research_runner": {
+      "id": "research_runner",
+      "title": "固定策略研究任务",
+      "subtitle": "ResearchRunner.prepare / run",
+      "kind": "control",
+      "role": "准备标的和基准 PIT bundles，冻结策略、参数和代码，构造 Docker 命令运行共享回测 worker。",
+      "refs": [
+        {
+          "path": "src/interactive/assistant/research.py",
+          "line": 340,
+          "symbol": "ResearchRunner",
+          "sha256": "4cef4494ac4d91aff62f75203ad9e5aaad468dbe56a0abb0ba7f5bed91531fdc"
+        },
+        {
+          "path": "src/interactive/assistant/research.py",
+          "line": 1200,
+          "symbol": "prepare",
+          "sha256": "4cef4494ac4d91aff62f75203ad9e5aaad468dbe56a0abb0ba7f5bed91531fdc"
+        },
+        {
+          "path": "src/interactive/assistant/research.py",
+          "line": 1713,
+          "symbol": "docker_command",
+          "sha256": "4cef4494ac4d91aff62f75203ad9e5aaad468dbe56a0abb0ba7f5bed91531fdc"
+        }
+      ],
+      "boundary": "研究输出 formal_acceptance=False；不同于正式全量策略验收。",
+      "location": ""
+    },
+    "research_docker": {
+      "id": "research_docker",
+      "title": "离线回测容器",
+      "subtitle": "research_worker / Dockerfile",
+      "kind": "process",
+      "role": "ResearchRunner 使用 --network=none 和 --read-only；容器 worker 的 run_registered 选择策略并调用 evaluate_all_groups。镜像由 docker/feishu-research 定义。",
+      "refs": [
+        {
+          "path": "src/interactive/assistant/research_worker.py",
+          "line": 325,
+          "symbol": "run_registered",
+          "sha256": "5b250073516d2440dabcca7b031bb67775676ea3195cfe810c3ec8d400aa3b71"
+        },
+        {
+          "path": "src/interactive/assistant/research.py",
+          "line": 1713,
+          "symbol": "docker_command",
+          "sha256": "4cef4494ac4d91aff62f75203ad9e5aaad468dbe56a0abb0ba7f5bed91531fdc"
+        },
+        {
+          "path": "docker/feishu-research/Dockerfile",
+          "line": 1,
+          "symbol": "",
+          "sha256": "a967681371abb0966c191a7de0703b14872992b8482aae2986f351105abeaee5"
+        }
+      ],
+      "boundary": "此次未构建或启动镜像；Dockerfile 不证明本机/生产镜像已安装。",
+      "location": ""
+    },
+    "research_output": {
+      "id": "research_output",
+      "title": "研究回测输出",
+      "subtitle": "report.json / nav.csv",
+      "kind": "store",
+      "role": "worker 写报告 JSON 和净值 CSV，记录其研究任务范围与非正式验收属性。",
+      "refs": [
+        {
+          "path": "src/interactive/assistant/research_worker.py",
+          "line": 416,
+          "symbol": "416",
+          "sha256": "5b250073516d2440dabcca7b031bb67775676ea3195cfe810c3ec8d400aa3b71"
+        },
+        {
+          "path": "src/interactive/assistant/research_worker.py",
+          "line": 438,
+          "symbol": "438",
+          "sha256": "5b250073516d2440dabcca7b031bb67775676ea3195cfe810c3ec8d400aa3b71"
+        }
+      ],
+      "boundary": "本次未执行新研究，也未验证旧产物可重放。",
+      "location": ""
+    },
+    "search": {
+      "id": "search",
+      "title": "历史策略与参数契约",
+      "subtitle": "search config / artifacts / workflow",
+      "kind": "boundary",
+      "role": "保留参数配置、历史策略产物读取和显式手工 walk-forward。current_strategy 研究分支可读 latest_strategy.yaml 及其产物。",
+      "refs": [
+        {
+          "path": "src/search/__init__.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "be2948104125dadffc05b75a5724335398a9c12fd0abbe6773fb5c020c711d5d"
+        },
+        {
+          "path": "src/search/artifacts.py",
+          "line": 368,
+          "symbol": "load_latest_strategy_run",
+          "sha256": "3159e69ce59db870dc37341da364b5f7e8d46c98c1a244054e6d9082e3b3360e"
+        },
+        {
+          "path": "src/search/workflow.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "0cbb480da9e6ad8e3e2f582533c3f43b1181de764252eca4ced80723762129d1"
+        },
+        {
+          "path": "src/search/config.py",
+          "line": 684,
+          "symbol": "load_market_optimizer_config",
+          "sha256": "b1ddc8a55de8dc3737e86d238a820c36ac028b17dde5fd652716824203a8f807"
+        }
+      ],
+      "boundary": "旧 optimizer 实现和命令 API 已退役；这里不做参数搜索或自动发布。",
+      "location": "data/optimizer/latest_strategy.yaml（显式读取路径；内容未核验）"
+    },
+    "experiment": {
+      "id": "experiment",
+      "title": "本地 Ke 诊断实验",
+      "subtitle": "prepare / replay",
+      "kind": "boundary",
+      "role": "ke_local_trial 用固定规则准备与重放，调用 Backtester.simulate；ke_curve_render 生成回报曲线。",
+      "refs": [
+        {
+          "path": "src/experiments/ke_local_trial.py",
+          "line": 161,
+          "symbol": "prepare",
+          "sha256": "292acc9a4e9d1500789d567266a5675f36ae0b68e171035617f8cfa334bf1bba"
+        },
+        {
+          "path": "src/experiments/ke_local_trial.py",
+          "line": 492,
+          "symbol": "replay",
+          "sha256": "292acc9a4e9d1500789d567266a5675f36ae0b68e171035617f8cfa334bf1bba"
+        },
+        {
+          "path": "src/experiments/ke_curve_render.py",
+          "line": 115,
+          "symbol": "generate_return_curve_png",
+          "sha256": "0a32d8364e073416cf9b74b380f12f15e5598d4d1ee9b22bf1304b8f3eeb9ae7"
+        }
+      ],
+      "boundary": "不搜索、不激活、不发送；缺失历史估值保持不可用，不构成正式策略晋级验收。",
+      "location": ""
+    },
+    "profiles": {
+      "id": "profiles",
+      "title": "标的画像与类型",
+      "subtitle": "InstrumentAuditService",
+      "kind": "process",
+      "role": "公司/基金/REIT 分类和画像审计；日报读取最近已完成画像作为展示上下文，PIT provider 另有自己的历史契约。",
+      "refs": [
+        {
+          "path": "src/instruments/audit.py",
+          "line": 50,
+          "symbol": "InstrumentAuditService",
+          "sha256": "a53e89dd710e44b2faf449ee91408ab4c4d7e42d891b4a26256c4daebddad8ba"
+        },
+        {
+          "path": "src/instruments/classifier.py",
+          "line": 45,
+          "symbol": "classify_instrument",
+          "sha256": "99883c1a095eafe38bed78b26ef8cc0db23c474de16d48af74fbb5e3a7a186c6"
+        },
+        {
+          "path": "src/instruments/models.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "b839ab1c1adac8677a711a737f599a24ace2256053d4484479b18fed59fa35cb"
+        }
+      ],
+      "boundary": "当前画像仅供报告展示，不向历史回测注入最新成分/财报。",
+      "location": ""
+    },
+    "financial": {
+      "id": "financial",
+      "title": "显式财务提取入口",
+      "subtitle": "financial_pipeline.py",
+      "kind": "control",
+      "role": "CLI 提供财务 extract/context/summary 工作流；fundamental_data 负责披露契约、验证、财务 CSV、summary 与 freeze/hash 产物。",
+      "refs": [
+        {
+          "path": "scripts/financial_pipeline.py",
+          "line": 244,
+          "symbol": "main",
+          "sha256": "f4cfea92f4daa5c685c77a53e8f761738eeb793e8421c8b4f3e608e4cde110bd"
+        },
+        {
+          "path": "src/fundamental_data/api_pipeline.py",
+          "line": 16,
+          "symbol": "run",
+          "sha256": "65731e0425cf4efa28988c9b78baf3c153ff646842c0729d921ba4915cfd6807"
+        },
+        {
+          "path": "src/fundamental_data/history.py",
+          "line": 21,
+          "symbol": "assemble_history",
+          "sha256": "db46ed71d90eb86a173f641f052523b36855d8130a4bb42b131d96e78a598bf5"
+        },
+        {
+          "path": "src/fundamental_data/v2_schema.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "0bc3a3faedf3a370d578742e1c3c7d923db4408ea2053cbfeb2388a26b3871c5"
+        }
+      ],
+      "boundary": "与 daily/brief 分开。Codex native transport 仅显式选用时参与；本次没有付费调用或提取。",
+      "location": "输出根由 CLI 参数指定"
+    },
+    "pipeline": {
+      "id": "pipeline",
+      "title": "多阶段研究流水线",
+      "subtitle": "Pipeline / run_research",
+      "kind": "process",
+      "role": "SourceService 经 discovery、evidence、summaries、peer、research 到 delivery；host 驱动冻结研究运行，Store 记录任务、产物和文件哈希。",
+      "refs": [
+        {
+          "path": "src/research_pipeline/engine.py",
+          "line": 497,
+          "symbol": "Pipeline",
+          "sha256": "d0e66c750417c51829f6265faa7dc8f521d2c50da1b2fbc0a45d5ffdf0a61196"
+        },
+        {
+          "path": "src/research_pipeline/engine.py",
+          "line": 1956,
+          "symbol": "run_research",
+          "sha256": "d0e66c750417c51829f6265faa7dc8f521d2c50da1b2fbc0a45d5ffdf0a61196"
+        },
+        {
+          "path": "src/research_pipeline/host.py",
+          "line": 137,
+          "symbol": "supervise",
+          "sha256": "c857e9140f5a27eae05a72600e62896c73748905dc5da0c514955c272390fa28"
+        },
+        {
+          "path": "src/research_pipeline/cli.py",
+          "line": 56,
+          "symbol": "main",
+          "sha256": "0dbb07fca5c07dc226c616bdcaff2b24f21f581afc23a871b96debc3712760a1"
+        }
+      ],
+      "boundary": "paid=False 时 run_research 只返回计划；与日常报告及固定策略回测是不同入口。",
+      "location": ""
+    },
+    "research_store": {
+      "id": "research_store",
+      "title": "研究运行账本",
+      "subtitle": "ResearchSpec / Store",
+      "kind": "store",
+      "role": "持久化研究 spec、状态与产物登记，保留各阶段输出。",
+      "refs": [
+        {
+          "path": "src/research_pipeline/store.py",
+          "line": 79,
+          "symbol": "Store",
+          "sha256": "7d11fdee28997527e95e29701c1efce0861b97c1e0527875c0264780c8a9cb80"
+        },
+        {
+          "path": "src/research_pipeline/models.py",
+          "line": 75,
+          "symbol": "ResearchSpec",
+          "sha256": "4f69ceb816377be12d8e172eb43be64b520c8837a2f288ecc2bab26ca61b2718"
+        }
+      ],
+      "boundary": "本次未读取研究账本或重放历史模型。",
+      "location": "缺省 data/fundamental_data/shared_research/research.sqlite3；根可配置"
+    },
+    "workspace": {
+      "id": "workspace",
+      "title": "研究工作区",
+      "subtitle": "ResearchWorkspace / investigate",
+      "kind": "process",
+      "role": "以受控工具读取/搜索材料，保存、执行和选择模型；investigate 使用 ConversationHarness 驱动对话。",
+      "refs": [
+        {
+          "path": "src/research_pipeline/investigation.py",
+          "line": 63,
+          "symbol": "ResearchWorkspace",
+          "sha256": "28bb30bcbf381bd6035802e71eb271d35f65a4ae82251571cea6a7c91ca8006b"
+        },
+        {
+          "path": "src/research_pipeline/investigation.py",
+          "line": 756,
+          "symbol": "investigate",
+          "sha256": "28bb30bcbf381bd6035802e71eb271d35f65a4ae82251571cea6a7c91ca8006b"
+        }
+      ],
+      "boundary": "模型执行必须经过 ModelSandbox；宿主不直接执行生成的模型 Python。",
+      "location": ""
+    },
+    "model_sandbox": {
+      "id": "model_sandbox",
+      "title": "研究模型离线沙箱",
+      "subtitle": "ModelSandbox",
+      "kind": "process",
+      "role": "使用 Docker --network none、--read-only 执行模型文件，不自动 pull 镜像。",
+      "refs": [
+        {
+          "path": "src/research_pipeline/model_sandbox.py",
+          "line": 36,
+          "symbol": "ModelSandbox",
+          "sha256": "316fd993c4341c024689b70bd918c71264a6242a24954bd44cd205951dff629b"
+        }
+      ],
+      "boundary": "与固定策略回测容器是不同调用入口；本次未确认沙箱镜像或执行结果。",
+      "location": ""
+    },
+    "harness": {
+      "id": "harness",
+      "title": "共享对话 Harness",
+      "subtitle": "ConversationHarness",
+      "kind": "process",
+      "role": "Python host 持有工具与模型调用，ConversationHarness 约束调用生命周期并与 Node Pi bridge 协调。",
+      "refs": [
+        {
+          "path": "src/agent_runtime/harness.py",
+          "line": 54,
+          "symbol": "ConversationHarness",
+          "sha256": "1340c68826bb300fe16d74017150fb6794993c21925b4cdafc2a2391c9d866b1"
+        },
+        {
+          "path": "src/agent_runtime/contracts.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "60a0672ff0828eb0ae623a4d38e970d3ed1ab23a229d11fd5a13ad59464cc074"
+        },
+        {
+          "path": "src/interactive/assistant/harness.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "215b6bfe85d1f829eac7e2452325464af86f5f357b774476fce00d0e57123a63"
+        }
+      ],
+      "boundary": "assistant 封装与研究工作区复用共享实现；Node bridge 不是业务工具的权限主体。",
+      "location": ""
+    },
+    "pi": {
+      "id": "pi",
+      "title": "Node Pi 桥",
+      "subtitle": "bridge.mjs / shared-runtime.mjs",
+      "kind": "process",
+      "role": "Node bridge 通过 framing 协议与 Python host 交换对话、模型和工具请求；Python harness 使用精简环境启动它。",
+      "refs": [
+        {
+          "path": "tools/feishu-pi/bridge.mjs",
+          "line": 1,
+          "symbol": "",
+          "sha256": "1ed62785a08c87f27eb235c2ee1ed7c688e02b13c2b3e24ace69159b6c1d503b"
+        },
+        {
+          "path": "tools/feishu-pi/shared-runtime.mjs",
+          "line": 1,
+          "symbol": "",
+          "sha256": "f621cd3df327a8e1b25d62bb1362db9738fbe2841af37e658b9e486fbfbac789"
+        },
+        {
+          "path": "tools/feishu-pi/framing.mjs",
+          "line": 1,
+          "symbol": "",
+          "sha256": "72578b22633620a54ef02e69e6a70dc9f85466414611066c22b31da52d1af456"
+        }
+      ],
+      "boundary": "需要 Node 及相应包；本次只读取源码，没有启动 Pi 或发送模型请求。",
+      "location": ""
+    },
+    "gateway": {
+      "id": "gateway",
+      "title": "模型授权与调用账本",
+      "subtitle": "GatewayLedger / ModelExecutor",
+      "kind": "store",
+      "role": "网关登记授权、预算保留、请求身份、捕获路径与结果；research ModelExecutor 使用共享执行器和 transport 完成单次调用。",
+      "refs": [
+        {
+          "path": "src/model_gateway/ledger.py",
+          "line": 56,
+          "symbol": "GatewayLedger",
+          "sha256": "e2690e6b54bac3d83295ead28d25b6151700149b79555914fdf61292abbf8186"
+        },
+        {
+          "path": "src/model_gateway/transport.py",
+          "line": 240,
+          "symbol": "perform",
+          "sha256": "cb65db3418d3ee298671344b6c55b22c6c7f2f0c9830d7133de55b95a4420b54"
+        },
+        {
+          "path": "src/research_pipeline/runtime.py",
+          "line": 43,
+          "symbol": "ModelExecutor",
+          "sha256": "dfb72564d4bbfe227c3746170a49dadc65965fe49c0faff48f26952149185312"
+        }
+      ],
+      "boundary": "账本请求身份与 provider 实际返回分开；此次未请求模型或验证余额。",
+      "location": "<authority_root>/models.sqlite3；captured artifacts 由调用链指定"
+    },
+    "request_policy": {
+      "id": "request_policy",
+      "title": "来源请求策略",
+      "subtitle": "RequestPolicy / AuthorityHTTP",
+      "kind": "control",
+      "role": "共享策略账本管理来源请求等待与阻断，AuthorityHTTP 和材料生产在绑定 Authority 下执行。",
+      "refs": [
+        {
+          "path": "src/task_runtime/request_policy.py",
+          "line": 42,
+          "symbol": "RequestPolicy",
+          "sha256": "68356c9c51c15e954a9fad3569435509dd6145a646e7a490bc326160f137849d"
+        },
+        {
+          "path": "src/data_hub/http.py",
+          "line": 42,
+          "symbol": "AuthorityHTTP",
+          "sha256": "5b3d6635f74d95065579ecfac58775e80d961630e04ace7f0be3451261b8af5d"
+        }
+      ],
+      "boundary": "这是请求策略和执行库边界，不等同公告业务 admission。",
+      "location": "<authority_root>/requests.sqlite3"
+    },
+    "retired": {
+      "id": "retired",
+      "title": "当前源码边界",
+      "subtitle": "残留目录 ≠ 现役模块",
+      "kind": "boundary",
+      "role": "当前 git 跟踪源文件中没有 src/health_server、src/alerting、src/fundamental_quant 或 src/search/solvers Python 实现。工作目录可保留缓存目录。",
+      "refs": [
+        {
+          "path": "src/search/__init__.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "be2948104125dadffc05b75a5724335398a9c12fd0abbe6773fb5c020c711d5d"
+        },
+        {
+          "path": "src/core/runtime_service.py",
+          "line": 596,
+          "symbol": "run",
+          "sha256": "c2fbf417324fe11e63b8c24b7c29bc76beb797a010fd586dc2a51ef5886ed7fc"
+        },
+        {
+          "path": "src/core/schedule_manager.py",
+          "line": 1,
+          "symbol": "",
+          "sha256": "ea088160a5b226574d03703d7f1b50f086d79afac688da8b8bd35c44fe3f6e22"
+        }
+      ],
+      "boundary": "目录存在不作为运行证据；旧 HTTP/optimizer 不画成现役服务。此结论按本次文件清单，不追溯历史。",
+      "location": ""
+    }
+  },
+  "views": [
+    {
+      "id": "overview",
+      "title": "端到端全景",
+      "eyebrow": "01 / SYSTEM CONTEXT",
+      "description": "报告生产、自动触发和部署控制分层展开。策略/研究是独立入口，点击节点查看实际调用边界。",
+      "rows": [
+        {
+          "label": "数据与报告",
+          "nodes": [
+            "sources",
+            "fetch",
+            "session",
+            "notifier"
+          ]
+        },
+        {
+          "label": "自动化与执行",
+          "nodes": [
+            "bots",
+            "trigger",
+            "jobs",
+            "report"
+          ]
+        },
+        {
+          "label": "生命周期与独立分析",
+          "nodes": [
+            "deploy",
+            "runtime",
+            "executor",
+            "strategy"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "sources",
+          "b": "fetch",
+          "label": "来源数据",
+          "control": false
+        },
+        {
+          "a": "fetch",
+          "b": "session",
+          "label": "装配会话",
+          "control": false
+        },
+        {
+          "a": "session",
+          "b": "notifier",
+          "label": "报告输入",
+          "control": false
+        },
+        {
+          "a": "bots",
+          "b": "trigger",
+          "label": "规则工具",
+          "control": true
+        },
+        {
+          "a": "trigger",
+          "b": "jobs",
+          "label": "报告任务",
+          "control": true
+        },
+        {
+          "a": "jobs",
+          "b": "report",
+          "label": "worker",
+          "control": true
+        },
+        {
+          "a": "report",
+          "b": "notifier",
+          "label": "渠道分发",
+          "control": false
+        },
+        {
+          "a": "deploy",
+          "b": "runtime",
+          "label": "部署装配",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "executor",
+          "label": "启动 / 管理",
+          "control": true
+        },
+        {
+          "a": "executor",
+          "b": "jobs",
+          "label": "调度报告",
+          "control": true
+        }
+      ],
+      "note": "通知包含 Email/PDF、飞书和 TG（详见报告视图）。普通触发与分类公告是独立运行链。策略节点为独立分析入口，没有画入报告必经链。"
+    },
+    {
+      "id": "storage",
+      "title": "数据与存储",
+      "eyebrow": "02 / DATA & STORAGE",
+      "description": "按写入者与读者区分 CSV、缓存、时点数据和 SQLite。所有位置是代码默认或配置表达式。",
+      "rows": [
+        {
+          "label": "行情与材料",
+          "nodes": [
+            "fetch",
+            "csv",
+            "cache",
+            "materials"
+          ]
+        },
+        {
+          "label": "历史时点",
+          "nodes": [
+            "backfill",
+            "pit_market",
+            "pit_fin",
+            "catalog"
+          ]
+        },
+        {
+          "label": "持久账本",
+          "nodes": [
+            "executor",
+            "runtime_db",
+            "authority",
+            "research_store"
+          ]
+        },
+        {
+          "label": "业务产物与测试边界",
+          "nodes": [
+            "archive",
+            "worker_files",
+            "portfolio",
+            "fixtures"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "fetch",
+          "b": "csv",
+          "label": "缓存 / 导出",
+          "control": false
+        },
+        {
+          "a": "backfill",
+          "b": "pit_market",
+          "label": "市场包",
+          "control": false
+        },
+        {
+          "a": "backfill",
+          "b": "pit_fin",
+          "label": "披露财报",
+          "control": false
+        },
+        {
+          "a": "executor",
+          "b": "runtime_db",
+          "label": "应用绑定",
+          "control": false
+        },
+        {
+          "a": "authority",
+          "b": "materials",
+          "label": "按 scope 定位",
+          "control": true
+        },
+        {
+          "a": "materials",
+          "b": "catalog",
+          "label": "文件索引",
+          "control": false
+        }
+      ],
+      "note": "Session 是进程内对象。应用 runtime DB 与 Authority 的 execution/requests/models DB 分别展示；没有读取任何生产数据库、持仓或邮件内容。"
+    },
+    {
+      "id": "reports",
+      "title": "报告生产链",
+      "eyebrow": "03 / REPORT PRODUCTION",
+      "description": "Session 提供数据，事件构建与展示政策被各渠道复用；PDF 只画在已确认的邮件附件链。",
+      "rows": [
+        {
+          "label": "入队与准备",
+          "nodes": [
+            "cli",
+            "jobs",
+            "report",
+            "session"
+          ]
+        },
+        {
+          "label": "数据 / 事件 / 投递选择",
+          "nodes": [
+            "quotes",
+            "builders",
+            "notifier",
+            "trigger_delivery"
+          ]
+        },
+        {
+          "label": "渠道及邮件附件",
+          "nodes": [
+            "pdf",
+            "email",
+            "chat",
+            "archive"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "cli",
+          "b": "jobs",
+          "label": "提交",
+          "control": true
+        },
+        {
+          "a": "jobs",
+          "b": "report",
+          "label": "子进程",
+          "control": true
+        },
+        {
+          "a": "report",
+          "b": "session",
+          "label": "创建 / 填充",
+          "control": false
+        },
+        {
+          "a": "quotes",
+          "b": "session",
+          "label": "冻结报价",
+          "control": false
+        },
+        {
+          "a": "session",
+          "b": "builders",
+          "label": "输入投影",
+          "control": false
+        },
+        {
+          "a": "builders",
+          "b": "notifier",
+          "label": "共享展示",
+          "control": false
+        },
+        {
+          "a": "report",
+          "b": "notifier",
+          "label": "调用分发",
+          "control": true
+        },
+        {
+          "a": "notifier",
+          "b": "trigger_delivery",
+          "label": "触发路由",
+          "control": true
+        },
+        {
+          "a": "notifier",
+          "b": "email",
+          "label": "普通邮件",
+          "control": true
+        },
+        {
+          "a": "notifier",
+          "b": "chat",
+          "label": "普通聊天渠道",
+          "control": true
+        },
+        {
+          "a": "pdf",
+          "b": "email",
+          "label": "PDF附件",
+          "control": false
+        },
+        {
+          "a": "email",
+          "b": "archive",
+          "label": "本地副本",
+          "control": false
+        }
+      ],
+      "note": "图中的 builders→notifier 表示通知器各渠道共享展示依赖，不表示 manager 先生成唯一通用正文。数据就绪与渠道回执最终投影到 worker 结果。"
+    },
+    {
+      "id": "triggers",
+      "title": "普通触发器",
+      "eyebrow": "04 / MANAGED TRIGGERS",
+      "description": "价格、日期、通用事件和公开分红规则经过事实读取与 evaluator，落账后进入完整报告执行器。",
+      "rows": [
+        {
+          "label": "规则控制",
+          "nodes": [
+            "bots",
+            "rule_tools",
+            "rules",
+            "trigger_store"
+          ]
+        },
+        {
+          "label": "时钟与事实",
+          "nodes": [
+            "trigger",
+            "facts",
+            "evaluator",
+            "jobs"
+          ]
+        },
+        {
+          "label": "事件专用语义",
+          "nodes": [
+            "snapshots",
+            "next_dividend",
+            "lifecycle",
+            "report"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "bots",
+          "b": "rule_tools",
+          "label": "认证消息",
+          "control": true
+        },
+        {
+          "a": "rule_tools",
+          "b": "rules",
+          "label": "归一化",
+          "control": false
+        },
+        {
+          "a": "rules",
+          "b": "trigger_store",
+          "label": "保存规则",
+          "control": false
+        },
+        {
+          "a": "trigger",
+          "b": "facts",
+          "label": "刷新 / 读取",
+          "control": true
+        },
+        {
+          "a": "facts",
+          "b": "evaluator",
+          "label": "事实与时钟",
+          "control": false
+        },
+        {
+          "a": "evaluator",
+          "b": "trigger_store",
+          "label": "occurrence",
+          "control": false
+        },
+        {
+          "a": "trigger_store",
+          "b": "jobs",
+          "label": "claim / 提交",
+          "control": true
+        },
+        {
+          "a": "jobs",
+          "b": "report",
+          "label": "执行",
+          "control": true
+        },
+        {
+          "a": "snapshots",
+          "b": "facts",
+          "label": "已准备快照",
+          "control": false
+        },
+        {
+          "a": "next_dividend",
+          "b": "evaluator",
+          "label": "派息目标",
+          "control": false
+        },
+        {
+          "a": "lifecycle",
+          "b": "evaluator",
+          "label": "日期边缘",
+          "control": false
+        }
+      ],
+      "note": "TriggerRuntime 负责评估和报告动作汇组；报告完成后 reconcile 更新 action 状态。dividend.next_payment 仅 once + daily；optimize 是拒绝执行的保留值。"
+    },
+    {
+      "id": "announcements",
+      "title": "分类公告链",
+      "eyebrow": "05 / ANNOUNCEMENT.CLASSIFIED",
+      "description": "独立的 planner → collection → admission → store → release → report executor 链，不经过普通 TriggerEvaluator。",
+      "rows": [
+        {
+          "label": "计划与采集",
+          "nodes": [
+            "ann_rule",
+            "planner",
+            "collection",
+            "admission"
+          ]
+        },
+        {
+          "label": "持久化与释放",
+          "nodes": [
+            "ann_store",
+            "release",
+            "ann_submit",
+            "jobs"
+          ]
+        },
+        {
+          "label": "运行时与外部来源",
+          "nodes": [
+            "ann_runtime",
+            "ann_slots",
+            "sources",
+            "report"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "ann_rule",
+          "b": "planner",
+          "label": "规则 / 身份",
+          "control": false
+        },
+        {
+          "a": "planner",
+          "b": "collection",
+          "label": "查询计划",
+          "control": false
+        },
+        {
+          "a": "collection",
+          "b": "admission",
+          "label": "文档 / 匹配",
+          "control": false
+        },
+        {
+          "a": "admission",
+          "b": "ann_store",
+          "label": "原子变更提案",
+          "control": false
+        },
+        {
+          "a": "ann_store",
+          "b": "release",
+          "label": "冻结批次",
+          "control": false
+        },
+        {
+          "a": "release",
+          "b": "ann_submit",
+          "label": "payload / ID",
+          "control": false
+        },
+        {
+          "a": "ann_submit",
+          "b": "jobs",
+          "label": "提交报告",
+          "control": true
+        },
+        {
+          "a": "jobs",
+          "b": "report",
+          "label": "报告任务",
+          "control": true
+        },
+        {
+          "a": "ann_runtime",
+          "b": "ann_slots",
+          "label": "slot job",
+          "control": true
+        },
+        {
+          "a": "ann_slots",
+          "b": "collection",
+          "label": "run_slot",
+          "control": true
+        },
+        {
+          "a": "sources",
+          "b": "collection",
+          "label": "公告状态",
+          "control": false
+        }
+      ],
+      "note": "折返箭头连接 admission 与 store。run_slot 先提交旧到期 release，再采集并处理新批次。相同 DB 文件中的公告表与普通规则表相互独立。"
+    },
+    {
+      "id": "deployment",
+      "title": "运行时与部署",
+      "eyebrow": "06 / RUNTIME & DEPLOYMENT",
+      "description": "部署脚本提供服务定义；RuntimeService 管理执行器、Bot 和触发器，本地文件承载状态与发布身份。",
+      "rows": [
+        {
+          "label": "部署与入口",
+          "nodes": [
+            "deploy",
+            "systemd",
+            "cli",
+            "runtime"
+          ]
+        },
+        {
+          "label": "生命周期组件",
+          "nodes": [
+            "scheduler",
+            "executor",
+            "bots",
+            "trigger"
+          ]
+        },
+        {
+          "label": "公告与事实记录",
+          "nodes": [
+            "ann_runtime",
+            "heartbeat",
+            "build",
+            "settings"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "deploy",
+          "b": "systemd",
+          "label": "生成服务",
+          "control": true
+        },
+        {
+          "a": "systemd",
+          "b": "cli",
+          "label": "--service",
+          "control": true
+        },
+        {
+          "a": "cli",
+          "b": "runtime",
+          "label": "构造宿主",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "trigger",
+          "label": "条件装配",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "bots",
+          "label": "启动接收",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "executor",
+          "label": "启动队列",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "scheduler",
+          "label": "非报告任务",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "ann_runtime",
+          "label": "独立开关",
+          "control": true
+        },
+        {
+          "a": "runtime",
+          "b": "heartbeat",
+          "label": "状态写入",
+          "control": false
+        },
+        {
+          "a": "deploy",
+          "b": "build",
+          "label": "发布清单",
+          "control": false
+        },
+        {
+          "a": "settings",
+          "b": "runtime",
+          "label": "配置",
+          "control": true
+        }
+      ],
+      "note": "TriggerRuntime：register_reports 且 Feishu Bot 存在。AnnouncementRuntime：独立 trigger_enabled。未执行部署或远程检查，图不声称生产正在运行此 HEAD。"
+    },
+    {
+      "id": "analysis",
+      "title": "策略与历史分析",
+      "eyebrow": "07 / STRATEGY & POINT-IN-TIME",
+      "description": "固定策略研究、历史时点特征和本地实验分开呈现；没有现役自动优化调度节点。",
+      "rows": [
+        {
+          "label": "研究入口与执行",
+          "nodes": [
+            "research_runner",
+            "research_docker",
+            "backtest",
+            "research_output"
+          ]
+        },
+        {
+          "label": "策略依赖",
+          "nodes": [
+            "search",
+            "strategy",
+            "features",
+            "profiles"
+          ]
+        },
+        {
+          "label": "历史资料与边界",
+          "nodes": [
+            "experiment",
+            "pit_market",
+            "pit_fin",
+            "retired"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "research_runner",
+          "b": "research_docker",
+          "label": "冻结输入",
+          "control": true
+        },
+        {
+          "a": "research_docker",
+          "b": "backtest",
+          "label": "调用回测",
+          "control": true
+        },
+        {
+          "a": "backtest",
+          "b": "research_output",
+          "label": "报告 / NAV",
+          "control": false
+        },
+        {
+          "a": "search",
+          "b": "strategy",
+          "label": "显式策略指针",
+          "control": false
+        },
+        {
+          "a": "strategy",
+          "b": "backtest",
+          "label": "TradePlan",
+          "control": false
+        },
+        {
+          "a": "features",
+          "b": "strategy",
+          "label": "策略特征",
+          "control": false
+        },
+        {
+          "a": "pit_market",
+          "b": "features",
+          "label": "时点价格",
+          "control": false
+        },
+        {
+          "a": "pit_fin",
+          "b": "features",
+          "label": "时点财报",
+          "control": false
+        },
+        {
+          "a": "experiment",
+          "b": "backtest",
+          "label": "固定规则 replay",
+          "control": true
+        }
+      ],
+      "note": "策略和数据准备不代表已激活。ResearchRunner 输出 formal_acceptance=False；未执行回测、优化或全标的验收。profiles 是当前展示画像，未接到历史特征输入。"
+    },
+    {
+      "id": "research",
+      "title": "研究与共享平台",
+      "eyebrow": "08 / RESEARCH & SHARED LIBRARIES",
+      "description": "显式财务提取、多阶段模型研究、共享 Agent / 模型 / 材料库各自有入口与账本。",
+      "rows": [
+        {
+          "label": "显式业务入口",
+          "nodes": [
+            "financial",
+            "pipeline",
+            "workspace",
+            "model_sandbox"
+          ]
+        },
+        {
+          "label": "模型与会话",
+          "nodes": [
+            "research_store",
+            "gateway",
+            "harness",
+            "pi"
+          ]
+        },
+        {
+          "label": "共享支撑",
+          "nodes": [
+            "materials",
+            "request_policy",
+            "authority",
+            "executor"
+          ]
+        }
+      ],
+      "edges": [
+        {
+          "a": "pipeline",
+          "b": "workspace",
+          "label": "研究调用",
+          "control": true
+        },
+        {
+          "a": "workspace",
+          "b": "model_sandbox",
+          "label": "模型执行",
+          "control": true
+        },
+        {
+          "a": "pipeline",
+          "b": "research_store",
+          "label": "状态 / 产物",
+          "control": false
+        },
+        {
+          "a": "pipeline",
+          "b": "gateway",
+          "label": "模型调用",
+          "control": true
+        },
+        {
+          "a": "workspace",
+          "b": "harness",
+          "label": "对话工具",
+          "control": true
+        },
+        {
+          "a": "harness",
+          "b": "pi",
+          "label": "帧协议",
+          "control": true
+        },
+        {
+          "a": "materials",
+          "b": "request_policy",
+          "label": "来源策略",
+          "control": true
+        },
+        {
+          "a": "authority",
+          "b": "gateway",
+          "label": "模型账本路径",
+          "control": true
+        },
+        {
+          "a": "authority",
+          "b": "executor",
+          "label": "共享任务路径",
+          "control": true
+        },
+        {
+          "a": "materials",
+          "b": "pipeline",
+          "label": "证据材料",
+          "control": false
+        }
+      ],
+      "note": "财务 CLI 与研究流水线并列，图不推断前者是后者必经步骤。模型 Docker 与固定策略 Docker 入口不同。共享执行库可实例化于不同 Authority；本次没有模型、网络或容器执行。"
+    }
+  ],
+  "inventory": [
+    {
+      "group": ".github",
+      "count": 2,
+      "anchored": 0,
+      "files": [
+        ".github/ISSUE_TEMPLATE/bug_report.md",
+        ".github/ISSUE_TEMPLATE/feature_request.md"
+      ]
+    },
+    {
+      "group": "ci_cd_deploy.py",
+      "count": 1,
+      "anchored": 1,
+      "files": [
+        "ci_cd_deploy.py"
+      ]
+    },
+    {
+      "group": "docker/feishu-research",
+      "count": 2,
+      "anchored": 1,
+      "files": [
+        "docker/feishu-research/Dockerfile",
+        "docker/feishu-research/requirements.txt"
+      ]
+    },
+    {
+      "group": "hooks",
+      "count": 2,
+      "anchored": 0,
+      "files": [
+        "hooks/pre-commit",
+        "hooks/pre-commit.bat"
+      ]
+    },
+    {
+      "group": "main.py",
+      "count": 1,
+      "anchored": 1,
+      "files": [
+        "main.py"
+      ]
+    },
+    {
+      "group": "pyproject.toml",
+      "count": 1,
+      "anchored": 0,
+      "files": [
+        "pyproject.toml"
+      ]
+    },
+    {
+      "group": "requirements.txt",
+      "count": 1,
+      "anchored": 0,
+      "files": [
+        "requirements.txt"
+      ]
+    },
+    {
+      "group": "scripts",
+      "count": 65,
+      "anchored": 4,
+      "files": [
+        "scripts/accept_personal_monitor.py",
+        "scripts/analyze_collar_robustness.py",
+        "scripts/audit_shared_runtime.py",
+        "scripts/backfill_ashare_sources.py",
+        "scripts/backfill_capital_cost_inputs.py",
+        "scripts/backfill_dataset_documents.py",
+        "scripts/backfill_point_in_time.py",
+        "scripts/backfill_reference_universe.py",
+        "scripts/backtest_510300_collar.py",
+        "scripts/backtest_capm_dcf_value.py",
+        "scripts/backtest_collar_nav_sizing.py",
+        "scripts/backtest_justified_pb_value.py",
+        "scripts/benchmark_shared_runtime.py",
+        "scripts/build_dataset_catalog.py",
+        "scripts/build_feishu_research_image.py",
+        "scripts/build_financial_context.py",
+        "scripts/build_fundamental_data.py",
+        "scripts/build_fundamental_data_v2.py",
+        "scripts/calibrate_capm_dcf_entry.py",
+        "scripts/check_baostock_access.py",
+        "scripts/check_feishu_research.py",
+        "scripts/check_full_comparison.py",
+        "scripts/cleanup.py",
+        "scripts/deploy_feishu_assistant.py",
+        "scripts/export_dataset_catalog.py",
+        "scripts/export_reusable_platform.py",
+        "scripts/fetch_capm_dcf_risk_free.py",
+        "scripts/fetch_industry_classification.py",
+        "scripts/financial_pipeline.py",
+        "scripts/import_capco_industry_history.py",
+        "scripts/import_csrc_industry_history.py",
+        "scripts/import_in_kind_settlement.py",
+        "scripts/justified_pb_ablation.py",
+        "scripts/merge_industry_histories.py",
+        "scripts/migrate_reference_execution_contract.py",
+        "scripts/ocr_financial_page.ps1",
+        "scripts/pack_shared_runtime_benchmark.py",
+        "scripts/personal_monitor_process.py",
+        "scripts/personal_monitor_shared_test.py",
+        "scripts/personal_monitor_transport.py",
+        "scripts/prepare_company_summary.py",
+        "scripts/push_dataset_snapshot.py",
+        "scripts/push_dataset_snapshot_sftp.py",
+        "scripts/refresh_csi_reference_manifest.py",
+        "scripts/refresh_monitoring_h1_fundamentals.py",
+        "scripts/render_pi_campaign_costs.py",
+        "scripts/research_inputs.py",
+        "scripts/research_render.py",
+        "scripts/research_report.py",
+        "scripts/research_rounds.py",
+        "scripts/run.bat",
+        "scripts/run.sh",
+        "scripts/run_company_summary.py",
+        "scripts/run_financial_subagent_batch.py",
+        "scripts/run_grouped_summary_sequence.py",
+        "scripts/run_native_company_summary.py",
+        "scripts/run_peer_research.py",
+        "scripts/run_personal_monitor_feishu_group_test.py",
+        "scripts/run_reference_universe_isolated.py",
+        "scripts/screen_csi300_500_justified_pb.py",
+        "scripts/screen_csi300_500_justified_pb_v3.py",
+        "scripts/screen_justified_pb_v4.py",
+        "scripts/server_init.sh",
+        "scripts/sync_server_market_data.py",
+        "scripts/validate_reference_universe_backfill.py"
+      ]
+    },
+    {
+      "group": "src",
+      "count": 5,
+      "anchored": 2,
+      "files": [
+        "src/README.md",
+        "src/__init__.py",
+        "src/markets.py",
+        "src/personal_monitor_runtime.py",
+        "src/platform_composition.py"
+      ]
+    },
+    {
+      "group": "src/agent_runtime",
+      "count": 3,
+      "anchored": 2,
+      "files": [
+        "src/agent_runtime/__init__.py",
+        "src/agent_runtime/contracts.py",
+        "src/agent_runtime/harness.py"
+      ]
+    },
+    {
+      "group": "src/backtest",
+      "count": 6,
+      "anchored": 3,
+      "files": [
+        "src/backtest/__init__.py",
+        "src/backtest/api.py",
+        "src/backtest/batch.py",
+        "src/backtest/engine.py",
+        "src/backtest/execution.py",
+        "src/backtest/in_kind.py"
+      ]
+    },
+    {
+      "group": "src/core",
+      "count": 15,
+      "anchored": 10,
+      "files": [
+        "src/core/__init__.py",
+        "src/core/build_info.py",
+        "src/core/config_store.py",
+        "src/core/data_fetcher.py",
+        "src/core/execution.py",
+        "src/core/execution_health.py",
+        "src/core/process_lock.py",
+        "src/core/ref_portfolio.py",
+        "src/core/report_cli.py",
+        "src/core/report_execution.py",
+        "src/core/report_quotes.py",
+        "src/core/runtime_files.py",
+        "src/core/runtime_service.py",
+        "src/core/schedule_manager.py",
+        "src/core/schedule_migration.py"
+      ]
+    },
+    {
+      "group": "src/data",
+      "count": 46,
+      "anchored": 11,
+      "files": [
+        "src/data/__init__.py",
+        "src/data/announcement_fetcher.py",
+        "src/data/backtest_data.py",
+        "src/data/baostock_access.py",
+        "src/data/cache_manager.py",
+        "src/data/cninfo_reports.py",
+        "src/data/content_fetcher.py",
+        "src/data/corporate_action_currency.py",
+        "src/data/corporate_action_sources.py",
+        "src/data/data_source.py",
+        "src/data/dataset_catalog.py",
+        "src/data/dataset_documents.py",
+        "src/data/disclosed_market_history.py",
+        "src/data/dividend_events.py",
+        "src/data/etf_valuation.py",
+        "src/data/evidence_text.py",
+        "src/data/fund_announcements.py",
+        "src/data/fund_corporate_actions.py",
+        "src/data/historical_fund_ke.py",
+        "src/data/historical_ke_filings.py",
+        "src/data/hk_announcements.py",
+        "src/data/hk_corporate_actions.py",
+        "src/data/in_kind_distributions.py",
+        "src/data/in_kind_estimation.py",
+        "src/data/in_kind_market_inputs.py",
+        "src/data/ke_history_store.py",
+        "src/data/listing_dates.py",
+        "src/data/llm/__init__.py",
+        "src/data/llm/analyzer.py",
+        "src/data/llm/base.py",
+        "src/data/llm/dividend_extractor.py",
+        "src/data/market_calendar.py",
+        "src/data/market_history.py",
+        "src/data/option_data.py",
+        "src/data/point_in_time_backfill.py",
+        "src/data/price_adjustments.py",
+        "src/data/quote_time.py",
+        "src/data/reference_universe_backfill.py",
+        "src/data/sgx.py",
+        "src/data/sgx_disclosures.py",
+        "src/data/source_screening.py",
+        "src/data/technical_indicators.py",
+        "src/data/tencent_market_history.py",
+        "src/data/us_announcements.py",
+        "src/data/us_market_history.py",
+        "src/data/web_crawler.py"
+      ]
+    },
+    {
+      "group": "src/data_hub",
+      "count": 9,
+      "anchored": 3,
+      "files": [
+        "src/data_hub/__init__.py",
+        "src/data_hub/http.py",
+        "src/data_hub/materials.py",
+        "src/data_hub/parsing.py",
+        "src/data_hub/pdf.py",
+        "src/data_hub/public_web.py",
+        "src/data_hub/quotes.py",
+        "src/data_hub/runtime.py",
+        "src/data_hub/storage.py"
+      ]
+    },
+    {
+      "group": "src/experiments",
+      "count": 3,
+      "anchored": 2,
+      "files": [
+        "src/experiments/__init__.py",
+        "src/experiments/ke_curve_render.py",
+        "src/experiments/ke_local_trial.py"
+      ]
+    },
+    {
+      "group": "src/fundamental_data",
+      "count": 19,
+      "anchored": 3,
+      "files": [
+        "src/fundamental_data/__init__.py",
+        "src/fundamental_data/api_client.py",
+        "src/fundamental_data/api_format.py",
+        "src/fundamental_data/api_io.py",
+        "src/fundamental_data/api_pipeline.py",
+        "src/fundamental_data/disclosure/__init__.py",
+        "src/fundamental_data/disclosure/absence.py",
+        "src/fundamental_data/disclosure/contract.py",
+        "src/fundamental_data/disclosure/gaps.py",
+        "src/fundamental_data/disclosure/layout.py",
+        "src/fundamental_data/disclosure/note_totals.py",
+        "src/fundamental_data/handoff.py",
+        "src/fundamental_data/history.py",
+        "src/fundamental_data/metadata.py",
+        "src/fundamental_data/model_context.py",
+        "src/fundamental_data/v2_history.py",
+        "src/fundamental_data/v2_schema.py",
+        "src/fundamental_data/v2_transport.py",
+        "src/fundamental_data/v2_view.py"
+      ]
+    },
+    {
+      "group": "src/fundamental_embedding",
+      "count": 14,
+      "anchored": 4,
+      "files": [
+        "src/fundamental_embedding/__init__.py",
+        "src/fundamental_embedding/api.py",
+        "src/fundamental_embedding/capco_industry.py",
+        "src/fundamental_embedding/capital_cost.py",
+        "src/fundamental_embedding/capital_market_data.py",
+        "src/fundamental_embedding/csrc_industry.py",
+        "src/fundamental_embedding/dataset.py",
+        "src/fundamental_embedding/dcf_entry_calibration.py",
+        "src/fundamental_embedding/industry.py",
+        "src/fundamental_embedding/industry_evaluation.py",
+        "src/fundamental_embedding/industry_history.py",
+        "src/fundamental_embedding/valuation_consensus_context.py",
+        "src/fundamental_embedding/valuation_context.py",
+        "src/fundamental_embedding/valuation_router.py"
+      ]
+    },
+    {
+      "group": "src/instruments",
+      "count": 12,
+      "anchored": 4,
+      "files": [
+        "src/instruments/__init__.py",
+        "src/instruments/audit.py",
+        "src/instruments/calculations.py",
+        "src/instruments/classifier.py",
+        "src/instruments/fund_providers.py",
+        "src/instruments/models.py",
+        "src/instruments/point_in_time.py",
+        "src/instruments/providers.py",
+        "src/instruments/reporting.py",
+        "src/instruments/resolver.py",
+        "src/instruments/statement_scope.py",
+        "src/instruments/vanguard_provider.py"
+      ]
+    },
+    {
+      "group": "src/interactive",
+      "count": 34,
+      "anchored": 8,
+      "files": [
+        "src/interactive/__init__.py",
+        "src/interactive/assistant/__init__.py",
+        "src/interactive/assistant/announcement_tools.py",
+        "src/interactive/assistant/client.py",
+        "src/interactive/assistant/command_tools.py",
+        "src/interactive/assistant/config_tools.py",
+        "src/interactive/assistant/data_tools.py",
+        "src/interactive/assistant/harness.py",
+        "src/interactive/assistant/image_composition.py",
+        "src/interactive/assistant/knowledge.py",
+        "src/interactive/assistant/manual_positions.py",
+        "src/interactive/assistant/personal_tools.py",
+        "src/interactive/assistant/position_images.py",
+        "src/interactive/assistant/project_tools.py",
+        "src/interactive/assistant/report_tools.py",
+        "src/interactive/assistant/repository.py",
+        "src/interactive/assistant/research.py",
+        "src/interactive/assistant/research_worker.py",
+        "src/interactive/assistant/runtime_support.py",
+        "src/interactive/assistant/service.py",
+        "src/interactive/assistant/settings.py",
+        "src/interactive/assistant/store.py",
+        "src/interactive/assistant/trigger_tools.py",
+        "src/interactive/assistant/web_search.py",
+        "src/interactive/command_dispatcher.py",
+        "src/interactive/command_parser.py",
+        "src/interactive/commands/__init__.py",
+        "src/interactive/commands/handlers.py",
+        "src/interactive/feishu_app.py",
+        "src/interactive/feishu_bot.py",
+        "src/interactive/feishu_handler.py",
+        "src/interactive/ingress.py",
+        "src/interactive/security.py",
+        "src/interactive/telegram_bot.py"
+      ]
+    },
+    {
+      "group": "src/model_gateway",
+      "count": 6,
+      "anchored": 2,
+      "files": [
+        "src/model_gateway/__init__.py",
+        "src/model_gateway/adapters.py",
+        "src/model_gateway/integrity.py",
+        "src/model_gateway/json_client.py",
+        "src/model_gateway/ledger.py",
+        "src/model_gateway/transport.py"
+      ]
+    },
+    {
+      "group": "src/models",
+      "count": 3,
+      "anchored": 1,
+      "files": [
+        "src/models/__init__.py",
+        "src/models/converters.py",
+        "src/models/schemas.py"
+      ]
+    },
+    {
+      "group": "src/notification",
+      "count": 13,
+      "anchored": 7,
+      "files": [
+        "src/notification/__init__.py",
+        "src/notification/announcement_context.py",
+        "src/notification/base.py",
+        "src/notification/brief_market.py",
+        "src/notification/daily_pdf.py",
+        "src/notification/email_notifier.py",
+        "src/notification/feishu_notifier.py",
+        "src/notification/manager.py",
+        "src/notification/receipts.py",
+        "src/notification/report_builders.py",
+        "src/notification/report_policy.py",
+        "src/notification/settings.py",
+        "src/notification/telegram_notifier.py"
+      ]
+    },
+    {
+      "group": "src/personal_monitor",
+      "count": 4,
+      "anchored": 1,
+      "files": [
+        "src/personal_monitor/__init__.py",
+        "src/personal_monitor/history.py",
+        "src/personal_monitor/store.py",
+        "src/personal_monitor/tasks.py"
+      ]
+    },
+    {
+      "group": "src/research_pipeline",
+      "count": 22,
+      "anchored": 8,
+      "files": [
+        "src/research_pipeline/__init__.py",
+        "src/research_pipeline/applicability.py",
+        "src/research_pipeline/audit.py",
+        "src/research_pipeline/cli.py",
+        "src/research_pipeline/common.py",
+        "src/research_pipeline/engine.py",
+        "src/research_pipeline/host.py",
+        "src/research_pipeline/integrity.py",
+        "src/research_pipeline/investigation.py",
+        "src/research_pipeline/legacy.py",
+        "src/research_pipeline/model_sandbox.py",
+        "src/research_pipeline/models.py",
+        "src/research_pipeline/observability.py",
+        "src/research_pipeline/parsing.py",
+        "src/research_pipeline/pricing.py",
+        "src/research_pipeline/recovery.py",
+        "src/research_pipeline/repair.py",
+        "src/research_pipeline/runtime.py",
+        "src/research_pipeline/sources.py",
+        "src/research_pipeline/stages.py",
+        "src/research_pipeline/store.py",
+        "src/research_pipeline/tools.py"
+      ]
+    },
+    {
+      "group": "src/search",
+      "count": 6,
+      "anchored": 4,
+      "files": [
+        "src/search/README.md",
+        "src/search/__init__.py",
+        "src/search/artifacts.py",
+        "src/search/config.py",
+        "src/search/contracts.py",
+        "src/search/workflow.py"
+      ]
+    },
+    {
+      "group": "src/session",
+      "count": 2,
+      "anchored": 1,
+      "files": [
+        "src/session/__init__.py",
+        "src/session/session_manager.py"
+      ]
+    },
+    {
+      "group": "src/shared_contracts",
+      "count": 2,
+      "anchored": 1,
+      "files": [
+        "src/shared_contracts/__init__.py",
+        "src/shared_contracts/authority.py"
+      ]
+    },
+    {
+      "group": "src/strategy",
+      "count": 26,
+      "anchored": 4,
+      "files": [
+        "src/strategy/README.md",
+        "src/strategy/__init__.py",
+        "src/strategy/api.py",
+        "src/strategy/capm_dcf_value_context.py",
+        "src/strategy/context_enrichment.py",
+        "src/strategy/features.py",
+        "src/strategy/fundamental_context.py",
+        "src/strategy/fundamental_panel.py",
+        "src/strategy/justified_pb_value_context.py",
+        "src/strategy/plugins/__init__.py",
+        "src/strategy/plugins/capm_dcf_value.py",
+        "src/strategy/plugins/causal_trend_allocation.py",
+        "src/strategy/plugins/condition_builders.py",
+        "src/strategy/plugins/justified_pb_value.py",
+        "src/strategy/plugins/ke_threshold_allocation.py",
+        "src/strategy/plugins/ma60_band.py",
+        "src/strategy/plugins/percentile.py",
+        "src/strategy/plugins/regime_pullback.py",
+        "src/strategy/plugins/simplified.py",
+        "src/strategy/plugins/technical_ensemble.py",
+        "src/strategy/plugins/valuation_aware_ensemble.py",
+        "src/strategy/registry.py",
+        "src/strategy/valuation_consensus_context_panel.py",
+        "src/strategy/valuation_context_kernel.py",
+        "src/strategy/valuation_context_panel.py",
+        "src/strategy/valuation_context_scorer.py"
+      ]
+    },
+    {
+      "group": "src/task_runtime",
+      "count": 4,
+      "anchored": 2,
+      "files": [
+        "src/task_runtime/__init__.py",
+        "src/task_runtime/authority.py",
+        "src/task_runtime/execution.py",
+        "src/task_runtime/request_policy.py"
+      ]
+    },
+    {
+      "group": "src/templates",
+      "count": 4,
+      "anchored": 1,
+      "files": [
+        "src/templates/appendix_methodology.md",
+        "src/templates/brief_email.html",
+        "src/templates/daily_email_mobile.html",
+        "src/templates/report_daily.tex"
+      ]
+    },
+    {
+      "group": "src/triggers",
+      "count": 33,
+      "anchored": 23,
+      "files": [
+        "src/triggers/__init__.py",
+        "src/triggers/announcement_admission.py",
+        "src/triggers/announcement_bot_service.py",
+        "src/triggers/announcement_categories.py",
+        "src/triggers/announcement_collection.py",
+        "src/triggers/announcement_dependencies.py",
+        "src/triggers/announcement_fetch_adapter.py",
+        "src/triggers/announcement_identity.py",
+        "src/triggers/announcement_keywords.py",
+        "src/triggers/announcement_payload.py",
+        "src/triggers/announcement_rule_schema.py",
+        "src/triggers/announcement_runtime.py",
+        "src/triggers/announcement_service.py",
+        "src/triggers/announcement_store.py",
+        "src/triggers/announcement_submit.py",
+        "src/triggers/catalog.py",
+        "src/triggers/data/announcement_categories/presets_v1.json",
+        "src/triggers/data/announcement_keywords/OpenCC-LICENSE",
+        "src/triggers/data/announcement_keywords/TSCharacters.txt",
+        "src/triggers/data/announcement_keywords/aliases.json",
+        "src/triggers/data/announcement_keywords/normalization_manifest.json",
+        "src/triggers/delivery.py",
+        "src/triggers/dividend_lifecycle.py",
+        "src/triggers/email_delivery.py",
+        "src/triggers/evaluator.py",
+        "src/triggers/facts.py",
+        "src/triggers/models.py",
+        "src/triggers/report_context.py",
+        "src/triggers/runtime.py",
+        "src/triggers/schedule.py",
+        "src/triggers/snapshots.py",
+        "src/triggers/store.py",
+        "src/triggers/telegram_delivery.py"
+      ]
+    },
+    {
+      "group": "src/utils",
+      "count": 7,
+      "anchored": 0,
+      "files": [
+        "src/utils/__init__.py",
+        "src/utils/etf_detector.py",
+        "src/utils/font_setup.py",
+        "src/utils/in_kind_reporting.py",
+        "src/utils/market_status.py",
+        "src/utils/random_monitor.py",
+        "src/utils/session_safety_check.py"
+      ]
+    },
+    {
+      "group": "tests",
+      "count": 534,
+      "anchored": 3,
+      "files": [
+        "tests/__init__.py",
+        "tests/conftest.py",
+        "tests/fixtures/announcements/000958/B_1225711244.pdf",
+        "tests/fixtures/announcements/000958/N_1224745368.pdf",
+        "tests/fixtures/announcements/000958/P_1224928525.pdf",
+        "tests/fixtures/announcements/000958/manifest.json",
+        "tests/fixtures/announcements/000958/metadata.json",
+        "tests/fixtures/announcements/cninfo_601088_202510_response.json",
+        "tests/fixtures/announcements/cninfo_601088_202510_response.source.json",
+        "tests/fixtures/announcements/p1b/design_contract.json",
+        "tests/fixtures/announcements/p1b/hkex_tencent_20261118_en.pdf",
+        "tests/fixtures/announcements/p1b/hkex_title_rows.json",
+        "tests/fixtures/announcements/p1b/manifest.json",
+        "tests/fixtures/announcements/p1b/sec_AAPL_submissions.json",
+        "tests/fixtures/announcements/p1b/sgx_C38U_page0_title_rows.json",
+        "tests/fixtures/announcements/p1b/sgx_XND_page0_title_rows.json",
+        "tests/fixtures/announcements/s1_legacy_normalize.json",
+        "tests/fixtures/baostock_profit_scope.json",
+        "tests/fixtures/fr_chapter_boundaries/000498_2019-12-31.json.gz",
+        "tests/fixtures/fr_chapter_boundaries/601800_2021-12-31_cashflow.json.gz",
+        "tests/fixtures/fr_chapter_boundaries/601800_2023-12-31_cashflow.json.gz",
+        "tests/fixtures/fr_chapter_boundaries/601800_2024-12-31.json.gz",
+        "tests/fixtures/fr_chapter_boundaries/601800_2025-12-31.json.gz",
+        "tests/fixtures/fr_chapter_boundaries/601800_2026-06-30.json.gz",
+        "tests/fixtures/fr_construction_repair/600039_2026-06-30.json",
+        "tests/fixtures/fr_construction_repair/600502_2020-12-31.json",
+        "tests/fixtures/fr_construction_repair/600502_2021-12-31.json",
+        "tests/fixtures/fr_construction_repair/601800_2019-12-31.json",
+        "tests/fixtures/fr_construction_repair/601800_2022-12-31.json",
+        "tests/fixtures/fr_liquor_scope/cccc_2023_statements.json",
+        "tests/fixtures/fr_liquor_scope/luzhou_absence.json",
+        "tests/fixtures/fr_liquor_scope/luzhou_inline_note.json",
+        "tests/fixtures/fr_liquor_scope/luzhou_same_year_dates.json",
+        "tests/fixtures/fr_liquor_scope/moutai_cross_page.json",
+        "tests/fixtures/fr_liquor_scope/moutai_disclosure_blanks.json",
+        "tests/fixtures/fr_liquor_scope/moutai_interest.json",
+        "tests/fixtures/fr_quarterly_ytd/000498_2017-09-30_report.json",
+        "tests/fixtures/fr_quarterly_ytd/000498_2017-12-31_old_report.json",
+        "tests/fixtures/fr_quarterly_ytd/000498_2018-09-30_report.json",
+        "tests/fixtures/fr_quarterly_ytd/000568_2018q3.json",
+        "tests/fixtures/fr_quarterly_ytd/2017-06-30_old_report.json",
+        "tests/fixtures/fr_quarterly_ytd/2017-12-31_old_report.json",
+        "tests/fixtures/fr_quarterly_ytd/600502_2018-06-30_old_report.json",
+        "tests/fixtures/fr_quarterly_ytd/600519_2018q3.json",
+        "tests/fixtures/fr_quarterly_ytd/cccc_2017h1_split_pair.json",
+        "tests/fixtures/fr_sparse_columns/000568_2024-12-31.json",
+        "tests/fixtures/fr_sparse_columns/000858_2026-06-30.json",
+        "tests/fixtures/fund_splits/512810_prior.txt",
+        "tests/fixtures/fund_splits/512810_result.txt",
+        "tests/fixtures/fund_splits/518660_prelisting_conversion.txt",
+        "tests/fixtures/fund_splits/sources.json",
+        "tests/fixtures/fundamental_data_v2/mixed_cells.json",
+        "tests/fixtures/fundamental_data_v2_contract/README.md",
+        "tests/fixtures/fundamental_data_v2_contract/blocks_2024.json",
+        "tests/fixtures/fundamental_data_v2_contract/blocks_2025.json",
+        "tests/fixtures/fundamental_data_v2_contract/examples.json",
+        "tests/fixtures/fundamental_data_v2_contract/invalid_cases.json",
+        "tests/fixtures/fundamental_quant/cccc_note_boundaries_20261022.json",
+        "tests/fixtures/hk_dividends/2020111900807.txt",
+        "tests/fixtures/hk_dividends/2025022000534.txt",
+        "tests/fixtures/hk_dividends/prospectus_page_38.txt",
+        "tests/fixtures/hk_dividends/sources.json",
+        "tests/fixtures/hkex/2026092901567.pdf",
+        "tests/fixtures/hkex/README.md",
+        "tests/fixtures/hkex/announcements_tencent_excerpt.html",
+        "tests/fixtures/hkex/announcements_tencent_excerpt.source.json",
+        "tests/fixtures/hkex/cash_implementation/00956_2018-06-12.txt",
+        "tests/fixtures/hkex/cash_implementation/00956_2019-06-13.txt",
+        "tests/fixtures/hkex/cash_implementation/00956_2020-10-15.txt",
+        "tests/fixtures/hkex/cash_implementation/00956_2021-05-24.txt",
+        "tests/fixtures/hkex/cash_implementation/01088_2018-06-28.txt",
+        "tests/fixtures/hkex/cash_implementation/01088_2019-06-27.txt",
+        "tests/fixtures/hkex/cash_implementation/01088_2020-06-04.txt",
+        "tests/fixtures/hkex/cash_implementation/01088_2021-06-30.txt",
+        "tests/fixtures/hkex/cash_implementation/README.md",
+        "tests/fixtures/hkex/cash_implementation/sources.json",
+        "tests/fixtures/hkex/ltn201804191437.pdf",
+        "tests/fixtures/in_kind_distributions/README.md",
+        "tests/fixtures/in_kind_distributions/jd_completion.txt",
+        "tests/fixtures/in_kind_distributions/jd_declaration.txt",
+        "tests/fixtures/in_kind_distributions/jd_etnet_dividend.html",
+        "tests/fixtures/in_kind_distributions/jd_etnet_source.json",
+        "tests/fixtures/in_kind_distributions/meituan_completion.txt",
+        "tests/fixtures/in_kind_distributions/meituan_declaration.txt",
+        "tests/fixtures/in_kind_distributions/sources.json",
+        "tests/fixtures/in_kind_distributions/tme_declaration.txt",
+        "tests/fixtures/listing_dates/hkex_2020_page61.source.json",
+        "tests/fixtures/listing_dates/hkex_2020_page61.txt",
+        "tests/fixtures/listing_dates/szse_fund_159655.source.json",
+        "tests/fixtures/longitudinal_manifest_aliases/peer_ah.json",
+        "tests/fixtures/longitudinal_manifest_aliases/peer_cccc.json",
+        "tests/fixtures/longitudinal_manifest_aliases/peer_sd.json",
+        "tests/fixtures/report_fixes/announcement_window/159209-002.json",
+        "tests/fixtures/report_fixes/announcement_window/159209-003.json",
+        "tests/fixtures/report_fixes/announcement_window/159209-004.json",
+        "tests/fixtures/report_fixes/announcement_window/159209-005.json",
+        "tests/fixtures/report_fixes/announcement_window/159209-006.json",
+        "tests/fixtures/report_fixes/announcement_window/159209-007.json",
+        "tests/fixtures/report_fixes/announcement_window/520550-001.json",
+        "tests/fixtures/report_fixes/announcement_window/README.md",
+        "tests/fixtures/report_fixes/announcement_window/manifest.json",
+        "tests/fixtures/report_fixes/cross_fund/README.md",
+        "tests/fixtures/report_fixes/cross_fund/manifest.json",
+        "tests/fixtures/report_fixes/cross_fund/production_distinct_documents.json",
+        "tests/fixtures/report_fixes/cross_fund/synthetic_same_document.json",
+        "tests/fixtures/report_fixes/display/README.md",
+        "tests/fixtures/report_fixes/display/c38u-history-2026-08-18.json",
+        "tests/fixtures/report_fixes/display/c38u-history-2026-08-19.json",
+        "tests/fixtures/report_fixes/display/manifest.json",
+        "tests/fixtures/report_fixes/display/production-date-replay.json",
+        "tests/fixtures/report_fixes/display/production-extracted.json",
+        "tests/fixtures/report_fixes/hk/00700_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/00728_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/00883_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/00956_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/01088_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/01339_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/01816_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/09999_etnet_dividend.html",
+        "tests/fixtures/report_fixes/hk/manifest.json",
+        "tests/fixtures/report_fixes/sgx/1UHKON8XKX3N0FGI.html",
+        "tests/fixtures/report_fixes/sgx/32M02IXHAEDKC7QB.html",
+        "tests/fixtures/report_fixes/sgx/3599DGVQRA2FOCIO.html",
+        "tests/fixtures/report_fixes/sgx/3KQIIA0H277YO0FH.html",
+        "tests/fixtures/report_fixes/sgx/9V2CZ1QN3UWKTPF5.html",
+        "tests/fixtures/report_fixes/sgx/A7RXVSVK5Z73UUCK.html",
+        "tests/fixtures/report_fixes/sgx/C38U.SI.details.json",
+        "tests/fixtures/report_fixes/sgx/C38U.SI.items.json",
+        "tests/fixtures/report_fixes/sgx/C38U_count.json",
+        "tests/fixtures/report_fixes/sgx/C38U_page0.json",
+        "tests/fixtures/report_fixes/sgx/C38U_page1.json",
+        "tests/fixtures/report_fixes/sgx/EXD4R5XO1IBM3MC2.html",
+        "tests/fixtures/report_fixes/sgx/G3B.SI.details.json",
+        "tests/fixtures/report_fixes/sgx/G3B.SI.items.json",
+        "tests/fixtures/report_fixes/sgx/G3B_count.json",
+        "tests/fixtures/report_fixes/sgx/G3B_page0.json",
+        "tests/fixtures/report_fixes/sgx/GKH8ICL1UO5FXGI3.html",
+        "tests/fixtures/report_fixes/sgx/GREZJ8LO3HGV35NB.html",
+        "tests/fixtures/report_fixes/sgx/I0DU7UP06NKN2SNA.html",
+        "tests/fixtures/report_fixes/sgx/JSOQS84FWJ3XT2C5.html",
+        "tests/fixtures/report_fixes/sgx/O41MSC7AZI8W4J2S.html",
+        "tests/fixtures/report_fixes/sgx/QLMWLZWQ0FFBH5R3.html",
+        "tests/fixtures/report_fixes/sgx/README.md",
+        "tests/fixtures/report_fixes/sgx/UBP3WJVT1SMZ45HB.html",
+        "tests/fixtures/report_fixes/sgx/XND.SI.details.json",
+        "tests/fixtures/report_fixes/sgx/XND.SI.items.json",
+        "tests/fixtures/report_fixes/sgx/XND_count.json",
+        "tests/fixtures/report_fixes/sgx/XND_page0.json",
+        "tests/fixtures/report_fixes/sgx/XUS.SI.details.json",
+        "tests/fixtures/report_fixes/sgx/XUS.SI.items.json",
+        "tests/fixtures/report_fixes/sgx/XUS_count.json",
+        "tests/fixtures/report_fixes/sgx/XUS_page0.json",
+        "tests/fixtures/report_fixes/sgx/attachment_3ce1a53423228347.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_5d11c7923730a320.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_6d64905cb17b40dc.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_6d93a66de0353507.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_803060554e296826.pdf",
+        "tests/fixtures/report_fixes/sgx/attachment_8740f522685e3e4f.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_9594d60d29cf6a48.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_971c25d897a33dd0.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_b481daccde50f568.pdf",
+        "tests/fixtures/report_fixes/sgx/attachment_c93834349e8dba71.redirect.html",
+        "tests/fixtures/report_fixes/sgx/attachment_caf12d1a1b11d4db.redirect.html",
+        "tests/fixtures/report_fixes/sgx/c38u_20250815_cumulative_manifest.json",
+        "tests/fixtures/report_fixes/sgx/c38u_20250815_cumulative_text.txt",
+        "tests/fixtures/report_fixes/sgx/c38u_20260206_distribution_pdf.txt",
+        "tests/fixtures/report_fixes/sgx/c38u_20260430_distribution_pdf.txt",
+        "tests/fixtures/report_fixes/sgx/c38u_20260812_distribution_pdf.txt",
+        "tests/fixtures/report_fixes/sgx/fileopen_bafb88f646d19293.pdf",
+        "tests/fixtures/report_fixes/sgx/manifest.json",
+        "tests/fixtures/report_fixes/sgx/official_appconfig.json",
+        "tests/fixtures/research_pipeline/history_excerpt.json",
+        "tests/fixtures/research_pipeline/manifest.json",
+        "tests/fixtures/research_release/README.md",
+        "tests/fixtures/research_release/data/fundamental_quant/public_history/ranges/a_share_000568_2026-10-23_2026-10-23_tencent_raw.json",
+        "tests/fixtures/research_release/data/fundamental_quant/public_history/ranges/a_share_600039_2026-10-23_2026-10-23_tencent_raw.json",
+        "tests/fixtures/research_release/market_snapshot.md",
+        "tests/fixtures/research_release/peer/完整分析.md",
+        "tests/fixtures/research_release/stage3/manifest.json",
+        "tests/fixtures/research_release/stage3/模型输入.md",
+        "tests/fixtures/research_rounds/companies.json",
+        "tests/fixtures/sgx/announcements_C38U.json",
+        "tests/fixtures/sgx/announcements_G3B.json",
+        "tests/fixtures/sgx/cict_annual_april.html",
+        "tests/fixtures/sgx/cict_annual_march.html",
+        "tests/fixtures/sgx/cict_page1.json",
+        "tests/fixtures/sgx/g3b_annual.html",
+        "tests/fixtures/sgx/official_appconfig.json",
+        "tests/fixtures/vanguard_identity/sources.json",
+        "tests/fixtures/vanguard_identity/with_metadata.html.gz",
+        "tests/fixtures/vanguard_identity/without_metadata.html.gz",
+        "tests/integration/__init__.py",
+        "tests/integration/test_feishu_real_data.py",
+        "tests/integration/test_session_flow.py",
+        "tests/interactive/__init__.py",
+        "tests/interactive/conftest.py",
+        "tests/interactive/test_announcement_tools.py",
+        "tests/interactive/test_assistant_acceptance.py",
+        "tests/interactive/test_assistant_audit_regression.py",
+        "tests/interactive/test_assistant_business_data.py",
+        "tests/interactive/test_assistant_command_tools.py",
+        "tests/interactive/test_assistant_config.py",
+        "tests/interactive/test_assistant_conversation_store.py",
+        "tests/interactive/test_assistant_core.py",
+        "tests/interactive/test_assistant_dataset_catalog.py",
+        "tests/interactive/test_assistant_fundamental_guard.py",
+        "tests/interactive/test_assistant_harness.py",
+        "tests/interactive/test_assistant_knowledge.py",
+        "tests/interactive/test_assistant_report_tool.py",
+        "tests/interactive/test_assistant_repository.py",
+        "tests/interactive/test_assistant_research.py",
+        "tests/interactive/test_assistant_research_answers.py",
+        "tests/interactive/test_assistant_routing.py",
+        "tests/interactive/test_assistant_service.py",
+        "tests/interactive/test_assistant_triggers.py",
+        "tests/interactive/test_assistant_web_search.py",
+        "tests/interactive/test_backtest_handler.py",
+        "tests/interactive/test_command_parser.py",
+        "tests/interactive/test_deepseek_search.py",
+        "tests/interactive/test_feishu_app.py",
+        "tests/interactive/test_feishu_bot.py",
+        "tests/interactive/test_image_composition.py",
+        "tests/interactive/test_ingress_command_boundary.py",
+        "tests/interactive/test_personal_feishu_group_test.py",
+        "tests/interactive/test_personal_images.py",
+        "tests/interactive/test_personal_monitor_native_profile.py",
+        "tests/interactive/test_ref_date_confirmation_flow.py",
+        "tests/interactive/test_report_configuration_snapshot.py",
+        "tests/interactive/test_report_tools.py",
+        "tests/interactive/test_retired_bridge_successors.py",
+        "tests/interactive/test_security.py",
+        "tests/interactive/test_shared_conversation.py",
+        "tests/interactive/test_shared_conversation_regressions.py",
+        "tests/interactive/test_shared_dispatch.py",
+        "tests/interactive/test_shared_personal_routing.py",
+        "tests/interactive/test_sqlite_connection_provider.py",
+        "tests/interactive/test_structured_management.py",
+        "tests/interactive/test_telegram_bot.py",
+        "tests/interactive/test_trigger_tools.py",
+        "tests/interactive/test_unified_trigger_notifications.py",
+        "tests/notification/test_announcement_context_rendering.py",
+        "tests/notification/test_bot_reports_without_curves.py",
+        "tests/notification/test_brief_render_dependencies.py",
+        "tests/notification/test_build_version_display.py",
+        "tests/notification/test_channel_initialization.py",
+        "tests/notification/test_channel_receipts.py",
+        "tests/notification/test_cninfo_fund_windows.py",
+        "tests/notification/test_daily_event_consistency.py",
+        "tests/notification/test_daily_redesign.py",
+        "tests/notification/test_email_archive_identity.py",
+        "tests/notification/test_fund_announcement_coverage.py",
+        "tests/notification/test_fund_announcement_policy.py",
+        "tests/notification/test_fund_event_rows.py",
+        "tests/notification/test_fund_report_flow.py",
+        "tests/notification/test_quote_quality_rendering.py",
+        "tests/notification/test_returns_only_reports.py",
+        "tests/personal_monitor/conftest.py",
+        "tests/personal_monitor/test_account_creation_authority.py",
+        "tests/personal_monitor/test_assistant_flow.py",
+        "tests/personal_monitor/test_correction_ux.py",
+        "tests/personal_monitor/test_holdings_query.py",
+        "tests/personal_monitor/test_manual_confirmation_sources.py",
+        "tests/personal_monitor/test_manual_correction_semantics.py",
+        "tests/personal_monitor/test_manual_message_evidence.py",
+        "tests/personal_monitor/test_manual_positions.py",
+        "tests/personal_monitor/test_message_sources.py",
+        "tests/personal_monitor/test_position_history.py",
+        "tests/personal_monitor/test_registered_tasks.py",
+        "tests/personal_monitor/test_store.py",
+        "tests/research_investigation_support.py",
+        "tests/research_known_price_fixtures.py",
+        "tests/research_release_support.py",
+        "tests/research_round_fixtures.py",
+        "tests/research_theme_fixtures.py",
+        "tests/research_valuation_fixtures.py",
+        "tests/test_agent_runtime_portability.py",
+        "tests/test_alert_config_contract.py",
+        "tests/test_announcement_dividend_classification.py",
+        "tests/test_announcement_fetcher_status.py",
+        "tests/test_backfill_ashare_sources.py",
+        "tests/test_backfill_company_parallel.py",
+        "tests/test_backfill_point_in_time_script.py",
+        "tests/test_backtest_data_and_optimizer_report.py",
+        "tests/test_backtest_market_cutoff.py",
+        "tests/test_backtest_recovery.py",
+        "tests/test_baostock_access.py",
+        "tests/test_baostock_point_in_time_mapping.py",
+        "tests/test_baostock_profit_scope.py",
+        "tests/test_baostock_provider_access.py",
+        "tests/test_brief_market_hours.py",
+        "tests/test_brief_report.py",
+        "tests/test_build_info.py",
+        "tests/test_builder_no_lookahead.py",
+        "tests/test_business_data_tools.py",
+        "tests/test_calibrate_capm_dcf_entry.py",
+        "tests/test_capco_industry.py",
+        "tests/test_capital_cost.py",
+        "tests/test_capital_market_data.py",
+        "tests/test_capm_dcf_value_strategy.py",
+        "tests/test_cash_tier_trade_plan.py",
+        "tests/test_causal_trend_allocation.py",
+        "tests/test_ci_cd_deploy_prechecks.py",
+        "tests/test_ci_cd_deploy_runtime_service.py",
+        "tests/test_cninfo_interim_report.py",
+        "tests/test_cninfo_reports.py",
+        "tests/test_company_summary_execution.py",
+        "tests/test_company_summary_preparation.py",
+        "tests/test_config_store.py",
+        "tests/test_configuration_save_scope.py",
+        "tests/test_corporate_action_currency.py",
+        "tests/test_corporate_action_rounding.py",
+        "tests/test_corporate_action_sources.py",
+        "tests/test_csrc_industry.py",
+        "tests/test_cumulative_financial_gap.py",
+        "tests/test_daily_email_density.py",
+        "tests/test_daily_email_layout.py",
+        "tests/test_daily_pdf_compile.py",
+        "tests/test_data_fetcher_indicators.py",
+        "tests/test_data_hub_authority.py",
+        "tests/test_data_hub_http.py",
+        "tests/test_data_hub_pit.py",
+        "tests/test_data_recovery_deploy_gate.py",
+        "tests/test_data_source.py",
+        "tests/test_data_source_health.py",
+        "tests/test_dataset_catalog.py",
+        "tests/test_dataset_documents.py",
+        "tests/test_dcf_entry_calibration.py",
+        "tests/test_deploy_feishu_assistant.py",
+        "tests/test_deploy_optimizer_config.py",
+        "tests/test_disclosed_market_routing.py",
+        "tests/test_dividend_events.py",
+        "tests/test_dividend_fetching.py",
+        "tests/test_email_daily_mode.py",
+        "tests/test_email_fmt.py",
+        "tests/test_email_regressions.py",
+        "tests/test_etf_valuation.py",
+        "tests/test_evidence_search.py",
+        "tests/test_execution_backend_requirement.py",
+        "tests/test_execution_health.py",
+        "tests/test_execution_store_initialization.py",
+        "tests/test_export_dataset_catalog.py",
+        "tests/test_extension_api.py",
+        "tests/test_feature_registry_and_batch.py",
+        "tests/test_feishu_notifier.py",
+        "tests/test_fetch_capm_dcf_risk_free.py",
+        "tests/test_financial_context_retention.py",
+        "tests/test_financial_model_context.py",
+        "tests/test_financial_pipeline.py",
+        "tests/test_financial_subagent_batch.py",
+        "tests/test_fixed_report_retirement.py",
+        "tests/test_fr_chapter_boundaries.py",
+        "tests/test_fr_construction_repair.py",
+        "tests/test_fr_disclosure_gaps.py",
+        "tests/test_fr_disclosure_gate.py",
+        "tests/test_fr_liquor_scope.py",
+        "tests/test_fr_note_boundaries.py",
+        "tests/test_fr_packs.py",
+        "tests/test_fr_packs_engineering.py",
+        "tests/test_fr_quarterly_ytd.py",
+        "tests/test_fr_sparse_columns.py",
+        "tests/test_full_comparison_audit.py",
+        "tests/test_fund_corporate_actions.py",
+        "tests/test_fund_profile_provider.py",
+        "tests/test_fundamental_context.py",
+        "tests/test_fundamental_data.py",
+        "tests/test_fundamental_data_api.py",
+        "tests/test_fundamental_data_v2.py",
+        "tests/test_fundamental_embedding.py",
+        "tests/test_fundamental_panel.py",
+        "tests/test_grouped_summary_sequence.py",
+        "tests/test_historical_fund_ke.py",
+        "tests/test_historical_ke_filings.py",
+        "tests/test_hk_announcements.py",
+        "tests/test_hk_cash_implementation_notices.py",
+        "tests/test_hk_corporate_actions.py",
+        "tests/test_hk_listing_dates.py",
+        "tests/test_hk_stock_sources.py",
+        "tests/test_import_smoke.py",
+        "tests/test_in_kind_ledger.py",
+        "tests/test_in_kind_market_inputs.py",
+        "tests/test_in_kind_sources.py",
+        "tests/test_industry_evaluation.py",
+        "tests/test_industry_features.py",
+        "tests/test_industry_history.py",
+        "tests/test_instrument_audit.py",
+        "tests/test_isolated_public_imports.py",
+        "tests/test_justified_pb_value.py",
+        "tests/test_ke_batch_execution.py",
+        "tests/test_ke_history_store.py",
+        "tests/test_ke_local_trial.py",
+        "tests/test_ke_report_runtime.py",
+        "tests/test_ke_threshold_allocation.py",
+        "tests/test_listing_dates.py",
+        "tests/test_llm_json_isolation.py",
+        "tests/test_ma60_band_strategy.py",
+        "tests/test_make_signals.py",
+        "tests/test_manual_walk_forward_evaluation.py",
+        "tests/test_market_benchmark_context.py",
+        "tests/test_market_history_recovery.py",
+        "tests/test_market_optimizer_config.py",
+        "tests/test_market_status.py",
+        "tests/test_model_gateway.py",
+        "tests/test_model_gateway_tool_capture.py",
+        "tests/test_native_company_summary.py",
+        "tests/test_notification_switches.py",
+        "tests/test_notifier_manager.py",
+        "tests/test_option_collar.py",
+        "tests/test_option_data.py",
+        "tests/test_pdf_saving.py",
+        "tests/test_peer_research_execution.py",
+        "tests/test_personal_monitor_runtime.py",
+        "tests/test_placement.py",
+        "tests/test_point_in_time_backfill_resume.py",
+        "tests/test_point_in_time_data.py",
+        "tests/test_portfolio_strategy.py",
+        "tests/test_push_dataset_snapshot.py",
+        "tests/test_push_dataset_snapshot_sftp.py",
+        "tests/test_raw_qfq_execution_contract.py",
+        "tests/test_realtime_quote.py",
+        "tests/test_ref_date.py",
+        "tests/test_ref_manual_position.py",
+        "tests/test_ref_portfolio.py",
+        "tests/test_ref_portfolio_corporate_actions.py",
+        "tests/test_reference_execution_migration.py",
+        "tests/test_reference_trade_plan.py",
+        "tests/test_reference_universe_backfill.py",
+        "tests/test_reference_universe_isolated_script.py",
+        "tests/test_reference_valuation.py",
+        "tests/test_refresh_csi_reference_manifest.py",
+        "tests/test_refresh_monitoring_h1_fundamentals.py",
+        "tests/test_regime_pullback.py",
+        "tests/test_report_execution.py",
+        "tests/test_report_execution_ownership.py",
+        "tests/test_report_quote_entrypoints.py",
+        "tests/test_report_quote_quality.py",
+        "tests/test_report_start_intent.py",
+        "tests/test_research_authority_queue.py",
+        "tests/test_research_generic_scope.py",
+        "tests/test_research_latest_price.py",
+        "tests/test_research_pipeline_applicability.py",
+        "tests/test_research_pipeline_audit.py",
+        "tests/test_research_pipeline_flow.py",
+        "tests/test_research_pipeline_fund_sources.py",
+        "tests/test_research_pipeline_history_flow.py",
+        "tests/test_research_pipeline_host.py",
+        "tests/test_research_pipeline_integrity.py",
+        "tests/test_research_pipeline_investigation.py",
+        "tests/test_research_pipeline_investigation_flow.py",
+        "tests/test_research_pipeline_investigation_io.py",
+        "tests/test_research_pipeline_parsing_sources.py",
+        "tests/test_research_pipeline_pricing.py",
+        "tests/test_research_pipeline_recovery.py",
+        "tests/test_research_pipeline_repair_observability.py",
+        "tests/test_research_pipeline_runtime.py",
+        "tests/test_research_pipeline_task_pages.py",
+        "tests/test_research_report.py",
+        "tests/test_research_retirement.py",
+        "tests/test_research_schedule_retirement.py",
+        "tests/test_research_theme_layout.py",
+        "tests/test_research_three_rounds.py",
+        "tests/test_research_valuation_form.py",
+        "tests/test_retired_source_stubs.py",
+        "tests/test_reusable_platform_boundaries.py",
+        "tests/test_reusable_platform_export.py",
+        "tests/test_runtime_files.py",
+        "tests/test_runtime_profile_handoff.py",
+        "tests/test_runtime_service.py",
+        "tests/test_runtime_service_announcements.py",
+        "tests/test_schedule_manager.py",
+        "tests/test_schedule_migration.py",
+        "tests/test_score_engine.py",
+        "tests/test_sgx_disclosures.py",
+        "tests/test_sgx_dividend_events.py",
+        "tests/test_sgx_report_contract.py",
+        "tests/test_sgx_source.py",
+        "tests/test_shared_execution.py",
+        "tests/test_shared_quotes.py",
+        "tests/test_skip_settings.py",
+        "tests/test_source_screening.py",
+        "tests/test_startup_notification.py",
+        "tests/test_strategy_artifact_reads.py",
+        "tests/test_strategy_pipeline.py",
+        "tests/test_sync_server_market_data.py",
+        "tests/test_task_runtime_policy.py",
+        "tests/test_technical_ensemble_events.py",
+        "tests/test_telegram_notifier.py",
+        "tests/test_unified_evaluation_contract.py",
+        "tests/test_unified_fill_policy.py",
+        "tests/test_us_announcements.py",
+        "tests/test_us_market_history.py",
+        "tests/test_validate_reference_universe_backfill.py",
+        "tests/test_valuation_aware_ensemble.py",
+        "tests/test_valuation_consensus_context.py",
+        "tests/test_valuation_consensus_context_panel.py",
+        "tests/test_valuation_context.py",
+        "tests/test_valuation_context_panel.py",
+        "tests/test_valuation_context_scorer.py",
+        "tests/test_valuation_router.py",
+        "tests/test_vanguard_identity_cache.py",
+        "tests/test_vanguard_provider.py",
+        "tests/triggers/test_action_page.py",
+        "tests/triggers/test_announcement_admission.py",
+        "tests/triggers/test_announcement_bot_service.py",
+        "tests/triggers/test_announcement_categories.py",
+        "tests/triggers/test_announcement_collection.py",
+        "tests/triggers/test_announcement_dependencies.py",
+        "tests/triggers/test_announcement_fetch_adapter.py",
+        "tests/triggers/test_announcement_identity.py",
+        "tests/triggers/test_announcement_keywords.py",
+        "tests/triggers/test_announcement_rule_schema.py",
+        "tests/triggers/test_announcement_runtime.py",
+        "tests/triggers/test_announcement_service.py",
+        "tests/triggers/test_announcement_store.py",
+        "tests/triggers/test_core.py",
+        "tests/triggers/test_dividend_fact_adapter.py",
+        "tests/triggers/test_dividend_lifecycle.py",
+        "tests/triggers/test_dividend_payment.py",
+        "tests/triggers/test_trigger_card_contract.py",
+        "tests/triggers/test_trigger_catalog.py",
+        "tests/triggers/test_trigger_coalescing.py",
+        "tests/triggers/test_trigger_collection_cadence.py",
+        "tests/triggers/test_trigger_connection_lifetime.py",
+        "tests/triggers/test_trigger_daily_context.py",
+        "tests/triggers/test_trigger_email_delivery.py",
+        "tests/triggers/test_trigger_facts.py",
+        "tests/triggers/test_trigger_idle.py",
+        "tests/triggers/test_trigger_runtime.py",
+        "tests/triggers/test_trigger_snapshots.py",
+        "tests/triggers/test_trigger_transport_diagnostics.py",
+        "tests/triggers/test_worker_binding_status.py",
+        "tests/validation/__init__.py",
+        "tests/validation/conftest.py",
+        "tests/validation/test_session_safety.py",
+        "tests/validation/test_utils.py"
+      ]
+    },
+    {
+      "group": "tools/feishu-pi",
+      "count": 8,
+      "anchored": 3,
+      "files": [
+        "tools/feishu-pi/.gitignore",
+        "tools/feishu-pi/README.md",
+        "tools/feishu-pi/bridge.mjs",
+        "tools/feishu-pi/bridge.test.mjs",
+        "tools/feishu-pi/framing.mjs",
+        "tools/feishu-pi/package-lock.json",
+        "tools/feishu-pi/package.json",
+        "tools/feishu-pi/shared-runtime.mjs"
+      ]
+    }
+  ],
+  "commit": "38b200a5ff079f8f993cd43074ad19d3d54bab81",
+  "branch": "master",
+  "audited": "2026-12-11",
+  "uniqueFiles": 120,
+  "counts": {
+    "nodes": 72,
+    "appearances": 100,
+    "edges": 80,
+    "sourceFiles": 298,
+    "inventoryFiles": 915
+  }
+}

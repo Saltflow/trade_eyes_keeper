@@ -1,0 +1,14 @@
+{
+  "browser": "Edg/157.0.4341.60",
+  "url": "",
+  "offline": true,
+  "checks": [],
+  "consoleErrors": [],
+  "exceptions": [],
+  "requests": [],
+  "labelOverflow": [],
+  "passed": false,
+  "failure": "Error: CDP timeout: Page.enable\n    at Timeout._onTimeout (E:\\CodeBases\\trade_eyes_keeper\\docs\\architecture\\check_render.cjs:16:65)\n    at listOnTimeout (node:internal/timers:588:17)\n    at process.processTimers (node:internal/timers:523:7)",
+  "finishedAt": "2026-12-11T14:53:39.963Z",
+  "temporaryProfile": "E:\\CodeBases\\trade_eyes_keeper\\docs\\architecture\\.render-profile-Rb1w5z"
+}
