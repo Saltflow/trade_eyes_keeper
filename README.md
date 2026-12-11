@@ -201,11 +201,11 @@ python -X utf8 -m pytest tests/interactive/test_security.py
 | **统一研究与共享底座** | 已提交本地实现 | 持久研究任务、跨批资料与产物复用、模型请求证据和费用、Pi 维修、五个公共包导出；[研究验收](docs/development/research_pipeline_acceptance_20261101.md)、[平台验收](docs/development/reusable_platform_acceptance_20261101.md) |
 | **调查建模扩展** | 工作区实现，含未提交改动 | 调查补证、隔离 Python 计算、研究交接及一次审阅返工；[设计与使用边界](docs/design/research_investigation.md) |
 | **可配置回测区间** | ✅ 已完成 | `/backtest 代码 起 止` 自动准备指标预热、raw/qfq、公司行为与基准，缺失时补数后执行严格校验 |
-| **标的画像与审计** | 🔄 进行中 | 公司财务推导、ETF/REIT/商品/债券类型化画像，以及带发布日期和防前视约束的 point-in-time 数据回填 |
 | **港股税后现金分红** | ✅ 已完成（P1） | `hk: 20%` 账户层保守预扣率进入 raw 成交/qfq 信号/显式现金流合同；策略、静态基准、外部基准与参考持仓均记录税前、税额与税后现金，缺少因果公告日的分红 fail closed |
 | **跨股票实物分派** | v1.20.0 | 统一权益/交付/结算账本；显式港股通估算政策与实际凭据分开，支持名义持有人现金分摊及原始分段选举。三次腾讯事件对账、原配置三市场完整搜参与报告验收完成，未晋升策略；见[实施记录](docs/development/in_kind_ledger_20261031.md)与[发布记录](docs/development/in_kind_release_20261031.md) |
 | **旧基本面研究与实验** | 已退役 / 终止 | 当前工作区 `fundamental_quant` 仅保留历史只读入口；旧 MOE、评分和 Ke 实验终止。新研究编排、仍有消费者的估值适配各有独立边界，见[研究退役说明](docs/development/research_retirement_20261024.md)与[实验终止记录](docs/development/failed_quant_experiments_retirement_20261030.md) |
-| **周粒度降载** | ⏸ 暂缓（P5） | 默认日粒度；只在压测证明服务器超出负载阈值后评估周聚合、周高买入/周低卖出方案 |
+
+Roadmap 边界：研究/估值/画像/资产负债表与搜参能力由独立 xborder 仓库承接，不在本仓库 roadmap；现有入口仍按源码保留。只读整合方案见 [XBorder 整合设计](docs/design/xborder_integration.md)（设计，未实现）。
 
 研究性功能不自动修改参考持仓。已下线的优化、晋升与激活流程不再提供执行入口；历史运行只供读取。
 

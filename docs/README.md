@@ -7,6 +7,7 @@
 | 文档 | 内容 |
 |---|---|
 | [架构图独立页](architecture_overview.md) | 当前源码总图与业务分图；五个可复用包、队列/账本归属、触发器、Ke 展示、统一研究及历史环境证据 |
+| [XBorder 整合设计](design/xborder_integration.md) | 只读快照、触发器事实、日报 overlay、身份映射、数据共享与部署选项；契约草案，未实现 |
 | [架构与模块职责](architecture.md) | 当前执行机制、业务合同、发布边界与依赖债务 |
 | [数据/Pi/执行底座新旧对比](design/reusable_data_research_runtime.md) | 迁移前重复归属、目标边界与本地实现映射；生产尚未发布 |
 | [共享资料与可复用平台使用](guide/reusable_platform.md) | 本地统一authority、资料引用、全局容量、模型网关、Pi注入和跨命名空间源包导出；生产尚未发布 |
