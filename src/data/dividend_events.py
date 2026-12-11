@@ -327,9 +327,12 @@ def _finite_positive(value: object) -> float | None:
 
 
 def _event_status(
-    ex_date: date | None, payment_date: date | None, as_of: date, *, public=False
+    ex_date: date | None, payment_date: date | None, as_of: date, *,
+    public=False, include_ex_date_only=False
 ) -> str | None:
     """Classify only the two actionable stages requested by the report."""
+    if public and include_ex_date_only and ex_date is not None and payment_date is None:
+        return "公开除权计划（派息日待确认/缺少）"
     if public and payment_date is not None:
         return "公开派息计划"
     if ex_date is None or payment_date is None:
@@ -469,7 +472,7 @@ def _sgx_amount(fields: dict) -> tuple[Fraction, str]:
     return amounts[0]
 
 
-def _sgx_component(detail: dict) -> dict:
+def _sgx_component(detail: dict, *, include_ex_date_only=False) -> dict:
     """Interpret only the selected version's official structured fields."""
     fields = detail["fields"]
     title = _sgx_field(fields, "announcement title")
@@ -499,8 +502,9 @@ def _sgx_component(detail: dict) -> dict:
     ):
         raise _SGXDividendError("conflicting_cancellation_status")
     amount, currency = _sgx_amount(fields)
-    ex_date, payment_date = _sgx_day(fields, "ex date"), _sgx_day(fields, "pay date")
-    if payment_date < ex_date:
+    ex_date = _sgx_day(fields, "ex date")
+    payment_date = _sgx_day(fields, "pay date", required=not include_ex_date_only)
+    if payment_date and payment_date < ex_date:
         raise _SGXDividendError("invalid_date_order")
     period = _sgx_field(fields, "dividend/ distribution period", required=False)
     if period:
@@ -870,6 +874,7 @@ class DailyDividendEventResolver:
         stock_data: pd.DataFrame | None,
         *,
         as_of: date | None = None,
+        include_ex_date_only: bool = False,
         before_read: Callable[[], object] | None = None,
     ) -> dict:
         """Read public dates without the pending-report display expiry.
@@ -877,6 +882,11 @@ class DailyDividendEventResolver:
         Coverage describes each source read, not a claim that every distribution
         has been acquired. Missing rows alone never establish cancellation.
         """
+        if type(include_ex_date_only) is not bool:
+            raise TypeError("include_ex_date_only must be boolean")
+        public_options = {"public": True}
+        if include_ex_date_only:
+            public_options["include_ex_date_only"] = True
         report_date = as_of or datetime.now(ZoneInfo("Asia/Shanghai")).date()
         self.sgx_dividend_coverage = {}
         observed = datetime.now(timezone.utc).isoformat()
@@ -887,13 +897,13 @@ class DailyDividendEventResolver:
                 (
                     "announcement",
                     lambda c=code: self._announcement_events(
-                        {c: (announcements or {}).get(c, [])}, report_date, public=True
+                        {c: (announcements or {}).get(c, [])}, report_date, **public_options
                     ),
                 ),
                 (
                     "stored_corporate_action",
                     lambda c=code: self._stored_action_events(
-                        [c], report_date, public=True
+                        [c], report_date, **public_options
                     ),
                 ),
             ]
@@ -902,7 +912,7 @@ class DailyDividendEventResolver:
                     (
                         "fund_distribution",
                         lambda c=code: self._mainland_fund_events(
-                            c, report_date, public=True
+                            c, report_date, **public_options
                         ),
                     )
                 )
@@ -911,7 +921,7 @@ class DailyDividendEventResolver:
                     (
                         "hk_dividend_schedule",
                         lambda c=code: self._hk_dividend_events(
-                            c, report_date, public=True
+                            c, report_date, **public_options
                         ),
                     )
                 )
@@ -920,7 +930,7 @@ class DailyDividendEventResolver:
                     (
                         SGX_DIVIDEND_SOURCE,
                         lambda c=code: self._sgx_dividend_events(
-                            c, report_date, public=True, before_read=before_read
+                            c, report_date, **public_options, before_read=before_read
                         ),
                     )
                 )
@@ -929,7 +939,7 @@ class DailyDividendEventResolver:
                     (
                         "yahoo_calendar",
                         lambda c=code: self._yahoo_etf_events(
-                            c, report_date, public=True
+                            c, report_date, **public_options
                         ),
                     )
                 )
@@ -1145,7 +1155,8 @@ class DailyDividendEventResolver:
         }
 
     def _announcement_events(
-        self, announcements: dict[str, list] | None, as_of: date, *, public=False
+        self, announcements: dict[str, list] | None, as_of: date, *,
+        public=False, include_ex_date_only=False
     ) -> list[dict[str, object]]:
         events: list[dict[str, object]] = []
         for raw_code, items in (announcements or {}).items():
@@ -1159,7 +1170,10 @@ class DailyDividendEventResolver:
                 cash = _finite_positive(dividend.get("cash_dividend_per_share"))
                 ex_date = _as_date(dividend.get("ex_rights_date"))
                 payment_date = _as_date(dividend.get("payment_date"))
-                status = _event_status(ex_date, payment_date, as_of, public=public)
+                status = _event_status(
+                    ex_date, payment_date, as_of, public=public,
+                    include_ex_date_only=include_ex_date_only,
+                )
                 if status is None or (ex_date is None and not public):
                     continue
                 events.append(
@@ -1186,7 +1200,8 @@ class DailyDividendEventResolver:
         return events
 
     def _stored_action_events(
-        self, codes: Iterable[str], as_of: date, *, public=False
+        self, codes: Iterable[str], as_of: date, *,
+        public=False, include_ex_date_only=False
     ) -> list[dict[str, object]]:
         """Use dated local actions when the upstream source supplied payable dates."""
         try:
@@ -1216,7 +1231,8 @@ class DailyDividendEventResolver:
             for action in bundle.actions:
                 cash = _finite_positive(action.cash_per_share)
                 status = _event_status(
-                    action.ex_date, action.payable_date, as_of, public=public
+                    action.ex_date, action.payable_date, as_of, public=public,
+                    include_ex_date_only=include_ex_date_only,
                 )
                 if status is None or (cash is None and not public):
                     continue
@@ -1375,6 +1391,7 @@ class DailyDividendEventResolver:
         as_of: date,
         *,
         public=False,
+        include_ex_date_only=False,
         before_read: Callable | None = None,
     ) -> list[dict]:
         from .sgx_disclosures import official_url, security_code
@@ -1447,7 +1464,9 @@ class DailyDividendEventResolver:
                 # one arbitrarily and lose the others.
                 if any(entry["url"] != current["url"] for entry in latest[1:]):
                     raise _SGXDividendError("ambiguous_version_documents")
-                selected.append(_sgx_component(current))
+                selected.append(_sgx_component(
+                    current, include_ex_date_only=include_ex_date_only,
+                ))
             rows = _sgx_distribution_rows(
                 code,
                 selected,
@@ -1515,7 +1534,7 @@ class DailyDividendEventResolver:
         return response
 
     def _mainland_fund_events(
-        self, code: str, as_of: date, *, public=False
+        self, code: str, as_of: date, *, public=False, include_ex_date_only=False
     ) -> list[dict[str, object]]:
         """Read explicit ex-date and payment-date fields from a fund record."""
         try:
@@ -1540,7 +1559,10 @@ class DailyDividendEventResolver:
                     continue
                 ex_date = _as_date(cells[2])
                 payment_date = _as_date(cells[4])
-                status = _event_status(ex_date, payment_date, as_of, public=public)
+                status = _event_status(
+                    ex_date, payment_date, as_of, public=public,
+                    include_ex_date_only=include_ex_date_only,
+                )
                 if status is None or (ex_date is None and not public):
                     continue
                 amount_match = re.search(r"现金\s*([0-9]+(?:\.[0-9]+)?)", cells[3])
@@ -1563,7 +1585,7 @@ class DailyDividendEventResolver:
         return events
 
     def _hk_dividend_events(
-        self, code: str, as_of: date, *, public=False
+        self, code: str, as_of: date, *, public=False, include_ex_date_only=False
     ) -> list[dict[str, object]]:
         """Read dated HK distribution schedules, independent of LLM extraction."""
         try:
@@ -1598,7 +1620,10 @@ class DailyDividendEventResolver:
                     continue
                 ex_date = _as_date(cells[ex_index])
                 payment_date = _as_date(cells[payment_index])
-                status = _event_status(ex_date, payment_date, as_of, public=public)
+                status = _event_status(
+                    ex_date, payment_date, as_of, public=public,
+                    include_ex_date_only=include_ex_date_only,
+                )
                 if status is None or (ex_date is None and not public):
                     continue
                 parsed_cash = _hk_cash_description(cells[event_index])
@@ -1633,15 +1658,21 @@ class DailyDividendEventResolver:
         return events
 
     def _yahoo_etf_events(
-        self, code: str, as_of: date, *, public=False
+        self, code: str, as_of: date, *, public=False, include_ex_date_only=False
     ) -> list[dict[str, object]]:
-        """Use Yahoo's public ETF calendar only when both dates are explicit."""
+        """Read explicit calendar dates; lifecycle may opt into ex-date-only rows."""
         try:
             result = self._yahoo_quote_summary(code)
             calendar = result.get("calendarEvents", {})
             ex_date = self._yahoo_date(calendar.get("exDividendDate"))
             payment_date = self._yahoo_date(calendar.get("dividendDate"))
-            status = _event_status(ex_date, payment_date, as_of, public=public)
+            status = _event_status(
+                ex_date,
+                payment_date,
+                as_of,
+                public=public,
+                include_ex_date_only=include_ex_date_only,
+            )
             if status is None or (ex_date is None and not public):
                 return []
             return [

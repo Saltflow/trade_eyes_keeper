@@ -349,6 +349,11 @@ def build_report_field_catalog(session=None) -> FieldCatalog:
             "已采集公开派息日与逐来源覆盖状态",
         )
     )
+    fields.append(FieldDefinition(
+        "events.dividend.lifecycle", "event_list",
+        "持续公开除权/派息阶段，默认09:50；同日标的/阶段合并，不补历史；派息可能与#18重叠",
+        "dividends", "on_demand", "公开日期计划，非券商实际到账；源失败沿用已核实计划并标注",
+    ))
     if session is not None:
         fields.extend(
             _definition(path, type(value).__name__, observed=True)

@@ -13,6 +13,8 @@ from numbers import Real
 
 from zoneinfo import ZoneInfo
 
+from .dividend_lifecycle import KIND as LIFECYCLE_KIND
+from .dividend_lifecycle import targets as lifecycle_targets
 from .models import collect_dependencies, now_utc, safe_path, timestamp
 from .schedule import due_times, next_due
 
@@ -511,6 +513,20 @@ class TriggerEvaluator:
                             updates["fired_once"] = 1
                         if occurrence and occurrence["due"] <= now:
                             candidates = [occurrence]
+                    elif spec.get("event", {}).get("kind") == LIFECYCLE_KIND:
+                        target, pending = lifecycle_targets(
+                            spec["event"], state, snapshot, now,
+                            effective_since=trigger["updated_at"],
+                        )
+                        updates["event_state"] = json.dumps(target, ensure_ascii=False)
+                        candidates = [o for o in pending if o["due"] <= now]
+                        updates["diagnostic"] = json.dumps({
+                            "truth": result.truth,
+                            "status": target["status"],
+                            "verification": sorted({
+                                row["verification"] for row in target["events"]
+                            }),
+                        })
                     elif "event" in spec:
                         candidates = list(
                             event_occurrences(spec["event"], snapshot, now)
@@ -603,6 +619,15 @@ class TriggerEvaluator:
                 _, occurrence = dividend_target(spec["event"], state, snapshot, now)
                 if occurrence and occurrence["due"] > now:
                     candidates.append(occurrence["due"])
+            elif spec.get("event", {}).get("kind") == LIFECYCLE_KIND:
+                state = self.store.evaluation_state(trigger["owner"], trigger["number"])
+                if spec["match_policy"] == "once" and state["fired_once"]:
+                    continue
+                _, pending = lifecycle_targets(
+                    spec["event"], state, snapshot, now,
+                    effective_since=trigger["updated_at"],
+                )
+                candidates.extend(o["due"] for o in pending if o["due"] > now)
             elif "event" in spec:
                 candidates.extend(
                     item["due"]

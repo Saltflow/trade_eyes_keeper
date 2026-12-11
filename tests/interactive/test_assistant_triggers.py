@@ -56,6 +56,53 @@ def send(assistant, text, message_id="message", owner="owner", chat="chat", **kw
     assistant.handle(chat, owner, text, message_id, message_time=MESSAGE_TIME, **kwargs)
 
 
+def test_lifecycle_preview_and_natural_language_creation(assistant_factory, monkeypatch):
+    """Exercise authenticated dispatch with a synthetic public schedule, no HTTP."""
+    from src.triggers.catalog import build_report_field_catalog
+    from src.triggers.facts import FactSnapshot, FactValue
+
+    assistant = assistant_factory()
+    assistant.trigger_catalog = build_report_field_catalog()
+    assistant._runtime_config = lambda: {"stocks": ["09999"]}
+    source = Mock(return_value=FactSnapshot(
+        NOW, NOW, wildcard_symbols=("09999",),
+        facts={"events.dividend.lifecycle": FactValue(
+            {"events": [{"code": "09999", "ex_date": "2026-12-02",
+                         "payment_date": "2026-12-14", "source": "synthetic",
+                         "observed_at": NOW.isoformat()}]},
+            status="available", observed_at=NOW,
+        )},
+    ))
+    monkeypatch.setattr("src.triggers.facts.load_trigger_facts", source)
+    source_network = Mock(side_effect=AssertionError("no network"))
+    monkeypatch.setattr("requests.sessions.Session.request", source_network)
+    rule = {"label": "持续公开分红阶段", "event": {"kind": "dividend.lifecycle"}}
+
+    def preview(messages, schemas, invoke, *args, **kwargs):
+        reply = invoke("trigger_manage", {"action": "preview", "spec": rule})
+        assert reply["status"] == "preview"
+        assert reply["data"]["next_date"] == "2026-12-02"
+        assert "#18" in reply["message"]
+        return reply["message"]
+
+    assistant.harness.run.side_effect = preview
+    send(assistant, "预览任意股票每次分红状态变化都提醒", "preview")
+    assert assistant.trigger_store.active() == []
+
+    def create(messages, schemas, invoke, *args, **kwargs):
+        reply = invoke("trigger_manage", {"action": "create", "spec": rule})
+        assert reply["status"] == "created"
+        return reply["message"]
+
+    assistant.harness.run.side_effect = create
+    send(assistant, "任意股票每次分红状态变化都提醒", "create")
+    stored, = assistant.trigger_store.active("owner")
+    assert stored["spec"]["match_policy"] == "edge"
+    assert stored["spec"]["event"]["stages"] == ["ex_date", "payment_date"]
+    assert stored["spec"]["actions"][0]["kind"] == "daily"
+    source_network.assert_not_called()
+
+
 def test_collection_changes_use_one_confirmed_preview_and_live_readback(assistant_factory):
     import yaml
 

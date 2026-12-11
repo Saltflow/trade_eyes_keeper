@@ -1,3 +1,14 @@
+### 分红生命周期触发器（2026-12-11，本地未发布）
+
+- 新增 `dividend.lifecycle`，与旧 `dividend.next_payment` 分离。默认 `stages=[ex_date,payment_date]`、`notify_at=09:50`、`timezone=Asia/Shanghai`、`match_policy=edge`、单个完整 daily 动作；支持 brief，once 仅首个日期。拒绝其他阶段、offset、level、额外条件和多个报告动作。省略 symbols 为当前动态监控池，显式 symbols 为指定范围。
+- 纯选择器 `src/triggers/dividend_lifecycle.py` 按上海自然日合并所有标的/阶段，occurrence key 为 `dividend:lifecycle:{date}`，复用已有事务、唯一键、报告队列和投递结果。当天到点后可触发，不提前、不跨日补历史；后续日期持续生效。上下文逐项保留 code/stage/date/ex_date/payment_date/cash/currency/source、来源证据及核实状态，触发原因明确“公开除权/派息日状态变化（非券商实际到账）”。
+- `public_schedule(..., include_ex_date_only=True)` 只在 lifecycle 事实读取时开启；公告、存储公司行为、基金、HK、SGX、Yahoo 原公开来源可保留仅除权日期。缺派息日标注“派息日待确认/缺少”。参数默认 false，旧派息事件及报表原读取路径不变；不新增采集来源或 LLM。SGX 仅允许缺失 pay date，不放宽非法日期、版本、证券身份或分派组成证据校验。
+- 已核实未来计划、核实时间和范围保存到现有 `trigger_state.event_state`，无新表。重启后到期时即使源失败仍沿已知日期触发，标注“本次未重新核实（source_unavailable）”，不把抓取失败当取消、不更新原核实时间。成功读取但没有对应记录也不冒充再次核实，标为 `not_observed`；从未核实的空源不生成目标。明确取消的已关联计划移除，不产生取消通知；一般改期/取消 diff 通知不在本期。配置池移除的代码不再触发。钟控通道可以使用持久计划，不等待慢源。
+- catalog 增加 `events.dividend.lifecycle`；依赖解析保留显式代码（包括池外代码），与旧派息事实分别读取，避免把 ex-only 数据注入旧路径。`trigger_manage` 增加只读 `preview`（本期仅 lifecycle），创建/预览显示逐标的阶段、下一预计日期、持续/once、时间与 #18 重叠提示。助手 factory 注入既有事实读取器；列表使用持久状态，不因列出规则逐条联网。身份/路由继续来自认证会话，不新增公告式确认 token，也不更改旧 trigger_manage 直接创建授权。
+- 09999 验收复用 `tests/fixtures/report_fixes/hk/09999_etnet_dividend.html` 与原 manifest：来源 `https://content.etnet.com.hk/content/firstshanghai/tc/quote_dividend.php?code=9999`，抓取 `2026-12-03T15:36:33.723758+00:00`，SHA256 `80e02b8b9936be4daa2717450910ac905e3ecd2d6c375abc7b9cbb4830e7c1f1`。测试校验原始字节 hash，通过真实解析器回放：12-02 除权已过不补、12-14 09:50 派息仅一次、12-15 不再触发。其余边界数据明确为 synthetic，未伪称实时核实。
+- 验收覆盖临时 SQLite 重启恢复、同日多标的及 ex/payment 合并、持续/once、动态/显式范围、暂停/删除、未知源/取消、真实 fixture、catalog/工具和认证助手分发；使用 mock 网络/投递，不运行真实报告。未读取或更改生产 #18，未 commit、部署、启动生产或发送。本地通过不等于未来 12-14 已完成生产投递；生产创建及 #18 是否暂停仍由用户另行决定。
+- 验收结果：`tests/triggers/ tests/validation/` 885 passed；`tests/interactive/` 1287 passed、7 skipped；SGX 旧来源回归 87 passed。新生命周期文件 33 个用例，连同旧派息事实/事件最终专项 47 passed；工具/助手补充组 170 passed、6 failed、2 errors 的初跑缺少 Node 覆盖设置（系统 22.17 低于 Pi 要求 22.19），保留原日志，改用本机已有 Node 24.21.0 后原 8 个失败/报错用例全部通过，不改断言或业务代码。六份 JUnit 按 classname/name 去重并以复验覆盖失败，最终 2260 passed、7 skipped、0 未解决失败；6 个跳过因 Windows 符号链接权限，1 个仅适用 Linux 进程组。日志/XML 位于 `.tmp/dividend-lifecycle-{regression,interactive,sgx,final,ux-final,pi-recheck}.*`。复用 `.tmp/announcement-s5b2-deps`，未改全局依赖。变更 Python 的 Ruff、`git diff --check` 通过；旧派息/Q3/价格/日期四类 normalize 与任务开始时 HEAD 逐字节一致。
+
 ### S6 公告运行时宿主装配（2026-12-11，本地未发布）
 
 - `RuntimeService` 在旧 TriggerRuntime 装配之后、共享执行器启动之前注册 AnnouncementRuntime，并在 execution_start / TriggerRuntime.start 之后启动公告模块。保留旧报告注册、Bot 校验/启动、scheduler 的相对顺序；无需修改 `main.py`（默认服务、`--service` 已共用此入口）。

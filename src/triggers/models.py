@@ -192,6 +192,11 @@ def normalize_spec(spec: dict) -> dict:
     label = spec.get("label", spec.get("name", "触发器"))
     if not isinstance(label, str) or not 1 <= len(label.strip()) <= 200:
         raise ValueError("a bounded trigger label is required")
+    if (
+        isinstance(spec.get("event"), dict)
+        and spec["event"].get("kind") == "dividend.lifecycle"
+    ):
+        spec.setdefault("actions", [{"kind": "daily"}])
     actions = spec.get("actions")
     if not isinstance(actions, list) or not 1 <= len(actions) <= 16:
         raise ValueError("at least one bounded action is required")
@@ -235,78 +240,89 @@ def normalize_spec(spec: dict) -> dict:
         result["schedule"] = normalize_schedule(spec["schedule"])
     if spec.get("event") is not None:
         event = spec["event"]
-        if not isinstance(event, dict) or set(event) - {
-            "kind",
-            "symbols",
-            "report_period",
-            "day_offsets",
-            "timezone",
-            "notify_at",
-            "day_after_time",
-            "offset_times",
-        }:
-            raise ValueError("invalid announcement event rule")
-        kind = event.get("kind")
-        if not isinstance(kind, str) or not re.fullmatch(r"[a-zA-Z][\w.-]{0,99}", kind):
-            raise ValueError("invalid event kind")
-        zone = event.get("timezone", "Asia/Shanghai")
-        ZoneInfo(zone)
-        offsets = event.get("day_offsets", [0])
-        if (
-            not isinstance(offsets, list)
-            or not offsets
-            or any(
-                isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= 365
-                for n in offsets
-            )
-        ):
-            raise ValueError("invalid event day offsets")
-        normalized = {
-            "kind": kind,
-            "timezone": zone,
-            "day_offsets": sorted(set(offsets)),
-            "day_after_time": clock(
-                event.get("day_after_time", event.get("notify_at", "09:50"))
-            ),
-        }
-        if "notify_at" in event:
-            normalized["notify_at"] = clock(event["notify_at"])
-        if "symbols" in event:
-            if not isinstance(event["symbols"], list) or any(
-                not isinstance(n, str) or not n.strip() or len(n) > 64
-                for n in event["symbols"]
-            ):
-                raise ValueError("invalid event symbols")
-            normalized["symbols"] = sorted(
-                {
-                    symbol.strip().upper().replace(".", "-")
-                    for symbol in event["symbols"]
-                }
-            )
-        if "report_period" in event:
-            if (
-                not isinstance(event["report_period"], str)
-                or not 1 <= len(event["report_period"]) <= 64
-            ):
-                raise ValueError("invalid event reporting period")
-            normalized["report_period"] = event["report_period"]
-        overrides = event.get("offset_times", {})
-        if not isinstance(overrides, dict) or any(
-            not str(k).isdigit() or int(k) not in offsets for k in overrides
-        ):
-            raise ValueError("invalid event offset time override")
-        normalized["offset_times"] = {str(k): clock(v) for k, v in overrides.items()}
-        if kind == "dividend.next_payment":
-            if offsets != [0] or "report_period" in event or overrides:
-                raise ValueError("next payment uses only its public payment date")
-            if zone != "Asia/Shanghai":
-                raise ValueError("public payment triggers use Asia/Shanghai")
+        if isinstance(event, dict) and event.get("kind") == "dividend.lifecycle":
+            from .dividend_lifecycle import normalize_event
+
+            normalized = normalize_event(event)
+            if result["match_policy"] not in {"edge", "once"}:
+                raise ValueError("dividend.lifecycle uses edge or once")
             if "condition" in result:
-                raise ValueError("next payment cannot add a separate condition")
-            normalized["notify_at"] = clock(event.get("notify_at", "09:50"))
-            result["match_policy"] = "once"
-            if len(normalized_actions) != 1 or normalized_actions[0]["kind"] != "daily":
-                raise ValueError("next payment triggers one full daily report")
+                raise ValueError("dividend.lifecycle cannot add a separate condition")
+            if len(normalized_actions) != 1:
+                raise ValueError("dividend.lifecycle uses one daily/brief action")
+        else:
+            if not isinstance(event, dict) or set(event) - {
+                "kind",
+                "symbols",
+                "report_period",
+                "day_offsets",
+                "timezone",
+                "notify_at",
+                "day_after_time",
+                "offset_times",
+            }:
+                raise ValueError("invalid announcement event rule")
+            kind = event.get("kind")
+            if not isinstance(kind, str) or not re.fullmatch(r"[a-zA-Z][\w.-]{0,99}", kind):
+                raise ValueError("invalid event kind")
+            zone = event.get("timezone", "Asia/Shanghai")
+            ZoneInfo(zone)
+            offsets = event.get("day_offsets", [0])
+            if (
+                not isinstance(offsets, list)
+                or not offsets
+                or any(
+                    isinstance(n, bool) or not isinstance(n, int) or not 0 <= n <= 365
+                    for n in offsets
+                )
+            ):
+                raise ValueError("invalid event day offsets")
+            normalized = {
+                "kind": kind,
+                "timezone": zone,
+                "day_offsets": sorted(set(offsets)),
+                "day_after_time": clock(
+                    event.get("day_after_time", event.get("notify_at", "09:50"))
+                ),
+            }
+            if "notify_at" in event:
+                normalized["notify_at"] = clock(event["notify_at"])
+            if "symbols" in event:
+                if not isinstance(event["symbols"], list) or any(
+                    not isinstance(n, str) or not n.strip() or len(n) > 64
+                    for n in event["symbols"]
+                ):
+                    raise ValueError("invalid event symbols")
+                normalized["symbols"] = sorted(
+                    {
+                        symbol.strip().upper().replace(".", "-")
+                        for symbol in event["symbols"]
+                    }
+                )
+            if "report_period" in event:
+                if (
+                    not isinstance(event["report_period"], str)
+                    or not 1 <= len(event["report_period"]) <= 64
+                ):
+                    raise ValueError("invalid event reporting period")
+                normalized["report_period"] = event["report_period"]
+            overrides = event.get("offset_times", {})
+            if not isinstance(overrides, dict) or any(
+                not str(k).isdigit() or int(k) not in offsets for k in overrides
+            ):
+                raise ValueError("invalid event offset time override")
+            normalized["offset_times"] = {str(k): clock(v) for k, v in overrides.items()}
+            if kind == "dividend.next_payment":
+                if offsets != [0] or "report_period" in event or overrides:
+                    raise ValueError("next payment uses only its public payment date")
+                if zone != "Asia/Shanghai":
+                    raise ValueError("public payment triggers use Asia/Shanghai")
+                if "condition" in result:
+                    raise ValueError("next payment cannot add a separate condition")
+                normalized["notify_at"] = clock(event.get("notify_at", "09:50"))
+                result["match_policy"] = "once"
+                if len(normalized_actions) != 1 or normalized_actions[0]["kind"] != "daily":
+                    raise ValueError("next payment triggers one full daily report")
         result["event"] = normalized
     if not set(result) & {"condition", "schedule", "event"} or {
         "schedule",
@@ -336,4 +352,9 @@ def collect_dependencies(spec: dict) -> set[str]:
     visit(spec.get("condition"))
     if spec.get("event"):
         result.add("events." + spec["event"]["kind"])
+        if spec["event"]["kind"] == "dividend.lifecycle":
+            result.update(
+                "events.dividend.lifecycle.symbols." + symbol
+                for symbol in spec["event"].get("symbols", [])
+            )
     return result

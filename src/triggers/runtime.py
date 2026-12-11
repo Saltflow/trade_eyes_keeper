@@ -21,6 +21,9 @@ from ..core.report_execution import (
     runtime_path,
 )
 from . import TriggerEvaluator, TriggerStore, collect_dependencies
+from .dividend_lifecycle import KIND as LIFECYCLE_KIND
+from .dividend_lifecycle import event_text
+from .dividend_lifecycle import targets as lifecycle_targets
 from .evaluator import dividend_target, event_occurrences
 from .facts import FactSnapshot, load_trigger_facts, monitored_symbols
 from .models import condition_summary
@@ -253,6 +256,17 @@ class TriggerRuntime:
                         if occurrence and occurrence["due"] <= now
                         else []
                     )
+                elif spec.get("event", {}).get("kind") == LIFECYCLE_KIND:
+                    state = self.store.evaluation_state(
+                        item["owner"], item["number"], db=db,
+                    )
+                    if spec["match_policy"] == "once" and state["fired_once"]:
+                        continue
+                    _, pending = lifecycle_targets(
+                        spec["event"], state, self._snapshot, now,
+                        effective_since=item["updated_at"],
+                    )
+                    keys = [o["key"] for o in pending if o["due"] <= now]
                 elif "event" in spec and self._snapshot is not None:
                     keys = [
                         event["key"]
@@ -499,6 +513,9 @@ class TriggerRuntime:
                 for row in context.get("dividends", [])
             )
             details.append("非券商账户实际到账确认")
+        if context.get("kind") == LIFECYCLE_KIND:
+            details.append(context["title"])
+            details.extend(event_text(row) for row in context.get("events", []))
         if context.get("symbol"):
             details.append(str(context["symbol"]))
         if context.get("report_period"):

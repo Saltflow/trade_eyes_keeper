@@ -19,10 +19,18 @@ from pathlib import Path
 
 from zoneinfo import ZoneInfo
 
+from ...triggers.dividend_lifecycle import (
+    DESCRIPTION,
+    OVERLAP,
+    STAGE_NAMES,
+    event_text,
+    targets,
+)
+from ...triggers.dividend_lifecycle import KIND as LIFECYCLE_KIND
 from ...triggers.models import condition_summary
 
 BEIJING = ZoneInfo("Asia/Shanghai")
-_ACTIONS = {"create", "update", "list", "get", "pause", "resume", "remove", "catalog"}
+_ACTIONS = {"preview", "create", "update", "list", "get", "pause", "resume", "remove", "catalog"}
 _ROUTE_KEYS = {"owner", "chat", "chat_id", "sender", "sender_id", "route"}
 _PUBLIC_FAILURE_REASONS = {
     "http_rejected",
@@ -78,6 +86,7 @@ personal_monitor仅保留持仓事实及历史记录；所有提醒、投资条�
 价格条件使用quotes.<证券代码>.last；日报字段以catalog返回路径为准，未知字段说明缺项。
 触发brief/daily时始终运行完整监控池；标的只作为条件、触发原因和高亮，不能缩成单股报告。
 公开派息日事件使用dividend.next_payment，省略symbols表示当前监控池，默认北京时间09:50、once和完整daily；无需个人持仓，支持“最近一笔到公开派息日告诉我”。
+“任意股票每次分红状态变化都提醒”使用dividend.lifecycle：stages默认ex_date/payment_date，edge持续，09:50，单个daily；明确简报用brief，once仅首个日期。preview查看逐标的阶段及下一预计日期，不补历史；提示派息日可能与#18重叠，不得自动修改或暂停#18。
 先用data_find/data_read查询已有公开派息计划及来源，不把公开派息日说成券商实际到账；缺日期仍可保存等待数据的规则，不要求用户猜日期。
 三季报事件使用announcement.q3_report、report_period=Q3、day_offsets=[0,1]，按监控池动态匹配。
 到期事件缺时刻默认Asia/Shanghai 09:50，命中后生成完整日报；回执必须给出完整年月日和时区。未给年份且今年日期已过时询问年份，不偷偷跨年。
@@ -129,7 +138,7 @@ def trigger_tool_schema() -> list[dict]:
                         },
                         "spec": {
                             "type": "object",
-                            "required": ["label", "actions"],
+                            "required": ["label"],
                             "additionalProperties": False,
                             "properties": {
                                 "label": text,
@@ -169,7 +178,7 @@ def trigger_tool_schema() -> list[dict]:
                                 },
                                 "event": {
                                     "type": "object",
-                                    "description": "kind为announcement.q3_report或dividend.next_payment；后者默认09:50、once、完整daily，缺日期等待数据；省略symbols表示动态监控池。",
+                                    "description": "kind为announcement.q3_report、dividend.lifecycle或dividend.next_payment；lifecycle的stages只接受ex_date/payment_date，默认两者、edge、09:50、单个daily（可brief），不接受day_offsets；next_payment仍为once和daily。省略symbols表示动态监控池。",
                                 },
                                 "match_policy": {
                                     "type": "string",
@@ -335,6 +344,8 @@ class TriggerTools:
         message_id: str = "",
         now: datetime | None = None,
         catalog=None,
+        lifecycle_snapshot=None,
+        lifecycle_provider=None,
     ):
         if not isinstance(owner, str) or not owner.strip():
             raise ValueError("authenticated trigger owner is required")
@@ -342,6 +353,8 @@ class TriggerTools:
             raise ValueError("authenticated trigger chat is required")
         self.store, self.owner, self.chat = store, owner, chat
         self.message_id, self.now, self.catalog = message_id, now, catalog
+        self.lifecycle_snapshot = lifecycle_snapshot
+        self.lifecycle_provider = lifecycle_provider
 
     def resolve_report_time(self, text: str, action: str, arguments: dict) -> dict:
         """Resolve an unnumbered operation solely from an explicit user command."""
@@ -502,6 +515,11 @@ class TriggerTools:
                 }:
                     raise ValueError("重复周期或星期需同时指定kind=daily或weekly")
                 schedule["at"] = target.isoformat()
+        if (
+            isinstance(value.get("event"), dict)
+            and value["event"].get("kind") == LIFECYCLE_KIND
+        ):
+            value.setdefault("actions", [{"kind": "daily"}])
         actions = value.get("actions")
         if not isinstance(actions, list) or not 1 <= len(actions) <= 10:
             raise ValueError("请提供1至10个daily或brief报告动作；optimize仅预留")
@@ -551,6 +569,67 @@ class TriggerTools:
         ):
             raise ValueError("未知业务事件种类；请先查询catalog")
         return value
+
+    def _lifecycle_preview(self, spec, now, state=None, *, fetch=True):
+        snapshot = self.lifecycle_snapshot
+        error = None
+        if fetch and self.lifecycle_provider is not None:
+            try:
+                snapshot = self.lifecycle_provider(spec, now)
+            except Exception as exc:  # noqa: BLE001 - read failure is preview evidence
+                error = type(exc).__name__
+        target, occurrences = targets(spec["event"], state or {}, snapshot, now)
+        if state and state.get("fired_once"):
+            last_day = (
+                datetime.fromisoformat(state["last_fired_at"])
+                .astimezone(BEIJING)
+                .date()
+                .isoformat()
+            )
+            occurrences = [o for o in occurrences if o["context"]["date"] != last_day]
+            if spec["match_policy"] == "once":
+                occurrences = []
+        policy = (
+            "持续，每个日期仅一次"
+            if spec["match_policy"] == "edge"
+            else "仅首个日期一次"
+        )
+        next_date = occurrences[0]["context"]["date"] if occurrences else None
+        message = (
+            f"{DESCRIPTION}；{policy}；{spec['event']['notify_at']}（Asia/Shanghai）；"
+            "当天所有标的/阶段合并一份完整报告；不补历史。" + OVERLAP
+        )
+        message += "\n下一预计日期：" + (next_date or "缺少可核实日期，等待数据")
+        schedule_preview = []
+        for code in target["monitored_symbols"]:
+            for stage in spec["event"]["stages"]:
+                dates = [
+                    row["date"]
+                    for occurrence in occurrences
+                    for row in occurrence["context"]["events"]
+                    if row["code"] == code and row["stage"] == stage
+                ]
+                expected = min(dates, default=None)
+                schedule_preview.append(
+                    {
+                        "code": code,
+                        "stage": stage,
+                        "next_date": expected,
+                    }
+                )
+                if expected is None:
+                    message += (
+                        f"\n{code} {STAGE_NAMES[stage]}：暂无未来有效日期（不补历史）"
+                    )
+        message += "".join("\n" + event_text(row) for row in target["events"])
+        return message, {
+            "spec": spec,
+            "events": target["events"],
+            "next_date": next_date,
+            "schedule_preview": schedule_preview,
+            "overlap_warning": OVERLAP,
+            "source_error": error,
+        }
 
     def _saved_reply(self, status, created, now):
         value = created["spec"]
@@ -602,6 +681,9 @@ class TriggerTools:
                 "（Asia/Shanghai）触发一次完整日报；尚无有效日期时等待数据，"
                 "不代表券商账户实际到账"
             )
+        if event.get("kind") == LIFECYCLE_KIND:
+            message, _ = self._lifecycle_preview(value, now)
+            when += "，" + message
         if "condition" in value:
             when += "，条件为" + condition_summary(value["condition"])
         if schedule and created["state"] == "active":
@@ -935,7 +1017,7 @@ class TriggerTools:
                 if due
                 else "暂无后续时刻，等待本次执行结果"
             )
-        if "event" in spec:
+        if "event" in spec and spec["event"]["kind"] != LIFECYCLE_KIND:
             event = spec["event"]
             period = event.get("report_period", "Q3")
             name = "每年三季报" if period == "Q3" else period + "报告"
@@ -966,6 +1048,11 @@ class TriggerTools:
             )
             if target.get("status") == "missed":
                 next_label = "已错过派息日，不跨日补发"
+        if spec.get("event", {}).get("kind") == LIFECYCLE_KIND:
+            evaluation = self.store.evaluation_state(self.owner, record["number"])
+            message, preview = self._lifecycle_preview(spec, now, evaluation, fetch=False)
+            summary.append(message)
+            next_label = preview["next_date"] or "等待公开除权/派息日期"
         if record["state"] != "active" and not (
             spec.get("event", {}).get("kind") == "dividend.next_payment"
             and target.get("status") == "missed"
@@ -1017,6 +1104,8 @@ class TriggerTools:
             )
         if spec.get("event", {}).get("kind") == "dividend.next_payment":
             readiness = "仅公开派息计划，不代表券商实际到账"
+        if spec.get("event", {}).get("kind") == LIFECYCLE_KIND:
+            readiness = DESCRIPTION
         message = f"{record['number']}. {record['label']}【{state}】\n条件/计划：{'；'.join(summary)}\n动作：{actions}\n下一次：{next_label}\n最近结果：{recent}；{readiness}"
         data = _clean(record)
         data["next_execution"] = next_label
@@ -1082,6 +1171,7 @@ class TriggerTools:
                     "未知触发器操作；可用create/update/list/get/pause/resume/remove/catalog"
                 )
             allowed = {
+                "preview": {"spec"},
                 "create": {"spec"},
                 "list": {"state"},
                 "get": {"number"},
@@ -1096,6 +1186,13 @@ class TriggerTools:
                     f"{action}仅允许参数：{','.join(sorted(allowed))}；"
                     "prefix仅用于catalog。身份和会话不可通过工具指定"
                 )
+            if action == "preview":
+                stamp = _clock(now or self.now)
+                spec = self._prepare(params.get("spec"), stamp)
+                if spec.get("event", {}).get("kind") != LIFECYCLE_KIND:
+                    raise ValueError("preview目前仅支持dividend.lifecycle")
+                message, data = self._lifecycle_preview(spec, stamp)
+                return _reply("preview", "仅预览，尚未创建。\n" + message, _clean(data))
             if action == "create":
                 return self._create(
                     params.get("spec"),

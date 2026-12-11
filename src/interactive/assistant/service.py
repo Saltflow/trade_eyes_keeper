@@ -819,6 +819,15 @@ class FeishuAssistant:
                 directory if directory.is_absolute() else self.root / directory
             )
             catalog = build_report_field_catalog(load_report_snapshot(config))
+
+        def lifecycle_provider(spec, stamp):
+            from ...triggers.facts import load_trigger_facts
+            from ...triggers.models import collect_dependencies
+
+            return load_trigger_facts(
+                collect_dependencies(spec), self._runtime_config(), as_of=stamp,
+            )
+
         return TriggerTools(
             self.trigger_store,
             sender,
@@ -826,6 +835,7 @@ class FeishuAssistant:
             message_id=str(context.get("message_id") or context.get("id") or ""),
             now=context.get("effective_time"),
             catalog=catalog,
+            lifecycle_provider=lifecycle_provider,
         )
 
     def _announcement_tools_for(self, chat: str, sender: str):

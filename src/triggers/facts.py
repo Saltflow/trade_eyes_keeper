@@ -823,6 +823,41 @@ def load_trigger_facts(
             snapshot.facts[dividend_path] = FactValue(
                 error=str(exc), observed_at=observed, path=dividend_path
             )
+    lifecycle_path = "events.dividend.lifecycle"
+    if lifecycle_path in dependencies:
+        selected = sorted(set(codes) | {
+            path.removeprefix(lifecycle_path + ".symbols.")
+            for path in dependencies if path.startswith(lifecycle_path + ".symbols.")
+        })
+        try:
+            remaining_budget()
+            callback = _get_provider(providers, "dividends")
+            if callback:
+                schedule = callback(selected, as_of)
+            else:
+                import pandas as pd
+
+                from ..data.dividend_events import DailyDividendEventResolver
+
+                resolver = DailyDividendEventResolver(config)
+                remaining = remaining_budget()
+                if remaining is not None:
+                    resolver.timeout = max(0.001, min(resolver.timeout, remaining))
+                schedule = resolver.public_schedule(
+                    data_mapping(session).get("announcements", {}),
+                    pd.DataFrame({"stock_code": selected}),
+                    as_of=as_of.astimezone(LOCAL_ZONE).date(),
+                    before_read=remaining_budget, include_ex_date_only=True,
+                )
+            snapshot.facts[lifecycle_path] = FactValue(
+                value=schedule, status=schedule.get("status", "partial"),
+                observed_at=observed, source="public_dividend_schedule",
+                path=lifecycle_path,
+            )
+        except Exception as exc:  # noqa: BLE001 - retain verified plans on failure
+            snapshot.facts[lifecycle_path] = FactValue(
+                error=str(exc), observed_at=observed, path=lifecycle_path,
+            )
     finished = clock() if clock else as_of
     if not isinstance(finished, datetime) or finished.tzinfo is None:
         raise ValueError("trigger collection clock must return an aware datetime")
