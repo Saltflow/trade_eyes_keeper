@@ -1,5 +1,5 @@
 <!-- xborder-caveats:start -->
-<style>@media print{.xb-caveats{color:#000!important;border-color:#665000!important;print-color-adjust:exact}.xb-caveats details>*{display:block!important}.xb-caveats details::details-content{display:block!important;content-visibility:visible!important}}</style><aside class="xb-caveats" role="note" style="background:#fff4cc;color:#513b00;border:2px solid #b78400;border-left-width:6px;padding:12px 16px;margin:16px 0;font:14px/1.6 sans-serif"><strong>提示</strong><ul><li style="margin:6px 0;overflow-wrap:anywhere">东方财富报价不可用（HTTP 502），改用 Yahoo 于 2026-12-11 14:56:41（北京时间）观察到的 4.746 元/份报价，作为三项分派率和两条估值路径的现价依据。该报价未经交易有效性核验。 来源：https://query1.finance.yahoo.com/v8/finance/chart/508091.SS?range=5d&amp;interval=1d；日期：2026-12-11T14:56:41+08:00</li></ul></aside>
+<style>@media print{.xb-caveats{color:#000!important;border-color:#665000!important;print-color-adjust:exact}.xb-caveats details>*{display:block!important}.xb-caveats details::details-content{display:block!important;content-visibility:visible!important}}</style><aside class="xb-caveats" role="note" style="background:#fff4cc;color:#513b00;border:2px solid #b78400;border-left-width:6px;padding:12px 16px;margin:16px 0;font:14px/1.6 sans-serif"><strong>提示</strong><ul><li style="margin:6px 0;overflow-wrap:anywhere">东方财富报价不可用（无缓存），改用 Yahoo 缓存记录的 2026-12-11 14:56:41（北京时间）观察到的 4.746 元/份报价，作为三项分派率和两条估值路径的现价依据。该报价未经交易有效性核验。 来源：https://query1.finance.yahoo.com/v8/finance/chart/508091.SS?range=5d&amp;interval=1d；日期：2026-12-11T14:56:41+08:00</li><li style="margin:6px 0;overflow-wrap:anywhere">Yahoo缓存已过期，使用 2026-12-12T09:19:45+00:00 抓取的缓存，沿用上述报价作为现价依据。 来源：https://query1.finance.yahoo.com/v8/finance/chart/508091.SS?range=5d&amp;interval=1d；日期：2026-12-12T09:19:45+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:40+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：datacenter-web.eastmoney.com 来源（完整地址见 source_detail）；日期：2026-12-12T09:19:40+00:00</li></ul><details><summary>展开其余 9 条提示</summary><ul><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:41+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：datacenter-web.eastmoney.com 来源（完整地址见 source_detail）；日期：2026-12-12T09:19:41+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:48+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&amp;pageIndex=1&amp;pageSize=30&amp;type=0；日期：2026-12-12T09:19:48+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存来源 4（https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&amp;pageIndex=2&amp;pageSize=30&amp;type=0）：缓存已过期，使用 2026-12-12T09:19:48+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&amp;pageIndex=2&amp;pageSize=30&amp;type=0；日期：2026-12-12T09:19:48+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:49+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&amp;pageIndex=3&amp;pageSize=30&amp;type=0；日期：2026-12-12T09:19:49+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:57.857831+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://pdf.dfcfw.com/pdf/H2_AN202610261830939423_1.pdf；日期：2026-12-12T09:19:57.857831+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:57.194252+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf；日期：2026-12-12T09:19:57.194252+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:56.296837+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf；日期：2026-12-12T09:19:56.296837+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:54.652820+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf；日期：2026-12-12T09:19:54.652820+00:00</li><li style="margin:6px 0;overflow-wrap:anywhere">缓存已过期，使用 2026-12-12T09:19:53.988698+00:00 抓取的缓存；相关资料与估值沿用该次来源。 来源：https://pdf.dfcfw.com/pdf/H2_AN202611251832025133_1.pdf；日期：2026-12-12T09:19:53.988698+00:00</li></ul></details></aside>
 <!-- xborder-caveats:end -->
 
 # 华夏凯德消费封闭式基础设施证券投资基金（508091）REIT 研究
@@ -58,13 +58,15 @@
 
 ## 三口径分派率
 
+**分派率主口径**　年化可供分配率（TTM）（四季披露，非估算） **5.59%**。每份 0.2651 元，期间 2025-10-01 至 2026-09-30，状态 `reported_ttm`。依据为四个同范围单季之和；每季用当期份额，不相加YTD。
+
 | 口径 | 每份金额 | 比率 | 数据期间 | 是否估计 / 可用性 |
 |---|---:|---:|---|---|
-| 历史实派率 | 0.2087 | 4.40% | 2026-01-01 至 2026-09-30 | False / observed_interval_not_ttm |
+| 历史实派率（非 TTM、未年化） | 0.2087 | 4.40% | 2026-01-01 至 2026-09-30 | False / observed_interval_not_ttm |
 | 年化可供分配率 | 0.2651 | 5.59% | 2025-10-01 至 2026-09-30 | False / reported_ttm |
 | 未来12个月预测分派率 | 0.2386 | 5.03% | 2026-12-12 至 2027-12-12 | True / conditional_calendar_estimate |
 
-历史不足12个月时为观察区间实派，未倍乘成年化实派。可供分配与预测分派分别列示，不混称。
+历史实派仅作补充。历史不足12个月时只列观察区间实派，未年化。
 
 ## 期限三档与残值敏感性
 

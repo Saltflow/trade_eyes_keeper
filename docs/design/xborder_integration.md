@@ -235,13 +235,13 @@ flowchart LR
 | --- | --- | --- | --- | --- |
 | 普通股票 | schema 2 bundle，`valuations.<scenario>`；行业模型/财务代理，按其 FCFE/FCFF/DPS 与终值口径解释 | 三情景报价币种 hurdle 价格、`buy_price_quote`、`current_irr`、`zone`、研究报价/日期及模型限制 | `stock.<scenario>.buy_price/current_irr/zone/quote_price/hurdle_rate`，通过依赖与日级准入后使用 | 有限期股息现值、上市前评估锚、未建模增长不能一律称完整企业买入价；模型缺口不回退到伪造值 |
 | A 股 ETF | 当前也使用 schema 2 bundle，但 `etf_metrics` 和指数历史是独立语义；ETF 价格与跟踪指数 PE/PB/ROE/EPS 推导，不是基金公司经营现金流 | 跟踪指数身份、历史覆盖及来源、三情景每份价格、快照 IRR/zone，标明指数估值代理和分配假设 | `etf.<scenario>.buy_price/current_irr/zone/quote_price/hurdle_rate`；每份金额，指数映射与历史覆盖为依赖 | 不复用股票财务/同行字段，不把指数 EPS 当作 ETF 实际派息；指数历史不足或映射缺失为 unknown，不调用股票适配回退 |
-| 公募 REIT | `reit-valuation-3` 等明确支持版本；`lifecycle`、`five_year`、`income`、`fund/rights`、`quote/as_of`，基于期限、份额、分派与残值/出售假设的现金流 | 生命周期与五年持有分别列 IRR、hurdle 对应每份价格、分派口径、期限/残值/费用假设、`conditional` 和缺口，不能压成一组股票买卖价 | `reit.lifecycle.irr`、`reit.five_year.irr`、各自 `hurdle_price/hurdle_rate`、`reit.income.historical_paid_rate/annual_available_rate/forward_12m_rate`；附日级报价与状态 | 不从股票 `valuations` 取值、不制造 `zone` 或 `buy_price`；生命周期与五年退出不能互换，历史实派/年化可分配/预测分派不能合并成股息率 |
+| 公募 REIT | `reit-valuation-3` 等明确支持版本；`lifecycle`、`five_year`、`income`、`fund/rights`、`quote/as_of`，基于期限、份额、分派与残值/出售假设的现金流 | 生命周期与五年持有分别列 IRR、hurdle 对应每份价格、主口径年化可供分配率及期间、期限/残值/费用假设、`conditional` 和缺口，不能压成一组股票买卖价 | `reit.lifecycle.irr`、`reit.five_year.irr`、各自 `hurdle_price/hurdle_rate`、主分派率 `reit.income.annual_available_rate`、实派补充 `reit.income.historical_paid_rate`、条件预测 `reit.income.forward_12m_rate`；附日级报价与状态 | 不从股票 `valuations` 取值、不制造 `zone` 或 `buy_price`；生命周期与五年退出不能互换，历史实派/年化可供分配/预测分派不能合并成股息率 |
 
 **REIT 首期字段映射：** `lifecycle.irr` 与 `five_year.irr` 分别映射同名原始路径，单位为年化小数。上表的 hurdle_price/hurdle_rate 是字段含义简称，实际目录/依赖键细分为 `reit.<basis>.hurdles.<rate_token>.price` 及同组 `rate`，并带公共的证券/配方前缀；price 来自 `<basis>.hurdle_prices[指定利率字符串].price`，单位为报价币种/份。目录将规范化十进制利率一一对应到合法 token，例如 `0.05` 对应 `r_0p05`，`0.07` 对应 `r_0p07`，不使用含点的原始利率作路径段。不同利率、basis、recipe 的规则不能共用或覆盖同一事实键，不能在求值时按规则临时改变该键的值。
 
 每个 hurdle 事实关联费用假设与所选路径。这里的原始 hurdle 项是对象而非股票的标量；`formula_price/present_value` 不可冒充可交易的 `price`，`cost_exceeds_value` 或 price 为 null 时不可比较。规则明确绑定利率和 basis；同证券其他利率可独立查询，但不得在已有规则中暗换。
 
-`reit.income` 三项比率分别取 `income.historical_paid.rate`、`income.annual_available.rate`、`income.forward_12m.rate`，均为小数；保留每项的 `period_start/end`、`status`、`estimated` 和来源。`observed_interval_not_ttm` 只能标为观测区间实派，不能标为过去十二个月年化；条件估算或年化参照必须显式绑定该口径。`forward_12m` 是研究预测而非已宣布或已支付现金。
+REIT 的 overlay、摘要和“当前分派率”事实以 `income.annual_available.rate` 为主口径。仅 `reported_ttm` 标为披露的年化可供分配率（TTM），年化估计或参照须显式标注。`income.historical_paid.rate` 仅补充实际支付，`observed_interval_not_ttm` 只列观测区间，不得年化或与可供分配率并列比较。`income.forward_12m.rate` 是未来十二个月条件预测，不代表已宣布或已支付现金。三项均为小数，各自保留 `period_start`、`period_end`、`status`、`estimated` 和来源。主口径缺失时不得用实派或预测替代。见[导出样例](xborder_export_v1.md) §3.4。
 
 REIT 顶层 `conditional/partial_output` 不等于每个字段均可用；按路径检查期限、份额、报价、输入覆盖、费用/残值假设与求解状态。IRR 只在 `solver_status`（旧分支为路径 status）证明唯一可解释解且数值有限时准入；IRR 不可得不必然否定独立有效的 hurdle 价格或实派率，各字段按自身依赖判断。用户显式规则须展示并绑定“条件估算”语义。`blocked/unavailable` 的字段为 unknown；不得为实现全产品支持抹平缺口。
 

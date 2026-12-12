@@ -22,124 +22,179 @@
       "url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_REITS_BS_BASICINFO&columns=ALL&filter=%28SECURITY_CODE%3D%22508091%22%29&pageSize=5&pageNumber=1",
       "retrieved_at": "2026-12-12T09:19:40+00:00",
       "sha256": "3fa945097d08fec5038aa95ab146be0c1fd97d1ee7be530f6cbb4c28106ab2c9",
-      "stale": false,
+      "stale": true,
       "refresh_failed": false
     },
     {
       "url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_REITS_BS_BASICINFONCLOB&columns=ALL&filter=%28SECURITY_CODE%3D%22508091%22%29&pageSize=5&pageNumber=1",
       "retrieved_at": "2026-12-12T09:19:41+00:00",
       "sha256": "dd05db59f8c4485ce1674943adfdd286fbca9b38bbc72ec7e7da00d001d3a954",
-      "stale": false,
+      "stale": true,
       "refresh_failed": false
     },
     {
       "url": "https://query1.finance.yahoo.com/v8/finance/chart/508091.SS?range=5d&interval=1d",
       "retrieved_at": "2026-12-12T09:19:45+00:00",
       "sha256": "72a43ed196265cfc5a251a70532fd694d5efda5c9032279e0573fc2427664960",
-      "stale": false,
+      "stale": true,
       "refresh_failed": false
     },
     {
       "url": "https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=1&pageSize=30&type=0",
       "retrieved_at": "2026-12-12T09:19:48+00:00",
       "sha256": "68db5e75aa9a66e64dc98b35954421d46ba076d41b5e99e42d09787c590cd353",
-      "stale": false,
+      "stale": true,
       "refresh_failed": false
     },
     {
       "url": "https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=2&pageSize=30&type=0",
       "retrieved_at": "2026-12-12T09:19:48+00:00",
       "sha256": "9fe1d289ef59e309f3ae9f3841538c4647213fbefcefeded7b4d42a5635e7bc4",
-      "stale": false,
+      "stale": true,
       "refresh_failed": false
     },
     {
       "url": "https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=3&pageSize=30&type=0",
       "retrieved_at": "2026-12-12T09:19:49+00:00",
       "sha256": "d9460b66fa69125b3452a77f91b14bb8e43a18ff53aa1fe5c9ca486abb6cecdf",
-      "stale": false,
+      "stale": true,
       "refresh_failed": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202610261830939423_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:50.151929+00:00",
-      "sha256": "4b52bed14507ded89c236d97252e7b2dc290dd5b6f3bcc94adbc6602e74c2dc4",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:51.573897+00:00",
-      "sha256": "e3ca319983b73cda1e401400b7bdc5c94f0a5dbae39c51ef08713a245dacf3cf",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:52.907039+00:00",
-      "sha256": "af7cb523227ee080658fa932106f2b6f4d62747289da1673328b79ccbe893568",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:53.752376+00:00",
-      "sha256": "656aa9b0ad4430b97d8e6b0a9343a11ff88f24b2b83ee7e5fd635ed205e84dbb",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202611251832025133_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:53.988698+00:00",
-      "sha256": "f1452b432a92c557a9fc8de23545af1c83c82ba8248b5e0594eee8863de1b731",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:54.652820+00:00",
-      "sha256": "656aa9b0ad4430b97d8e6b0a9343a11ff88f24b2b83ee7e5fd635ed205e84dbb",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:56.296837+00:00",
-      "sha256": "af7cb523227ee080658fa932106f2b6f4d62747289da1673328b79ccbe893568",
-      "stale": false
-    },
-    {
-      "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf",
-      "retrieved_at": "2026-12-12T09:19:57.194252+00:00",
-      "sha256": "e3ca319983b73cda1e401400b7bdc5c94f0a5dbae39c51ef08713a245dacf3cf",
-      "stale": false
     },
     {
       "url": "https://pdf.dfcfw.com/pdf/H2_AN202610261830939423_1.pdf",
       "retrieved_at": "2026-12-12T09:19:57.857831+00:00",
       "sha256": "4b52bed14507ded89c236d97252e7b2dc290dd5b6f3bcc94adbc6602e74c2dc4",
-      "stale": false
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:57.194252+00:00",
+      "sha256": "e3ca319983b73cda1e401400b7bdc5c94f0a5dbae39c51ef08713a245dacf3cf",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:56.296837+00:00",
+      "sha256": "af7cb523227ee080658fa932106f2b6f4d62747289da1673328b79ccbe893568",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:54.652820+00:00",
+      "sha256": "656aa9b0ad4430b97d8e6b0a9343a11ff88f24b2b83ee7e5fd635ed205e84dbb",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202611251832025133_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:53.988698+00:00",
+      "sha256": "f1452b432a92c557a9fc8de23545af1c83c82ba8248b5e0594eee8863de1b731",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:54.652820+00:00",
+      "sha256": "656aa9b0ad4430b97d8e6b0a9343a11ff88f24b2b83ee7e5fd635ed205e84dbb",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:56.296837+00:00",
+      "sha256": "af7cb523227ee080658fa932106f2b6f4d62747289da1673328b79ccbe893568",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:57.194252+00:00",
+      "sha256": "e3ca319983b73cda1e401400b7bdc5c94f0a5dbae39c51ef08713a245dacf3cf",
+      "stale": true
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202610261830939423_1.pdf",
+      "retrieved_at": "2026-12-12T09:19:57.857831+00:00",
+      "sha256": "4b52bed14507ded89c236d97252e7b2dc290dd5b6f3bcc94adbc6602e74c2dc4",
+      "stale": true
     }
   ],
   "caveats": [
     {
       "code": "A08",
       "severity": "warning",
-      "user_text": "东方财富报价不可用（HTTP 502），改用 Yahoo 于 2026-12-11 14:56:41（北京时间）观察到的 4.746 元/份报价，作为三项分派率和两条估值路径的现价依据。该报价未经交易有效性核验。"
+      "user_text": "东方财富报价不可用（无缓存），改用 Yahoo 缓存记录的 2026-12-11 14:56:41（北京时间）观察到的 4.746 元/份报价，作为三项分派率和两条估值路径的现价依据。该报价未经交易有效性核验。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "Yahoo缓存已过期，使用 2026-12-12T09:19:45+00:00 抓取的缓存，沿用上述报价作为现价依据。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:40+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:41+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:48+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存来源 4（https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=2&pageSize=30&type=0）：缓存已过期，使用 2026-12-12T09:19:48+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:49+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:57.857831+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:57.194252+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:56.296837+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:54.652820+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    },
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "缓存已过期，使用 2026-12-12T09:19:53.988698+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
     }
   ],
   "artifacts": {
     "markdown": {
       "path": "raw/reit.md",
-      "sha256": "6279240e0d24e3789629f476ddf49bdde8a78a403fd17f59611b74c55dd1b4ba",
+      "sha256": "eacb1fb4d6d5897e02d4681f3705f5cef090ee3f50495bbf82be078f974229e0",
       "sections": {
         "标的与可用性": 7,
         "零增长与季报趋势（条件估算）": 14,
         "三口径分派率": 59,
-        "期限三档与残值敏感性": 69,
-        "双 IRR 与 hurdle 价格（条件估算）": 108,
-        "现金流摘要": 120,
-        "假设与缺口": 139,
-        "免责声明": 180
+        "期限三档与残值敏感性": 71,
+        "双 IRR 与 hurdle 价格（条件估算）": 110,
+        "现金流摘要": 122,
+        "假设与缺口": 141,
+        "免责声明": 182
       }
     },
     "raw": {
       "path": "raw/reit.json.gz",
-      "sha256": "99efdefd45870358b200122797ef4608305dba30ed05c1cc76bbcae6defaa276"
+      "sha256": "74ce96ed9ebd0ecddef2308d2ff3eec5030735739b70ec57e12d8ab6f12f5554"
     }
   },
   "reit": {

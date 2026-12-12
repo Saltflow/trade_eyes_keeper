@@ -8,7 +8,7 @@
 |---|---|---|
 | [1088.HK 中国神华](fixtures/xborder_export/raw/stock.md) | 12 月 11 日报价 39.30 HKD，基准 7% 对应 36.02996 HKD，`hold`，需跌 8.32%，当前价 IRR 6.37% | 财报币是 CNY，不能拿 30.62547 CNY 和 39.30 HKD 比。七年显式展示不代表煤炭现金到第七年终止 |
 | [510880.SS 红利 ETF](fixtures/xborder_export/raw/etf.md) | 12 月 11 日每份 3.412 元，跟踪 000015，基准 7% 对应 3.27230 元，`hold` | 三档 IRR、隐含折现率均空。悲观、乐观有价格，但 `zone=unknown`。企业驱动状态不可用不妨碍指数估值 |
-| [508091 华夏凯德消费 REIT](fixtures/xborder_export/raw/reit.md) | 1.5.0 实跑，`conditional`。12 月 11 日报价 4.746 元/份，生命周期 / 五年出售 IRR 分别为 1.37% / −4.91%，7% 门槛价分别为 2.7702 / 2.8985 元/份 | 东方财富 HTTP 502 后改用 Yahoo 观察价，未经交易有效性核验。区间实派 0.2087 元/份不能当全年分派，历史评估 6.3925 元/份不能填 NAV 或现价 |
+| [508091 华夏凯德消费 REIT](fixtures/xborder_export/raw/reit.md) | **主口径为年化可供分配率（TTM）5.59%**（2025-10-01 至 2026-09-30，`reported_ttm`）。未来十二个月条件预测为 5.03%。1.5.0 实跑，`conditional` | 历史实派 4.40%（非 TTM、未年化）仅作补充。Yahoo 缓存报价已过期，未经交易有效性核验。历史评估 6.3925 元/份不能填 NAV 或现价 |
 
 ## 1. 核对范围与取数规则
 
@@ -208,14 +208,19 @@
 
 ### 3.4 公募 REIT · 有限期路径
 
-508091 于 2026-12-12 估值。1.5.0 原件的 `J.quote.attempts` 记录东方财富两次 HTTP 502 后改用 Yahoo，`quote_as_of=2026-12-11T14:56:41+08:00`。实际采用的来源为 `stale=false`、`refresh_failed=false`。快照保留 `A08` 原文，说明三项分派率和两条路径都采用这笔观察价，交易有效性仍待核验。尝试明细仅留原件。
+**508091 的分派率主口径为年化可供分配率（TTM）5.59%。** [原报告“三口径分派率”](fixtures/xborder_export/raw/reit.md#三口径分派率)第 61 行列明每份 0.2651 元，期间 2025-10-01 至 2026-09-30，`status=reported_ttm`、`estimated=false`。TEK 的 overlay 和摘要固定读取 `reit.income.annual_available`，同时显示期间和状态。主口径由消费规则指定，不新增 `primary` 字段，不按原表行序选值。
+
+- **实际支付补充**取自 `historical_paid`。2026-01-01 至 2026-09-30 实派每份 0.2087 元，实派率 4.40%（非 TTM、未年化）。不得将区间实派年化或与可供分配率并列比较。
+- **未来十二个月条件预测**取自 `forward_12m`，本例为 5.03%（`conditional_calendar_estimate`）。主口径不可用时保留缺口，不用实派或预测补位。
+
+508091 于 2026-12-12 估值。`J.quote.cache_reads` 记录东方财富无缓存，改用 Yahoo 缓存观察价 4.746 元/份（`quote_as_of=2026-12-11T14:56:41+08:00`）。该来源 `stale=true`、`refresh_failed=false`，交易有效性未经核验。快照保留备源提示 `A08` 与过期提示 `A01`。本例的分派率和两条估值路径均使用这笔报价，仅供历史回放，不满足 §4.2 日级准入。
 
 | 508091 条件估算 | 终点 | 求解状态 | 年化 IRR | 5% 门槛价 | 7% 门槛价 | 9% 门槛价 |
 |---|---|---|---:|---:|---:|---:|
 | 生命周期清算 | 2051-03-30 | `unique` | 1.37% | 3.2892 | 2.7702 | 2.3765 |
 | 五年出售份额 | 2031-12-12 | `unique` | −4.91% | 3.1300 | 2.8985 | 2.6902 |
 
-上表为报告第 108 行起的费后门槛价（元/份），本次买卖费假设均为零。第 59 行起的三项分派率分别为 2026 年 1–9 月实派 4.40%（非 TTM）、截至 2026 年 9 月末四季可供分配 5.59%、未来十二个月条件预测 5.03%。展示值已舍入，快照保留原精度。
+上表为报告第 110 行起的费后门槛价（元/份），本次买卖费假设均为零。展示值已舍入，快照保留原精度。
 
 `F₀=J.workbench.recipe.snapshot.data.reit_data`，`U=J.assumptions`，`Z=J.growth_estimate`，`R₀=J.residual_sensitivity`。下表中的 `J.P` 分别代入 `J.lifecycle` 或 `J.five_year`，均以估值日为现金流起点，金额为元/份，底层资产价值和季度总额为元。
 
@@ -226,8 +231,8 @@
 | 已披露权利日、拒绝页的已取得记录数 | `U._disclosure.term_rule.asset_dates` 与 `known_rights[].rights_end` 有效日期并集去重排序。期间与分派分别计 `F₀.periods/distributions` 行数，来源按可见证据 URL 去重 | derived |
 | 概览门槛价、三档利率 | `reit.lifecycle.hurdle_prices[r].price`，r 取 `hurdles.buy`。图上三个角色按率去重升序，报告按完整 grid。Host 别名 `buyPrice` 不导出为股票买价 | direct |
 | 满足或未满足、无估值 | 同一可用包 `price ≤ 生命周期所选门槛价`，二者须有效且状态允许。否则未知，不合成 zone | derived |
-| 三口径分派率和金额、期间、估计标志、依据 | `reit.income` 三行，`rate=per_unit/price` 须有有效正价。`historical_paid` 区分 `paid_ttm` 和 `observed_interval_not_ttm`，后者不能倍乘为全年 | direct |
-| 年化可供分配与预测 | `annual_available` 的 `reported_ttm` 为同范围连续四个完整单季逐季除份额再相加，`annualized_estimate` 或 `annualized_reference` 为估算。`forward_12m` 的 `conditional_calendar_estimate` 查 `J.income.forward_12m.cash_flows,payment_schedule,horizon_cap`。三行都可能 unavailable | direct |
+| 主分派率、每份金额、期间和依据 | `reit.income.annual_available` 的 `reported_ttm` 为同范围连续四个完整单季逐季除份额再相加。标明 `annualized_estimate` 或 `annualized_reference` 的估算性质，不得标作披露 TTM。各项 `rate=per_unit/price` 均须有有效正价 | direct |
+| 实际支付补充与条件预测 | `historical_paid` 区分 `paid_ttm` 和 `observed_interval_not_ttm`，后者只列观测区间。`forward_12m` 的 `conditional_calendar_estimate` 查 `J.income.forward_12m.cash_flows,payment_schedule,horizon_cap`。各行独立判断可用性 | direct |
 | 最近公告、登记、场内外除息与支付、金额及到账状态 | `F₀.distributions[]` 的 `announced,record_date,ex_date_exchange,ex_date_off_exchange,paid_date_exchange,paid_date_off_exchange,per_unit,status,status_basis,confirmed_paid,source`，若有顶层 `J.distributions` 面板优先用它 | direct |
 | 最近一次分派及近四季 DPU 图、期间、披露与推导 | 取 `announced≤as_of` 的最新公告。取 `F₀.periods` 内 complete_quarter、single_quarter 且结束和披露均不晚于估值日的最近四季，逐季 `available/shares`，份额须正，附 `derivation,asset_scope,gaps`。与调整后趋势 DPU 分开 | derived |
 | 经常性现金桥、扩募断点 | `J.cash_basis` 的 `period_start/end,unadjusted_annual_per_unit,adjusted_annual_per_unit,difference_per_unit,effective_annual_per_unit,adjustments,confidence,reason`，`J.income.recurring_annual_reference`、`J.breakpoints`、`F₀.coverage` | direct |
@@ -275,7 +280,9 @@
 | `stock.k.quote_price`、`etf.k.quote_price` | direct · `price` | Q，同一情景研究价，须核 V 的现价、币种、证券和日期 |
 | `reit.p.irr` | direct · `P.irr` | 年率，条件路径、终点明确且 `solver_status=unique`。生命周期与五年出售分开，五年不适用时不借生命周期填值 |
 | `reit.p.hurdles.<rate_token>.price` 及同组 `rate` | direct · `P.hurdle_prices[r].price` 和 grid 对应年率 | 元/份，绑定期限、费用和条件估算，要求可用路径、非空且成本未超值。IRR 无解时独立核查此价格 |
-| `reit.income.{historical_paid_rate,annual_available_rate,forward_12m_rate}` | direct · 相应 `Iₘ.rate` | 明确区间、估计状态和来源，规则必须接受该口径，观测区间不能充作 TTM |
+| `reit.income.annual_available_rate` | direct · `income.annual_available.rate` | **主分派率事实**。绑定期间、状态和来源。已披露 TTM 须为 `reported_ttm`，估算仅供显式接受该口径的规则使用 |
+| `reit.income.historical_paid_rate` | direct · `income.historical_paid.rate` | 仅补充实际支付，标明观测期间与来源，不用于“当前分派率”结论。非 TTM 区间不年化 |
+| `reit.income.forward_12m_rate` | direct · `income.forward_12m.rate` | 未来十二个月条件预测，绑定期间、估计状态和来源，仅供显式接受预测的规则使用 |
 | `as_of`、`freshness`（伴随每项） | direct 源日期或时间，derived 依赖状态 | 时钟保留精度。按所需来源和发布回执判 `fresh/stale/missing/unsupported/invalid`，不把日期伪装为午夜 |
 
 利率字符串按十进制数值精确配对，保留原键供追溯。去掉无意义的末尾零，以合法 token 表示，例如 `"0.07" → r_0p07`。重复数值键、含义不明或未注册的档位不得触发。额外 grid 只供查询，未建立事实前不得动态拼规则。
@@ -300,7 +307,7 @@ python -m xborder report 01088 --out stock.md --json stock.json
 python -m xborder report 510880 --out etf.md --json etf.json
 ```
 
-**公募 REIT · 已安装插件 1.5.0。** [reit.json](fixtures/xborder_export/reit.json) 来自 2026-12-12 同一次运行的 `.codex-jobs/20261212-1718-reit-fixed/508091_15.json` 与 `508091_15.md`。REIT 原件没有根级 `engine_version`，按生成环境记录 `producer_version=1.5.0`。报价修复及其适用限制见 §3.4。
+**公募 REIT · 已安装插件 1.5.0。** [reit.json](fixtures/xborder_export/reit.json) 来自 2026-12-12 同一次运行的 `.codex-jobs/20261212-2115-reit-available/508091.json` 与 `508091.md`。REIT 原件没有根级 `engine_version`，按生成环境记录 `producer_version=1.5.0`。分派率主口径和缓存限制见 §3.4。
 
 三份导出快照均按 §2 选列裁剪，不截断情景、来源或提示行。`raw/` 下同名 Markdown 仅统一为 LF，原始 JSON 只作无损 gzip 压缩，均未删节。重跑会受交易日及上游变化影响，复核当次值应使用包内原件。
 
@@ -308,7 +315,7 @@ python -m xborder report 510880 --out etf.md --json etf.json
 |---|---|---|
 | stock | `model`，煤炭有限储量、FCFE、三档、七个历史财年、两家同行、19 条 manifest、13 个二级标题 | 无本次 A/H 对照，敏感性列表仅基准行。税后、ROIC、科技、核电等特殊能力仅核源码，未按此样例实证 |
 | etf | `etf_index`，2019–2025、三档、2 条 manifest、6 个二级标题 | 无 IRR、非基准区间或独立指数请求的完整缓存回执。离线调用缺基金资料，采用上面的联网报告 |
-| reit | `reit-valuation-3`，`conditional`，15 条来源、7 条缺口、8 个二级标题。三项分派率、双 IRR、六个门槛价均有值。原件含期限、残值及假设敏感性 | Yahoo 观察价未核验交易有效性。仅 3 个有效环比，趋势置信度 `very_low`，`usable_for_baseline=false`，基准沿用默认零增长假设。项目权重为代理，未计清算成本，剩余债务待核 |
+| reit | `reit-valuation-3`，`conditional`，15 条来源、12 条提示、7 条缺口、8 个二级标题。主分派率、实派补充、条件预测、双 IRR、六个门槛价均有值。原件含期限、残值及假设敏感性 | 15 条来源均已过期，Yahoo 观察价未核验交易有效性。仅 3 个有效环比，趋势置信度 `very_low`，`usable_for_baseline=false`，基准沿用默认零增长假设。项目权重为代理，未计清算成本，剩余债务待核 |
 
 在仓库根目录、可导入 `jsonschema` 的环境，用以下只读检查复核。校验的是导出快照及其配套原件，不能视作生产接入或 DSH 操作验收。
 
