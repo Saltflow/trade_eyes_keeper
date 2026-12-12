@@ -1,0 +1,213 @@
+{
+  "schema": "xborder.export/1",
+  "product": "reit",
+  "producer_version": "1.4.0",
+  "symbol": "508091",
+  "name": "华夏凯德消费封闭式基础设施证券投资基金",
+  "price": null,
+  "currency": "CNY",
+  "quote_as_of": "2026-11-27T08:11:53+00:00",
+  "hurdles": {
+    "buy": 0.07,
+    "sell": 0.05,
+    "sensitivity": 0.09,
+    "grid": [
+      0.05,
+      0.07,
+      0.09
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_REITS_BS_BASICINFO&columns=ALL&filter=%28SECURITY_CODE%3D%22508091%22%29&pageSize=5&pageNumber=1",
+      "retrieved_at": "2026-12-12T02:33:00+00:00",
+      "sha256": "3fa945097d08fec5038aa95ab146be0c1fd97d1ee7be530f6cbb4c28106ab2c9",
+      "stale": false,
+      "refresh_failed": false
+    },
+    {
+      "url": "https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_REITS_BS_BASICINFONCLOB&columns=ALL&filter=%28SECURITY_CODE%3D%22508091%22%29&pageSize=5&pageNumber=1",
+      "retrieved_at": "2026-12-12T02:33:02+00:00",
+      "sha256": "dd05db59f8c4485ce1674943adfdd286fbca9b38bbc72ec7e7da00d001d3a954",
+      "stale": false,
+      "refresh_failed": false
+    },
+    {
+      "url": "https://push2.eastmoney.com/api/qt/stock/get?secid=1.508091&fields=f43%2Cf57%2Cf58%2Cf86&fltt=2",
+      "retrieved_at": "2026-11-29T08:43:44+00:00",
+      "sha256": "5565e39298b338b3e3646a358a43296457a2a6288f2c39dc6f05efba7f3f8623",
+      "stale": true,
+      "refresh_failed": true
+    },
+    {
+      "url": "https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=1&pageSize=30&type=0",
+      "retrieved_at": "2026-12-12T02:33:12+00:00",
+      "sha256": "68db5e75aa9a66e64dc98b35954421d46ba076d41b5e99e42d09787c590cd353",
+      "stale": false,
+      "refresh_failed": false
+    },
+    {
+      "url": "https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=2&pageSize=30&type=0",
+      "retrieved_at": "2026-12-12T02:33:13+00:00",
+      "sha256": "9fe1d289ef59e309f3ae9f3841538c4647213fbefcefeded7b4d42a5635e7bc4",
+      "stale": false,
+      "refresh_failed": false
+    },
+    {
+      "url": "https://api.fund.eastmoney.com/f10/JJGG?fundcode=508091&pageIndex=3&pageSize=30&type=0",
+      "retrieved_at": "2026-12-12T02:33:14+00:00",
+      "sha256": "d9460b66fa69125b3452a77f91b14bb8e43a18ff53aa1fe5c9ca486abb6cecdf",
+      "stale": false,
+      "refresh_failed": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202610261830939423_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:16.251755+00:00",
+      "sha256": "4b52bed14507ded89c236d97252e7b2dc290dd5b6f3bcc94adbc6602e74c2dc4",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:19.588083+00:00",
+      "sha256": "e3ca319983b73cda1e401400b7bdc5c94f0a5dbae39c51ef08713a245dacf3cf",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:23.392548+00:00",
+      "sha256": "af7cb523227ee080658fa932106f2b6f4d62747289da1673328b79ccbe893568",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:26.036164+00:00",
+      "sha256": "656aa9b0ad4430b97d8e6b0a9343a11ff88f24b2b83ee7e5fd635ed205e84dbb",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202611251832025133_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:27.588421+00:00",
+      "sha256": "f1452b432a92c557a9fc8de23545af1c83c82ba8248b5e0594eee8863de1b731",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202601211818218461_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:26.036164+00:00",
+      "sha256": "656aa9b0ad4430b97d8e6b0a9343a11ff88f24b2b83ee7e5fd635ed205e84dbb",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390718_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:23.392548+00:00",
+      "sha256": "af7cb523227ee080658fa932106f2b6f4d62747289da1673328b79ccbe893568",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157848_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:19.588083+00:00",
+      "sha256": "e3ca319983b73cda1e401400b7bdc5c94f0a5dbae39c51ef08713a245dacf3cf",
+      "stale": false
+    },
+    {
+      "url": "https://pdf.dfcfw.com/pdf/H2_AN202610261830939423_1.pdf",
+      "retrieved_at": "2026-12-12T02:33:16.251755+00:00",
+      "sha256": "4b52bed14507ded89c236d97252e7b2dc290dd5b6f3bcc94adbc6602e74c2dc4",
+      "stale": false
+    }
+  ],
+  "caveats": [
+    {
+      "code": "A01",
+      "severity": "warning",
+      "user_text": "来源刷新失败，使用 2026-11-29T08:43:44+00:00 抓取的缓存；相关资料与估值沿用该次来源。"
+    }
+  ],
+  "artifacts": {
+    "markdown": {
+      "path": "raw/reit.md",
+      "sha256": "5430054e400951fcc571fb20283e1103678b7f6af0c02c7f6d1c13a9cf7469cf",
+      "sections": {
+        "标的与可用性": 7,
+        "零增长与季报趋势（条件估算）": 14,
+        "三口径分派率": 59,
+        "期限三档与残值敏感性": 69,
+        "双 IRR 与 hurdle 价格（条件估算）": 108,
+        "现金流摘要": 120,
+        "假设与缺口": 143,
+        "免责声明": 178
+      }
+    },
+    "raw": {
+      "path": "raw/reit.json.gz",
+      "sha256": "37b6fc97c066e5ce15172ae3b2a4efde3109ddca8ae82e8366504bce21a3ad27"
+    }
+  },
+  "reit": {
+    "as_of": "2026-12-12",
+    "status": "partial_output",
+    "income": {
+      "historical_paid": {
+        "per_unit": 0.2087,
+        "rate": null,
+        "period_start": "2026-01-01",
+        "period_end": "2026-09-30",
+        "status": "observed_interval_not_ttm",
+        "estimated": false,
+        "basis": "季报已实际分配每份金额；按披露精度，不乘倍数"
+      },
+      "annual_available": {
+        "per_unit": 0.265118721825,
+        "rate": null,
+        "period_start": "2025-10-01",
+        "period_end": "2026-09-30",
+        "status": "reported_ttm",
+        "estimated": false,
+        "basis": "四个同范围单季之和；每季用当期份额，不相加YTD"
+      },
+      "forward_12m": {
+        "per_unit": 0.23860684964249998,
+        "rate": null,
+        "period_start": "2026-12-12",
+        "period_end": "2027-12-12",
+        "status": "conditional_calendar_estimate",
+        "estimated": true,
+        "basis": "研究假设：季度均匀支付，首笔下一季末，已公告有权领取现金另列"
+      }
+    },
+    "lifecycle": {
+      "status": "blocked",
+      "reason": "报价晚于估值日或超过4个自然日；未用陈旧报价计算",
+      "irr": null,
+      "hurdle_prices": null
+    },
+    "five_year": {
+      "status": "blocked",
+      "reason": "报价晚于估值日或超过4个自然日；未用陈旧报价计算；五年出售还需独立退出折现率和可转让依据",
+      "irr": null,
+      "hurdle_prices": null
+    },
+    "assumptions": {
+      "growth": 0.0,
+      "payout": 0.9,
+      "payment_schedule": "quarter_end",
+      "exit_discount_rate": 0.06
+    },
+    "gaps": [
+      "2025-12-31含未分类调整行，保留原桥净额；经常性待核，低置信度",
+      "2026-03-31含未分类调整行，保留原桥净额；经常性待核，低置信度",
+      "2026-06-30含未分类调整行，保留原桥净额；经常性待核，低置信度",
+      "2026-09-30含未分类调整行，保留原桥净额；经常性待核，低置信度",
+      "按有来源的项目权重分段退出；面积/评估值/收入为现金贡献代理，不是已核净现金权重",
+      "广州云尚项目其他权利至2061-03-30但现金权重未拆；加权代理随主体2051-03-30停止，合同期对照另列",
+      "未计清算成本，可能高估；未核剩余债务不等于已证实为零"
+    ],
+    "exchange": "SSE",
+    "contract_term": "27年",
+    "shares": 400000000,
+    "shares_as_of": "2026-09-30",
+    "origin": "official_observation",
+    "reference_per_unit": 6.3925,
+    "appraisal_per_unit": 6.3925,
+    "model_version": "reit-workbench-8ab7ce973c743821"
+  }
+}

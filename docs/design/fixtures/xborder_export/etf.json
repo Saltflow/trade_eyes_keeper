@@ -1,0 +1,161 @@
+{
+  "schema": "xborder.export/1",
+  "product": "etf",
+  "producer_version": "1.4.0",
+  "symbol": "510880.SS",
+  "name": "红利ETF华泰柏瑞",
+  "price": 3.412,
+  "currency": "CNY",
+  "quote_as_of": "2026-12-11",
+  "hurdles": {
+    "buy": 0.07,
+    "sell": 0.05,
+    "sensitivity": 0.09,
+    "grid": [
+      0.05,
+      0.07,
+      0.09
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/510880.SS",
+      "retrieved_at": "2026-12-12T02:31:37+00:00",
+      "sha256": "eef436cbc483151b178d9f57fd7783f8ab5f38e2b6fea6386943a2c76f885de4",
+      "stale": false
+    },
+    {
+      "url": "https://fundmobapi.eastmoney.com/FundMNewApi/FundMNNBasicInformation",
+      "retrieved_at": "2026-12-12T02:31:34+00:00",
+      "sha256": "a28a08e652e06952fcd02e21f5d116baeb008bf1f6001b2b47956e6f27d75312",
+      "stale": false
+    }
+  ],
+  "caveats": [],
+  "artifacts": {
+    "markdown": {
+      "path": "raw/etf.md",
+      "sha256": "b6765bd5bc37296e7e98fc84406476225d4d994c27f52dea74a904415a7bee1a",
+      "sections": {
+        "0. 价格纪律（基准情景）": 5,
+        "1. 指数当前估值与现金流": 17,
+        "2. 三情景（历史 ROE 最低 2 年 / 中间 3 年 / 最高 2 年）": 34,
+        "3. 7 年年度历史与估值/盈利拆分": 50,
+        "4. 边界与风险": 83,
+        "5. 数据来源与口径说明": 91
+      }
+    },
+    "raw": {
+      "path": "raw/etf.json.gz",
+      "sha256": "73618ba640a83fa27420177b5d67a70c14b30beeebdc624d43b0e0177671cc60"
+    }
+  },
+  "etf": {
+    "generated_at": "2026-12-12",
+    "valuation_basis": "etf_index",
+    "forecast_years": 7,
+    "risks": [
+      "ETF 三情景来自 7 个完整年度的历史 ROE 低2/中3/高2，乘以留存率得到可持续利润增长；不再用单点当前 PE 代表全部估值。",
+      "ETF 采用永续 DCF：预测前 7 年股息，再按各情景的稳态增长率估算后续分配。",
+      "每份 ETF 的现金起点等于指数利润代理（ETF 报价 ÷ 指数 PE）乘以估算派息率。",
+      "历史价格变化拆分为 PE 变化（估值扩张/收缩）与 EPS 变化（利润改善）；PE 抬升不等于盈利改善。",
+      "ETF 不是企业内在价值或基金净值；指数股息率与历史估值来自第三方数据，成分/编制变化会影响可比性。"
+    ],
+    "model_failure": [],
+    "scenarios": {
+      "low": {
+        "label": "悲观（历史最低 2 年）",
+        "hurdle_prices_quote": {
+          "0.05": 1.536409533310359,
+          "0.07": 1.0879844328505701,
+          "0.09": 0.8596485064756505
+        },
+        "buy_price_quote": 1.0879844328505701,
+        "sell_price_quote": 1.536409533310359,
+        "sensitivity_price_quote": 0.8596485064756505,
+        "current_irr": null,
+        "implied_discount_rate": null,
+        "zone": "unknown",
+        "distance": null,
+        "distance_kind": "unknown",
+        "cash_flow_basis": "dps",
+        "terminal_mode": "perpetual",
+        "perpetual_growth": 0.01,
+        "warnings": [
+          "ETF 使用可分配利润 = 指数 EPS × 派息率作为永续现金流；避免把全部利润和留存增长同时计入（双重计算）",
+          "基金发生过份额拆分：历史回报已按拆分比例复权；当前价/PE 不受影响",
+          "利润增长取 min(ROE×留存率, 历史EPS增长)，避免把留存利润既当增长又当可分配现金流；低情景使用 1% 的长期分配增长研究假设"
+        ]
+      },
+      "base": {
+        "label": "基准（历史中间 3 年）",
+        "hurdle_prices_quote": {
+          "0.05": 5.868683516245816,
+          "0.07": 3.2723034345841215,
+          "0.09": 2.272929230657495
+        },
+        "buy_price_quote": 3.2723034345841215,
+        "sell_price_quote": 5.868683516245816,
+        "sensitivity_price_quote": 2.272929230657495,
+        "current_irr": null,
+        "implied_discount_rate": null,
+        "zone": "hold",
+        "distance": 0.040942721399729876,
+        "distance_kind": "drop",
+        "cash_flow_basis": "dps",
+        "terminal_mode": "perpetual",
+        "perpetual_growth": 0.025,
+        "warnings": [
+          "ETF 使用可分配利润 = 指数 EPS × 派息率作为永续现金流；避免把全部利润和留存增长同时计入（双重计算）",
+          "基金发生过份额拆分：历史回报已按拆分比例复权；当前价/PE 不受影响",
+          "利润增长取 min(ROE×留存率, 历史EPS增长)，避免把留存利润既当增长又当可分配现金流；低情景使用 1% 的长期分配增长研究假设"
+        ]
+      },
+      "high": {
+        "label": "乐观（历史最高 2 年）",
+        "hurdle_prices_quote": {
+          "0.05": 8.468064555706672,
+          "0.07": 4.636614156896246,
+          "0.09": 3.1674430760349512
+        },
+        "buy_price_quote": 4.636614156896246,
+        "sell_price_quote": 8.468064555706672,
+        "sensitivity_price_quote": 3.1674430760349512,
+        "current_irr": null,
+        "implied_discount_rate": null,
+        "zone": "unknown",
+        "distance": null,
+        "distance_kind": "unknown",
+        "cash_flow_basis": "dps",
+        "terminal_mode": "perpetual",
+        "perpetual_growth": 0.025,
+        "warnings": [
+          "ETF 使用可分配利润 = 指数 EPS × 派息率作为永续现金流；避免把全部利润和留存增长同时计入（双重计算）",
+          "基金发生过份额拆分：历史回报已按拆分比例复权；当前价/PE 不受影响",
+          "利润增长取 min(ROE×留存率, 历史EPS增长)，避免把留存利润既当增长又当可分配现金流；低情景使用 1% 的长期分配增长研究假设"
+        ]
+      }
+    },
+    "index": {
+      "index_code": "000015",
+      "index_name": "上证红利指数",
+      "as_of": "2026-12-11",
+      "years": [
+        2019,
+        2020,
+        2021,
+        2022,
+        2023,
+        2024,
+        2025
+      ],
+      "pe": 9.23,
+      "pb": 0.91,
+      "roe": 0.0981,
+      "dividend_yield": 0.0449,
+      "payout": 0.4145,
+      "total_return_cagr": 0.06318235049272047,
+      "source": "韭圈儿 index-data（指数收盘/PE/PB/ROE 日度历史）"
+    }
+  }
+}

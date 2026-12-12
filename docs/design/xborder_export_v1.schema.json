@@ -1,0 +1,572 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "XBorder export v1 · 1.4.0 profile",
+  "description": "Read-only research snapshot. Price is in quote currency per share for stock, per unit for ETF/REIT. Null means unavailable. No publication or freshness claim.",
+  "type": "object",
+  "properties": {
+    "schema": {"const": "xborder.export/1"},
+    "product": {"enum": ["stock", "etf", "reit"]},
+    "producer_version": {"type": "string", "minLength": 1},
+    "symbol": {"type": "string", "minLength": 1},
+    "name": {"type": "string", "minLength": 1},
+    "currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+    "price": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "quote_as_of": {"oneOf": [{"$ref": "#/$defs/date"}, {"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
+    "hurdles": {"$ref": "#/$defs/hurdles"},
+    "sources": {"type": "array", "items": {"$ref": "#/$defs/source"}},
+    "caveats": {"type": "array", "items": {"$ref": "#/$defs/caveat"}},
+    "artifacts": {"$ref": "#/$defs/artifacts"},
+    "stock": {"$ref": "#/$defs/stock"},
+    "etf": {"$ref": "#/$defs/etf"},
+    "reit": {"$ref": "#/$defs/reit"}
+  },
+  "required": [
+    "schema",
+    "product",
+    "producer_version",
+    "symbol",
+    "name",
+    "currency",
+    "price",
+    "quote_as_of",
+    "hurdles",
+    "sources",
+    "caveats",
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "product": {"const": "stock"},
+        "etf": false,
+        "reit": false,
+        "quote_as_of": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]}
+      },
+      "required": ["stock"]
+    },
+    {
+      "properties": {
+        "product": {"const": "etf"},
+        "stock": false,
+        "reit": false,
+        "quote_as_of": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+        "currency": {"const": "CNY"}
+      },
+      "required": ["etf"]
+    },
+    {
+      "properties": {
+        "product": {"const": "reit"},
+        "stock": false,
+        "etf": false,
+        "quote_as_of": {"anyOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
+        "currency": {"const": "CNY"},
+        "symbol": {"pattern": "^(508|180)[0-9]{3}$"}
+      },
+      "required": ["reit"],
+      "if": {"properties": {"price": {"const": null}}},
+      "then": {
+        "properties": {
+          "reit": {
+            "properties": {
+              "status": {"enum": ["unavailable", "partial_output"]},
+              "income": {
+                "properties": {
+                  "historical_paid": {"properties": {"rate": {"const": null}}},
+                  "annual_available": {"properties": {"rate": {"const": null}}},
+                  "forward_12m": {"properties": {"rate": {"const": null}}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "numberOrNull": {"type": ["number", "null"]},
+    "date": {"type": "string", "format": "date", "pattern": "^\\d{4}-\\d{2}-\\d{2}$"},
+    "timestamp": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$"
+    },
+    "hurdles": {
+      "type": "object",
+      "properties": {
+        "buy": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "sell": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "sensitivity": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1},
+        "grid": {
+          "type": "array",
+          "items": {"type": "number", "exclusiveMinimum": -1},
+          "uniqueItems": true,
+          "minItems": 1
+        }
+      },
+      "required": ["buy", "sell", "sensitivity", "grid"],
+      "additionalProperties": false,
+      "description": "Annual decimal rates. Roles must occur in grid. Extra discount rates need not be role rates."
+    },
+    "source": {
+      "type": "object",
+      "properties": {
+        "url": {"type": "string", "minLength": 1},
+        "retrieved_at": {"anyOf": [{"$ref": "#/$defs/timestamp"}, {"type": "null"}]},
+        "sha256": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{64}$"}, {"type": "null"}]},
+        "stale": {"anyOf": [{"type": "boolean"}, {"type": "null"}]},
+        "refresh_failed": {"anyOf": [{"type": "boolean"}, {"type": "null"}]}
+      },
+      "required": ["url", "retrieved_at", "sha256", "stale"],
+      "additionalProperties": false,
+      "description": "One cache_manifest or input_sources entry. Absence of a refresh error flag is not proof of freshness."
+    },
+    "caveat": {
+      "type": "object",
+      "properties": {
+        "code": {"type": "string", "minLength": 1},
+        "severity": {"type": "string", "minLength": 1},
+        "user_text": {"type": "string", "minLength": 1}
+      },
+      "required": ["code", "severity", "user_text"],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "markdown": {
+          "type": "object",
+          "properties": {
+            "path": {"type": "string", "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.md$"},
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "sections": {
+              "type": "object",
+              "propertyNames": {"type": "string", "minLength": 1},
+              "additionalProperties": {"type": "integer", "minimum": 1}
+            }
+          },
+          "required": ["path", "sha256", "sections"],
+          "additionalProperties": false,
+          "description": "SHA-256 of UTF-8 LF Markdown. Exact H2 title to one-based line."
+        },
+        "raw": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^(?:[A-Za-z0-9_-]+/)*[A-Za-z0-9_-]+\\.json(?:\\.gz)?$"
+            },
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+          },
+          "required": ["path", "sha256"],
+          "additionalProperties": false,
+          "description": "SHA-256 of original CLI JSON bytes after optional gzip decompression."
+        }
+      },
+      "required": ["markdown", "raw"],
+      "additionalProperties": false
+    },
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "label": {"type": "string", "minLength": 1},
+        "hurdle_prices_quote": {
+          "type": "object",
+          "propertyNames": {"pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"},
+          "additionalProperties": {"$ref": "#/$defs/numberOrNull"},
+          "minProperties": 1
+        },
+        "buy_price_quote": {"$ref": "#/$defs/numberOrNull"},
+        "sell_price_quote": {"$ref": "#/$defs/numberOrNull"},
+        "sensitivity_price_quote": {"$ref": "#/$defs/numberOrNull"},
+        "current_irr": {"$ref": "#/$defs/numberOrNull"},
+        "implied_discount_rate": {"$ref": "#/$defs/numberOrNull"},
+        "zone": {"enum": ["buy", "hold", "sell", "unknown"]},
+        "distance": {"type": ["number", "null"], "minimum": 0},
+        "distance_kind": {"enum": ["drop", "margin", "overlap", "unknown"]},
+        "cash_flow_basis": {"enum": ["fcfe", "fcff", "dps"]},
+        "terminal_mode": {
+          "enum": [
+            "perpetual",
+            "equity_reinvestment",
+            "finite_explicit_zero",
+            "exhaustible",
+            "coal_finite",
+            "nuclear_lifecycle",
+            "tech_cycle"
+          ]
+        },
+        "perpetual_growth": {"$ref": "#/$defs/numberOrNull"},
+        "warnings": {"type": "array", "items": {"type": "string", "minLength": 1}}
+      },
+      "required": [
+        "label",
+        "hurdle_prices_quote",
+        "buy_price_quote",
+        "sell_price_quote",
+        "sensitivity_price_quote",
+        "current_irr",
+        "implied_discount_rate",
+        "zone",
+        "distance",
+        "distance_kind",
+        "cash_flow_basis",
+        "terminal_mode",
+        "perpetual_growth",
+        "warnings"
+      ],
+      "additionalProperties": false,
+      "description": "Values in quotation currency per share or ETF unit. IRR, discount, growth and distance are decimal fractions.",
+      "allOf": [
+        {
+          "if": {"properties": {"cash_flow_basis": {"const": "fcff"}}},
+          "then": {"properties": {"current_irr": {"const": null}}}
+        },
+        {
+          "if": {"properties": {"distance_kind": {"enum": ["unknown", "overlap"]}}},
+          "then": {"properties": {"distance": {"const": null}, "zone": {"const": "unknown"}}}
+        },
+        {
+          "if": {"properties": {"distance_kind": {"const": "margin"}}},
+          "then": {"properties": {"distance": {"type": "number"}, "zone": {"const": "buy"}}}
+        },
+        {
+          "if": {"properties": {"distance_kind": {"const": "drop"}}},
+          "then": {"properties": {"distance": {"type": "number"}, "zone": {"enum": ["hold", "sell"]}}}
+        }
+      ]
+    },
+    "fundScenario": {
+      "allOf": [
+        {"$ref": "#/$defs/scenario"},
+        {
+          "properties": {
+            "cash_flow_basis": {"const": "dps"},
+            "terminal_mode": {"const": "perpetual"},
+            "current_irr": {"const": null},
+            "implied_discount_rate": {"const": null}
+          }
+        }
+      ]
+    },
+    "stock": {
+      "type": "object",
+      "properties": {
+        "generated_at": {"$ref": "#/$defs/date"},
+        "valuation_basis": {"enum": ["unavailable", "model", "pro_forma_nuclear", "growth_unmodelled"]},
+        "forecast_years": {"type": "integer", "minimum": 1},
+        "scenarios": {
+          "type": "object",
+          "properties": {
+            "low": {"$ref": "#/$defs/scenario"},
+            "base": {"$ref": "#/$defs/scenario"},
+            "high": {"$ref": "#/$defs/scenario"}
+          },
+          "additionalProperties": false
+        },
+        "risks": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "model_failure": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "financial_currency": {"type": "string", "pattern": "^[A-Z]{3}$"},
+        "fx_current": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "profile": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "model_version": {"type": "string", "minLength": 1},
+        "value_kind": {"enum": ["equity", "dividend_pv", "mixed", "unavailable"]},
+        "tsr": {"$ref": "#/$defs/numberOrNull"},
+        "price_return": {"$ref": "#/$defs/numberOrNull"},
+        "dividend_contribution": {"$ref": "#/$defs/numberOrNull"}
+      },
+      "required": [
+        "generated_at",
+        "valuation_basis",
+        "forecast_years",
+        "scenarios",
+        "risks",
+        "model_failure",
+        "financial_currency",
+        "fx_current",
+        "profile",
+        "value_kind"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"valuation_basis": {"enum": ["unavailable", "growth_unmodelled"]}}},
+          "then": {"properties": {"scenarios": {"maxProperties": 0}}},
+          "else": {"properties": {"scenarios": {"required": ["base"]}}}
+        }
+      ]
+    },
+    "index": {
+      "type": "object",
+      "properties": {
+        "index_code": {"type": "string", "minLength": 1},
+        "index_name": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "as_of": {"$ref": "#/$defs/date"},
+        "years": {"type": "array", "items": {"type": "integer", "minimum": 1}, "uniqueItems": true},
+        "pe": {"$ref": "#/$defs/numberOrNull"},
+        "pb": {"$ref": "#/$defs/numberOrNull"},
+        "roe": {"$ref": "#/$defs/numberOrNull"},
+        "dividend_yield": {"$ref": "#/$defs/numberOrNull"},
+        "payout": {"$ref": "#/$defs/numberOrNull"},
+        "total_return_cagr": {"$ref": "#/$defs/numberOrNull"},
+        "source": {"type": "string", "minLength": 1}
+      },
+      "required": [
+        "index_code",
+        "index_name",
+        "as_of",
+        "years",
+        "pe",
+        "pb",
+        "roe",
+        "dividend_yield",
+        "payout",
+        "source"
+      ],
+      "additionalProperties": false,
+      "description": "Tracked index. PE and PB are multiples. Total return CAGR is for the adjusted ETF, not the price index."
+    },
+    "etf": {
+      "type": "object",
+      "properties": {
+        "generated_at": {"$ref": "#/$defs/date"},
+        "valuation_basis": {"enum": ["unavailable", "etf_index"]},
+        "forecast_years": {"type": "integer", "minimum": 1},
+        "scenarios": {
+          "type": "object",
+          "properties": {
+            "low": {
+              "allOf": [
+                {"$ref": "#/$defs/fundScenario"},
+                {
+                  "properties": {
+                    "zone": {"const": "unknown"},
+                    "distance": {"const": null},
+                    "distance_kind": {"const": "unknown"}
+                  }
+                }
+              ]
+            },
+            "base": {"$ref": "#/$defs/fundScenario"},
+            "high": {
+              "allOf": [
+                {"$ref": "#/$defs/fundScenario"},
+                {
+                  "properties": {
+                    "zone": {"const": "unknown"},
+                    "distance": {"const": null},
+                    "distance_kind": {"const": "unknown"}
+                  }
+                }
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "risks": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "model_failure": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "index": {"$ref": "#/$defs/index"}
+      },
+      "required": [
+        "generated_at",
+        "valuation_basis",
+        "forecast_years",
+        "scenarios",
+        "risks",
+        "model_failure"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"valuation_basis": {"enum": ["unavailable", "growth_unmodelled"]}}},
+          "then": {"properties": {"scenarios": {"maxProperties": 0}}},
+          "else": {"properties": {"scenarios": {"required": ["base"]}}}
+        },
+        {
+          "if": {"properties": {"valuation_basis": {"const": "etf_index"}}},
+          "then": {"required": ["index"]}
+        }
+      ]
+    },
+    "incomeRow": {
+      "type": "object",
+      "properties": {
+        "per_unit": {"$ref": "#/$defs/numberOrNull"},
+        "rate": {"$ref": "#/$defs/numberOrNull"},
+        "period_start": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+        "period_end": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+        "status": {
+          "enum": [
+            "unavailable",
+            "paid_ttm",
+            "observed_interval_not_ttm",
+            "reported_ttm",
+            "annualized_estimate",
+            "annualized_reference",
+            "conditional_calendar_estimate"
+          ]
+        },
+        "estimated": {"type": "boolean"},
+        "basis": {"type": "string", "minLength": 1},
+        "reason": {"type": "string", "minLength": 1}
+      },
+      "required": ["per_unit", "rate", "period_start", "period_end", "status", "estimated"],
+      "additionalProperties": false,
+      "description": "CNY per unit, decimal yield for the stated window and basis, not necessarily annualized.",
+      "allOf": [
+        {
+          "if": {"properties": {"per_unit": {"const": null}}},
+          "then": {"properties": {"rate": {"const": null}}}
+        },
+        {
+          "if": {"properties": {"status": {"const": "unavailable"}}},
+          "then": {"properties": {"per_unit": {"const": null}}}
+        }
+      ]
+    },
+    "hurdleValue": {
+      "type": "object",
+      "properties": {"price": {"$ref": "#/$defs/numberOrNull"}, "cost_exceeds_value": {"type": "boolean"}},
+      "required": ["price", "cost_exceeds_value"],
+      "additionalProperties": false,
+      "if": {"properties": {"cost_exceeds_value": {"const": true}}},
+      "then": {"properties": {"price": {"const": null}}},
+      "description": "CNY per REIT unit after entry costs. Never use formula_price as the price."
+    },
+    "path": {
+      "type": "object",
+      "properties": {
+        "status": {"enum": ["blocked", "not_applicable", "conditional"]},
+        "reason": {"type": "string", "minLength": 1},
+        "horizon": {"$ref": "#/$defs/date"},
+        "solver_status": {"enum": ["unique", "unreliable", "multiple_roots_possible"]},
+        "irr": {"$ref": "#/$defs/numberOrNull"},
+        "hurdle_prices": {
+          "anyOf": [
+            {
+              "type": "object",
+              "propertyNames": {"pattern": "^-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$"},
+              "additionalProperties": {"$ref": "#/$defs/hurdleValue"},
+              "minProperties": 1
+            },
+            {"type": "null"}
+          ]
+        }
+      },
+      "required": ["status", "irr", "hurdle_prices"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "conditional"}}},
+          "then": {
+            "required": ["horizon", "solver_status"],
+            "properties": {"hurdle_prices": {"type": "object"}}
+          },
+          "else": {"properties": {"irr": {"const": null}, "hurdle_prices": {"const": null}}}
+        },
+        {
+          "if": {"properties": {"irr": {"type": "number"}}},
+          "then": {"required": ["solver_status"], "properties": {"solver_status": {"const": "unique"}}}
+        }
+      ],
+      "description": "Finite dated cash flows. IRR is annual decimal, independently of the hurdle values."
+    },
+    "reit": {
+      "type": "object",
+      "properties": {
+        "as_of": {"$ref": "#/$defs/date"},
+        "status": {"enum": ["unavailable", "partial_output", "conditional"]},
+        "exchange": {"enum": ["SSE", "SZSE"]},
+        "contract_term": {"anyOf": [{"type": "string", "minLength": 1}, {"type": "null"}]},
+        "shares": {"anyOf": [{"type": "integer", "minimum": 1}, {"type": "null"}]},
+        "shares_as_of": {"anyOf": [{"$ref": "#/$defs/date"}, {"type": "null"}]},
+        "model_version": {"type": "string", "minLength": 1},
+        "income": {
+          "type": "object",
+          "properties": {
+            "historical_paid": {
+              "$ref": "#/$defs/incomeRow",
+              "properties": {"status": {"enum": ["unavailable", "paid_ttm", "observed_interval_not_ttm"]}}
+            },
+            "annual_available": {
+              "$ref": "#/$defs/incomeRow",
+              "properties": {
+                "status": {
+                  "enum": [
+                    "unavailable",
+                    "reported_ttm",
+                    "annualized_estimate",
+                    "annualized_reference"
+                  ]
+                }
+              }
+            },
+            "forward_12m": {
+              "$ref": "#/$defs/incomeRow",
+              "properties": {"status": {"enum": ["unavailable", "conditional_calendar_estimate"]}}
+            }
+          },
+          "additionalProperties": false
+        },
+        "lifecycle": {"$ref": "#/$defs/path"},
+        "five_year": {"$ref": "#/$defs/path"},
+        "assumptions": {
+          "type": "object",
+          "properties": {
+            "growth": {"$ref": "#/$defs/numberOrNull"},
+            "payout": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+            "exit_discount_rate": {"$ref": "#/$defs/numberOrNull"},
+            "payment_schedule": {"enum": ["report_lag", "quarter_end"]}
+          },
+          "required": ["growth", "payout", "exit_discount_rate", "payment_schedule"],
+          "additionalProperties": false
+        },
+        "reference_per_unit": {"$ref": "#/$defs/numberOrNull"},
+        "origin": {"enum": ["user_override", "official_observation", "missing"]},
+        "appraisal_per_unit": {"$ref": "#/$defs/numberOrNull"},
+        "gaps": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "refusal": {"type": "string", "minLength": 1}
+      },
+      "required": [
+        "as_of",
+        "status",
+        "exchange",
+        "contract_term",
+        "shares",
+        "shares_as_of",
+        "income",
+        "lifecycle",
+        "five_year",
+        "assumptions",
+        "reference_per_unit",
+        "origin",
+        "gaps"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {"properties": {"status": {"const": "conditional"}}},
+          "then": {"properties": {"lifecycle": {"properties": {"status": {"const": "conditional"}}}}},
+          "else": {
+            "properties": {
+              "lifecycle": {"properties": {"status": {"const": "blocked"}}},
+              "five_year": {"properties": {"status": {"const": "blocked"}}}
+            }
+          }
+        },
+        {
+          "if": {"properties": {"status": {"const": "unavailable"}}},
+          "then": {"required": ["refusal"], "properties": {"income": {"maxProperties": 0}}},
+          "else": {
+            "properties": {"income": {"required": ["historical_paid", "annual_available", "forward_12m"]}}
+          }
+        },
+        {
+          "if": {"properties": {"origin": {"const": "missing"}}},
+          "then": {"properties": {"reference_per_unit": {"const": null}}}
+        }
+      ]
+    }
+  }
+}

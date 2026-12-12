@@ -1,0 +1,287 @@
+{
+  "schema": "xborder.export/1",
+  "product": "stock",
+  "producer_version": "1.4.0",
+  "symbol": "1088.HK",
+  "name": "中国神华",
+  "price": 39.3,
+  "currency": "HKD",
+  "quote_as_of": "2026-12-11",
+  "hurdles": {
+    "buy": 0.07,
+    "sell": 0.05,
+    "sensitivity": 0.09,
+    "grid": [
+      0.05,
+      0.07,
+      0.09
+    ]
+  },
+  "sources": [
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:31:46+00:00",
+      "sha256": "1feb50f22effd15532411db41497d7a6aa705d07c152b5fd9b6464236d5a2760",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:31:49+00:00",
+      "sha256": "33ffc9f34fe0cb03d788114c580a056dd5f848c7992a32e056d4b3807aa56cc6",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:31:55+00:00",
+      "sha256": "9739e5c1e5a60178ef1a354e00ec6ba0d20a0e88eaa796f5304cc41e621132aa",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:03+00:00",
+      "sha256": "26c4848e8458e7cea6d7d3a39135db55f4e1e0249e6f2230d0519c949cb9621c",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:07+00:00",
+      "sha256": "75d1307f9cfae740bcda54f227d8a175b744ccfe03db438b7354df331140aa93",
+      "stale": false
+    },
+    {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/601088.SS",
+      "retrieved_at": "2026-12-12T02:32:08+00:00",
+      "sha256": "82dbb45b9053f2173ac2b4f757e086b189be9b45268156780ff7ace288146145",
+      "stale": false
+    },
+    {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/1088.HK",
+      "retrieved_at": "2026-12-12T02:32:08+00:00",
+      "sha256": "6b73047cfe4125a4eb0bff16f9327cc9a2d9feeb7675c73d06a74625d4c9a3cc",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:09+00:00",
+      "sha256": "bc20055cc8a34b6f3523290080f4323c6afc7776b0f7026f7858d5dd97319455",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:09+00:00",
+      "sha256": "39ee8f13012f6379e6208c3abe7cb2f9c56ff7381d6c3f626ae3c8541f7357d3",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:10+00:00",
+      "sha256": "06ed5ccd6ea2c4afd8dd112d9910dce4c4d01b702e469ca58c618d7fa54661bd",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:11+00:00",
+      "sha256": "8fb25bac3141eff4ac8b4cf911b83d3ada916308a96a0b866bf1a9915b999e9d",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:11+00:00",
+      "sha256": "f15c0a75a9ff5ebf52d5a3ef2c524f1e2dfe5aec255fc7b010a8bad8c3f7a2a1",
+      "stale": false
+    },
+    {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/601898.SS",
+      "retrieved_at": "2026-12-12T02:32:11+00:00",
+      "sha256": "2d9e506bc37c4001d93bb2838558115c7fca49ce070c5e0d06436fa53b491777",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:12+00:00",
+      "sha256": "7d5b73db8d038996b375dd273335f76cbc95458f4389382dc657f47dbe49d9ce",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:12+00:00",
+      "sha256": "7e29f868dc4fef72200086bae14d03922c296d8a85c5948c18a8f88d2b6371e3",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:13+00:00",
+      "sha256": "1c850c9aaae40876d55bd1f9712fab3a45de9dee912a746774202305f3cf14d0",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:13+00:00",
+      "sha256": "bf785ba7bddc6591a23a540668efeb955bd87c94400dc75b36495029f27f6d08",
+      "stale": false
+    },
+    {
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get",
+      "retrieved_at": "2026-12-12T02:32:13+00:00",
+      "sha256": "4337fc79d01f5cb6a0ef6fe2932d5b521394181f58c8187f77526e38c3d181a7",
+      "stale": false
+    },
+    {
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/601225.SS",
+      "retrieved_at": "2026-12-12T02:32:13+00:00",
+      "sha256": "a78b81be226e6926ae82c4c73d021f16eb674a0082f189fd082ce97ac73083c0",
+      "stale": false
+    }
+  ],
+  "caveats": [
+    {
+      "code": "G01",
+      "severity": "warning",
+      "user_text": "收入增长按quarterly_yoy校准，截至2026-09-30；季度/半年为同报告期累计收入同比，不冒充单季增速；年度缺口使用可得同口径端点按实际年数年化，未补中间年份或零增长。"
+    },
+    {
+      "code": "A02",
+      "severity": "warning",
+      "user_text": "股数采用披露值 21.87bn（2026-09-30）；推算值偏差 13.7% 已忽略"
+    },
+    {
+      "code": "D01",
+      "severity": "warning",
+      "user_text": "使用截至2025-12-31的资产负债表：现金=1.41013e+11，有息负债=1.17296e+11，净债务=-2.3717e+10（财报币）。 命中科目：短期借款[SHORT_LOAN]=1.3118e+10；长期借款[LONG_LOAN]=7.2925e+10；一年内到期非流动负债[NONCURRENT_LIAB_1YEAR]=3.0138e+10；租赁负债[LEASE_LIAB]=1.115e+09。已明确的借款、债券及租赁科目合计；有息属性未确认的科目已排除。 排除科目：应付票据[NOTE_PAYABLE]=2.874e+09（名称/代码未确认有息融资属性；不计入已明确融资科目合计，未认定为零）；长期应付款[LONG_PAYABLE]=2.9946e+10（名称/代码未确认有息融资属性；不计入已明确融资科目合计，未认定为零）。 债务及净债务仅按明确融资科目计算，排除项若实际有息将使该口径低估债务。本模型不使用债务或净债务计算价格，排除项不影响本次出价。 空白科目未认定为零；债务为已列示融资科目口径，不包含存款、保险合同负债。 股息/FCFE模型不再次扣除净债务；FCFF模型扣除一次。"
+    },
+    {
+      "code": "A06",
+      "severity": "warning",
+      "user_text": "累计值覆盖 0/7 年，缺 [2019, 2020, 2021, 2022, 2023, 2024, 2025]；受影响指标：回购（按这些指标共同完整年份计）。各项仍仅合计各自已取得年度，缺失不作零；全缺项合计为空。分红、回购或FCF覆盖不全，暂停净支付比率。"
+    }
+  ],
+  "artifacts": {
+    "markdown": {
+      "path": "raw/stock.md",
+      "sha256": "9fd7bb6d14032c69d95f8f7c96dc5be5c4abef3799e9fb29483045a35129bb21",
+      "sections": {
+        "这门生意值多少": 7,
+        "0. 价格纪律": 40,
+        "1. 公司概况与模型选择": 55,
+        "2. 跨市场同行选择": 93,
+        "3. 目标公司历史基本面与估值变化": 278,
+        "4. 三情景假设：业务驱动模型": 387,
+        "5. Hurdle 估值：5% / 7% / 9%": 405,
+        "6. 当前市价隐含的盈利与增长预期": 431,
+        "7. 三项最重要的风险与模型失效条件": 438,
+        "8. 数据来源、估算项与缺失信息": 454,
+        "9. 可视化数据（可追溯）": 493,
+        "10. 最终回答": 549,
+        "当前模型、假设与计算口径": 562
+      }
+    },
+    "raw": {
+      "path": "raw/stock.json.gz",
+      "sha256": "4858316da32e76e3c7c565cfc769e205ca5b7d9655c2abeb0799f65f5276c5c8"
+    }
+  },
+  "stock": {
+    "generated_at": "2026-12-12",
+    "valuation_basis": "model",
+    "forecast_years": 7,
+    "risks": [
+      "**行业周期**：中国神华 的盈利与估值受行业景气影响。",
+      "**资本配置**：分红、回购、资本开支与并购的优先级会影响股东回报。",
+      "**估值假设**：现金路径、折现率与市场风险偏好变化可能显著影响估值。"
+    ],
+    "model_failure": [
+      "现金流路径及期后价值取决于模型假设，敏感程度应按当前模型逐项计算；不能反推参数拟合当前价。",
+      "历史利润率及 ROE 的参考价值取决于期间、经营范围和会计口径的可比性。各参数的取值依据见本次模型。",
+      "商品价格、油价、利率和信用成本是外生变量；本模型不预测这些变量，只用情景区间表达不确定性。",
+      "不同上市地的报价币种、资产注入及股数变化会影响每股估值，交易调整的范围见所选模型。",
+      "数据缺失时不强行给目标价；若关键字段（收入、归母净利、BVPS、股本）缺失，估值结果应视为不可用。"
+    ],
+    "scenarios": {
+      "low": {
+        "label": "悲观",
+        "hurdle_prices_quote": {
+          "0.05": 38.21251557829502,
+          "0.07": 28.251235545508923,
+          "0.09": 22.224291096093285
+        },
+        "buy_price_quote": 28.251235545508923,
+        "sell_price_quote": 38.21251557829502,
+        "sensitivity_price_quote": 22.224291096093285,
+        "current_irr": 0.048392148426857795,
+        "implied_discount_rate": 0.048392148426857795,
+        "zone": "sell",
+        "distance": 0.28113904464353867,
+        "distance_kind": "drop",
+        "cash_flow_basis": "fcfe",
+        "terminal_mode": "coal_finite",
+        "perpetual_growth": 0.025,
+        "warnings": [
+          "采掘及其他业务现金的分配依据见各情景资料；按利润分摊的现金属于研究估计。",
+          "采掘单位现金按实际产量线性缩放；固定成本、停产和修复费用需包含在输入中。",
+          "其他业务按末期年度分配持平持续经营。",
+          "当前价反解折现率仅作辅助：在声明区间内二分，不保证所有路径有唯一解；不影响指定折现率估值。"
+        ]
+      },
+      "base": {
+        "label": "基准",
+        "hurdle_prices_quote": {
+          "0.05": 48.58535656607169,
+          "0.07": 36.029959557439064,
+          "0.09": 28.39690549475802
+        },
+        "buy_price_quote": 36.029959557439064,
+        "sell_price_quote": 48.58535656607169,
+        "sensitivity_price_quote": 28.39690549475802,
+        "current_irr": 0.06365365280949731,
+        "implied_discount_rate": 0.06365365280949731,
+        "zone": "hold",
+        "distance": 0.0832071359430262,
+        "distance_kind": "drop",
+        "cash_flow_basis": "fcfe",
+        "terminal_mode": "coal_finite",
+        "perpetual_growth": 0.025,
+        "warnings": [
+          "采掘及其他业务现金的分配依据见各情景资料；按利润分摊的现金属于研究估计。",
+          "采掘单位现金按实际产量线性缩放；固定成本、停产和修复费用需包含在输入中。",
+          "其他业务按末期年度分配持平持续经营。",
+          "当前价反解折现率仅作辅助：在声明区间内二分，不保证所有路径有唯一解；不影响指定折现率估值。",
+          "隐含增长率：当前模型无独立的统一收入增长变量，无法用单一增长变量反解，已置空（未使用通用模型）。",
+          "隐含终值倍数：当前有限储量或生命周期现金模型不使用退出 PE/PB，不反解该字段。"
+        ]
+      },
+      "high": {
+        "label": "乐观",
+        "hurdle_prices_quote": {
+          "0.05": 69.42581714649963,
+          "0.07": 51.74699140061056,
+          "0.09": 40.92462637838161
+        },
+        "buy_price_quote": 51.74699140061056,
+        "sell_price_quote": 69.42581714649963,
+        "sensitivity_price_quote": 40.92462637838161,
+        "current_irr": 0.09387961157456798,
+        "implied_discount_rate": 0.09387961157456798,
+        "zone": "buy",
+        "distance": 0.2405355570191412,
+        "distance_kind": "margin",
+        "cash_flow_basis": "fcfe",
+        "terminal_mode": "coal_finite",
+        "perpetual_growth": 0.025,
+        "warnings": [
+          "采掘及其他业务现金的分配依据见各情景资料；按利润分摊的现金属于研究估计。",
+          "采掘单位现金按实际产量线性缩放；固定成本、停产和修复费用需包含在输入中。",
+          "其他业务按末期年度分配持平持续经营。",
+          "当前价反解折现率仅作辅助：在声明区间内二分，不保证所有路径有唯一解；不影响指定折现率估值。"
+        ]
+      }
+    },
+    "financial_currency": "CNY",
+    "fx_current": 0.85,
+    "profile": "coal",
+    "value_kind": "equity",
+    "tsr": 0.2857792022805279,
+    "price_return": 0.1552122775054119,
+    "dividend_contribution": 0.11302418379508983,
+    "model_version": "14b464c7d0060e9f"
+  }
+}

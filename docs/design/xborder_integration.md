@@ -1,5 +1,7 @@
 # trade_eyes ↔ XBorder 只读整合设计
 
+导出字段、分型和可取性以 [XBorder 1.4 导出契约](xborder_export_v1.md)、[JSON Schema](xborder_export_v1.schema.json) 和[真实样例](fixtures/xborder_export/) 为准。第 6 节列的是拟议能力，1.4 的 ETF 没有可用 IRR，只有基准情景执行区间分类。日级准入仍见本文第 5.1 节。
+
 状态：契约与阶段草案，未实现、未部署、未创建生产规则。核对日期：2026-12-12。本轮仅更新设计，不执行安装。
 
 ## 1. 目标与边界
