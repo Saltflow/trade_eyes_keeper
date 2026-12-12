@@ -8,11 +8,13 @@
 |---|---|---|
 | [1088.HK 中国神华](fixtures/xborder_export/raw/stock.md) | 12 月 11 日报价 39.30 HKD，基准 7% 对应 36.02996 HKD，`hold`，需跌 8.32%，当前价 IRR 6.37% | 财报币是 CNY，不能拿 30.62547 CNY 和 39.30 HKD 比。七年显式展示不代表煤炭现金到第七年终止 |
 | [510880.SS 红利 ETF](fixtures/xborder_export/raw/etf.md) | 12 月 11 日每份 3.412 元，跟踪 000015，基准 7% 对应 3.27230 元，`hold` | 三档 IRR、隐含折现率均空。悲观、乐观有价格，但 `zone=unknown`。企业驱动状态不可用不妨碍指数估值 |
-| [508091 华夏凯德消费 REIT](fixtures/xborder_export/raw/reit.md) | `partial_output`，历史观测区间实派 0.2087 元/份，历史资产评估 6.3925 元/份，仍有现金调整、期间及趋势依据 | 估值日 12 月 12 日，源报价 11 月 27 日且刷新失败。`price=null`，两条路径都 `blocked`，分派率、IRR、门槛价不可用。评估值不能填 NAV 或现价 |
+| [508091 华夏凯德消费 REIT](fixtures/xborder_export/raw/reit.md) | 1.5.0 实跑，`conditional`。12 月 11 日报价 4.746 元/份，生命周期 / 五年出售 IRR 分别为 1.37% / −4.91%，7% 门槛价分别为 2.7702 / 2.8985 元/份 | 东方财富 HTTP 502 后改用 Yahoo 观察价，未经交易有效性核验。区间实派 0.2087 元/份不能当全年分派，历史评估 6.3925 元/份不能填 NAV 或现价 |
 
 ## 1. 核对范围与取数规则
 
-只读核对 `E:\CodeBases\dsh-xborder`，`main`，`5f3bc5b2fb4ed1bb0cddf2f1e6b5ee6e0c3edb63`，`package.json` 和 `pyproject.toml` 均为 1.4.0。以下源码位置均相对该提交，Python 文件在 `engine/xborder/`。面板依据 README、`index.js` 的 `summarize`、`client.js` 的组件调用和显示条件静态核对，未启动 DSH。旧 `xborder_01088_HK_20261126_research.json` 为 1.2.1，未参与生成或验收。
+源码基线为 `E:\CodeBases\dsh-xborder`，`main`，`5f3bc5b2fb4ed1bb0cddf2f1e6b5ee6e0c3edb63`，`package.json` 和 `pyproject.toml` 均为 1.4.0。以下源码位置均相对该提交，Python 文件在 `engine/xborder/`。面板依据 README、`index.js` 的 `summarize`、`client.js` 的组件调用和显示条件静态核对，未启动 DSH。旧 `xborder_01088_HK_20261126_research.json` 为 1.2.1，未参与生成或验收。
+
+**1.4 的 `xborder.export/1` 字段契约不变。** 股票和 ETF 由仓库 1.4.0 生成，508091 由已安装的 1.5.0 生成。仓库 1.4.0 尚无这项 REIT 报价备源修复，须实现或移植后才能复现相同的切换行为。
 
 | 入口 | 判别和原始形状 | 取证位置 |
 |---|---|---|
@@ -206,7 +208,16 @@
 
 ### 3.4 公募 REIT · 有限期路径
 
-`F₀=J.workbench.recipe.snapshot.data.reit_data`，`U=J.assumptions`，`Z=J.growth_estimate`，`R₀=J.residual_sensitivity`。下表中的 `J.P` 分别代入 `J.lifecycle` 或 `J.five_year`，均以估值日为现金流起点，金额为元/份，底层资产价值和季度总额为元。有效路径按源码核对，样例缺有效报价。
+508091 于 2026-12-12 估值。1.5.0 原件的 `J.quote.attempts` 记录东方财富两次 HTTP 502 后改用 Yahoo，`quote_as_of=2026-12-11T14:56:41+08:00`。实际采用的来源为 `stale=false`、`refresh_failed=false`。快照保留 `A08` 原文，说明三项分派率和两条路径都采用这笔观察价，交易有效性仍待核验。尝试明细仅留原件。
+
+| 508091 条件估算 | 终点 | 求解状态 | 年化 IRR | 5% 门槛价 | 7% 门槛价 | 9% 门槛价 |
+|---|---|---|---:|---:|---:|---:|
+| 生命周期清算 | 2051-03-30 | `unique` | 1.37% | 3.2892 | 2.7702 | 2.3765 |
+| 五年出售份额 | 2031-12-12 | `unique` | −4.91% | 3.1300 | 2.8985 | 2.6902 |
+
+上表为报告第 108 行起的费后门槛价（元/份），本次买卖费假设均为零。第 59 行起的三项分派率分别为 2026 年 1–9 月实派 4.40%（非 TTM）、截至 2026 年 9 月末四季可供分配 5.59%、未来十二个月条件预测 5.03%。展示值已舍入，快照保留原精度。
+
+`F₀=J.workbench.recipe.snapshot.data.reit_data`，`U=J.assumptions`，`Z=J.growth_estimate`，`R₀=J.residual_sensitivity`。下表中的 `J.P` 分别代入 `J.lifecycle` 或 `J.five_year`，均以估值日为现金流起点，金额为元/份，底层资产价值和季度总额为元。
 
 | 可见项 | 导出位置和取法 | 分类 |
 |---|---|---|
@@ -282,22 +293,22 @@
 
 ## 6. 样例来源与复核
 
-**2026-12-12，Asia/Shanghai，Windows，Python 3.13.1。** 下列命令在 TEK 的 `.codex-jobs/20261212-1030-xborder-export-schema/` 内运行，`PYTHONPATH` 含外部仓库的 `engine`，`PYTHONDONTWRITEBYTECODE=1`，`XBORDER_CACHE_DIR` 指向 job 内 `cache`，`TEMP/TMP` 指向 job。本地 XBorder 的 `*.cache.json` 和官方股本 PDF 缓存先复制到隔离目录，再由原版 CLI 使用公开资料源按需刷新，未访问 TEK 生产。没有手工改价、改日期或改配方。
+**股票与 ETF · 仓库 1.4.0。** 2026-12-12，Asia/Shanghai，Windows，Python 3.13.1。下列命令在 TEK 的 `.codex-jobs/20261212-1030-xborder-export-schema/` 内运行，`PYTHONPATH` 含外部仓库的 `engine`，`PYTHONDONTWRITEBYTECODE=1`，`XBORDER_CACHE_DIR` 指向 job 内 `cache`，`TEMP/TMP` 指向 job。本地 XBorder 的 `*.cache.json` 和官方股本 PDF 缓存先复制到隔离目录，再由原版 CLI 使用公开资料源按需刷新，未访问 TEK 生产。没有手工改价、改日期或改配方。
 
 ```powershell
 python -m xborder report 01088 --out stock.md --json stock.json
 python -m xborder report 510880 --out etf.md --json etf.json
-python -m xborder report 508091 --out reit.md --json reit.json
-python -m xborder reit 508091 --offline --json-out reit-cli.json
 ```
 
-前三条分别对应 [stock.json](fixtures/xborder_export/stock.json)、[etf.json](fixtures/xborder_export/etf.json)、[reit.json](fixtures/xborder_export/reit.json)。三份导出快照均按 §2 选列裁剪，不截断情景、来源或提示行。`raw/` 下同名 Markdown 仅统一换行，原始 JSON 只作无损 gzip 压缩，均未删节。最后一条只核对独立 REIT 命令的结构，不混用两次运行的来源标记。重跑会受交易日及上游变化影响，复核当次值应使用包内原件。
+**公募 REIT · 已安装插件 1.5.0。** [reit.json](fixtures/xborder_export/reit.json) 来自 2026-12-12 同一次运行的 `.codex-jobs/20261212-1718-reit-fixed/508091_15.json` 与 `508091_15.md`。REIT 原件没有根级 `engine_version`，按生成环境记录 `producer_version=1.5.0`。报价修复及其适用限制见 §3.4。
+
+三份导出快照均按 §2 选列裁剪，不截断情景、来源或提示行。`raw/` 下同名 Markdown 仅统一为 LF，原始 JSON 只作无损 gzip 压缩，均未删节。重跑会受交易日及上游变化影响，复核当次值应使用包内原件。
 
 | 样例 | 实际覆盖 | 未取得 / 限制 |
 |---|---|---|
 | stock | `model`，煤炭有限储量、FCFE、三档、七个历史财年、两家同行、19 条 manifest、13 个二级标题 | 无本次 A/H 对照，敏感性列表仅基准行。税后、ROIC、科技、核电等特殊能力仅核源码，未按此样例实证 |
 | etf | `etf_index`，2019–2025、三档、2 条 manifest、6 个二级标题 | 无 IRR、非基准区间或独立指数请求的完整缓存回执。离线调用缺基金资料，采用上面的联网报告 |
-| reit | `reit-valuation-3`，15 条 input_sources、8 个二级标题。三项金额仍有，历史评估日 2025-12-31。3 个有效环比，`very_low`，`usable_for_baseline=false`，实际增长假设为 0 | 508091 行情三次 HTTP 502 后回退旧缓存，`stale=true,refresh_failed=true`。另查 180101 也为 502，缺报价。**未取得可估值的 conditional 真实样本**，双 IRR、有效门槛价及有值的路径敏感性仅核源码 |
+| reit | `reit-valuation-3`，`conditional`，15 条来源、7 条缺口、8 个二级标题。三项分派率、双 IRR、六个门槛价均有值。原件含期限、残值及假设敏感性 | Yahoo 观察价未核验交易有效性。仅 3 个有效环比，趋势置信度 `very_low`，`usable_for_baseline=false`，基准沿用默认零增长假设。项目权重为代理，未计清算成本，剩余债务待核 |
 
 在仓库根目录、可导入 `jsonschema` 的环境，用以下只读检查复核。校验的是导出快照及其配套原件，不能视作生产接入或 DSH 操作验收。
 
