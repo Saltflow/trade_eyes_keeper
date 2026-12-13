@@ -17,6 +17,7 @@ from pathlib import Path
 
 ingress_access_check = ContextVar("ingress_access_check", default=None)
 ingress_command_dispatch = ContextVar("ingress_command_dispatch", default=None)
+ingress_valuation_digest = ContextVar("ingress_valuation_digest", default=None)
 
 
 class DurableIngress:
@@ -85,7 +86,9 @@ class DurableIngress:
         message_id = message.get("message_id") or header.get("event_id")
         if not isinstance(message_id, str) or not 1 <= len(message_id) <= 512:
             raise ValueError("message identity missing")
-        encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False)
+        from .valuation_confirmation import protect_ingress
+
+        encoded = json.dumps(protect_ingress(payload), ensure_ascii=False, allow_nan=False)
         if len(encoded.encode("utf-8")) > 256 * 1024:
             raise ValueError("event exceeds durable ingress bound")
         identity = hashlib.sha256(f"{self.app_id}\0{message_id}".encode()).hexdigest()
@@ -161,9 +164,13 @@ class DurableIngress:
                 lambda checker, identity=row["id"]: self.check_access(identity, checker)
             )
             command_token = ingress_command_dispatch.set(begin_command)
+            valuation_token = ingress_valuation_digest.set(
+                payload.pop("_valuation_digest", None)
+            )
             try:
                 result = handler(app, payload)
             finally:
+                ingress_valuation_digest.reset(valuation_token)
                 ingress_command_dispatch.reset(command_token)
                 ingress_access_check.reset(token)
             if result in {"retry", "unavailable"} and not command_started:

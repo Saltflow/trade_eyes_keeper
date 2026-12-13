@@ -26,8 +26,9 @@ from .dividend_lifecycle import event_text
 from .dividend_lifecycle import targets as lifecycle_targets
 from .evaluator import dividend_target, event_occurrences
 from .facts import FactSnapshot, load_trigger_facts, monitored_symbols
-from .models import condition_summary
+from .models import condition_summary, timestamp
 from .schedule import due_times
+from .valuation_bindings import audience
 
 logger = logging.getLogger(__name__)
 
@@ -237,6 +238,14 @@ class TriggerRuntime:
         with self.store._connection() as db:
             for item in active:
                 spec = item["spec"]
+                if "valuation_binding" in item:
+                    if now >= timestamp(item["valuation_binding"]["expires_at"]):
+                        state = self.store.evaluation_state(
+                            item["owner"], item["number"], db=db
+                        )
+                        if spec["match_policy"] != "once" or not state["fired_once"]:
+                            return True
+                    continue
                 if "schedule" in spec:
                     keys = [
                         "schedule:" + due.isoformat()
@@ -546,7 +555,14 @@ class TriggerRuntime:
         ]
         if grouped and len(grouped) > 1:
             result["action_ids"] = sorted(item["id"] for item in grouped)
-        if context.get("collection_slot"):
+        if context.get("valuation_hit"):
+            result["sample_batch"] = context["sample_batch"]
+            result["audience_hash"] = context["audience_hash"]
+            result["valuation_hits"] = [
+                member["context"]["valuation_hit"] for member in (grouped or [action])
+            ]
+            result["reason"] = f"触发报告 · {len(result['valuation_hits'])} 条估值规则"
+        elif context.get("collection_slot"):
             slot = context["collection_slot"]
             reasons = []
             for member in grouped or [action]:
@@ -594,9 +610,22 @@ class TriggerRuntime:
             groups = {}
             for action in actions:
                 context = action.get("context", {})
+                if context.get("valuation_hit"):
+                    chat = action["payload"].get("chat_id")
+                    if audience(config, chat)[1] != context["audience_hash"]:
+                        self.store.mark_failed(
+                            action["id"], "valuation_audience_changed", db=db
+                        )
+                        continue
+                    key = (
+                        "valuation", action["owner"], chat, action["kind"],
+                        context["audience_hash"], context["sample_batch"],
+                    )
+                    groups.setdefault(key, []).append(action)
+                    continue
                 if context.get("collection_slot"):
                     key = (
-                        action["owner"], action["payload"].get("chat_id"),
+                        "slot", action["owner"], action["payload"].get("chat_id"),
                         action["kind"], context["collection_slot"],
                     )
                     groups.setdefault(key, []).append(action)

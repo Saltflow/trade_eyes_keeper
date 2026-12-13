@@ -102,10 +102,13 @@ class TriggerStore:
             raise ValueError("use an explicit temporary file for durable triggers")
         self.path = Path(path).resolve()
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        from .valuation_bindings import SCHEMA
+
         with self._connection(write=True) as db:
             for sql in (
                 "CREATE TABLE IF NOT EXISTS trigger_owners (owner TEXT PRIMARY KEY,next_number INTEGER NOT NULL)",
                 "CREATE TABLE IF NOT EXISTS trigger_definitions (owner TEXT NOT NULL,number INTEGER NOT NULL,label TEXT NOT NULL,spec TEXT NOT NULL,state TEXT NOT NULL,revision INTEGER NOT NULL,request_key TEXT NOT NULL,created_at TEXT NOT NULL,updated_at TEXT NOT NULL,PRIMARY KEY(owner,number),UNIQUE(owner,request_key))",
+                *SCHEMA,
                 "CREATE TABLE IF NOT EXISTS trigger_requests (owner TEXT NOT NULL,request_key TEXT NOT NULL,number INTEGER NOT NULL,spec TEXT NOT NULL,PRIMARY KEY(owner,request_key))",
                 "CREATE TABLE IF NOT EXISTS trigger_state (owner TEXT NOT NULL,number INTEGER NOT NULL,last_truth TEXT NOT NULL DEFAULT 'unknown',episode INTEGER NOT NULL DEFAULT 0,fired_once INTEGER NOT NULL DEFAULT 0,last_evaluated_at TEXT,last_fired_at TEXT,diagnostic TEXT NOT NULL DEFAULT '{}',PRIMARY KEY(owner,number))",
                 "CREATE TABLE IF NOT EXISTS trigger_occurrences (owner TEXT NOT NULL,number INTEGER NOT NULL,occurrence_key TEXT NOT NULL,revision INTEGER NOT NULL,created_at TEXT NOT NULL,context TEXT NOT NULL,PRIMARY KEY(owner,number,occurrence_key))",
@@ -241,7 +244,9 @@ class TriggerStore:
             ):
                 kinds = sorted(action["kind"] for action in spec["actions"])
                 for row in db.execute(
-                    "SELECT * FROM trigger_definitions WHERE owner=? AND state='active' ORDER BY number",
+                    "SELECT * FROM trigger_definitions d WHERE owner=? AND state='active' "
+                    "AND NOT EXISTS (SELECT 1 FROM valuation_lines v WHERE "
+                    "v.owner=d.owner AND v.number=d.number) ORDER BY number",
                     (owner,),
                 ):
                     previous = json.loads(row["spec"])
@@ -268,38 +273,43 @@ class TriggerStore:
                         (owner, request_key, row["number"], encoded),
                     )
                     return self.get(owner, row["number"], db=db)
-            db.execute(
-                "INSERT OR IGNORE INTO trigger_owners(owner,next_number) VALUES(?,1)",
-                (owner,),
-            )
-            number = db.execute(
-                "SELECT next_number FROM trigger_owners WHERE owner=?", (owner,)
-            ).fetchone()[0]
-            db.execute(
-                "UPDATE trigger_owners SET next_number=next_number+1 WHERE owner=?",
-                (owner,),
-            )
-            db.execute(
-                "INSERT INTO trigger_definitions VALUES(?,?,?,?,?,1,?,?,?)",
-                (
-                    owner,
-                    number,
-                    spec["label"],
-                    encoded,
-                    "active",
-                    request_key,
-                    stamp,
-                    stamp,
-                ),
-            )
-            db.execute(
-                "INSERT INTO trigger_requests VALUES(?,?,?,?)",
-                (owner, request_key, number, encoded),
-            )
-            db.execute(
-                "INSERT INTO trigger_state(owner,number) VALUES(?,?)", (owner, number)
-            )
-            return self.get(owner, number, db=db)
+            return self._insert(db, owner, spec, request_key, stamp)
+
+    def _insert(self, db, owner, spec, request_key, stamp):
+        """Allocate a new normalized definition inside the caller's transaction."""
+        encoded = _encode(spec)
+        db.execute(
+            "INSERT OR IGNORE INTO trigger_owners(owner,next_number) VALUES(?,1)",
+            (owner,),
+        )
+        number = db.execute(
+            "SELECT next_number FROM trigger_owners WHERE owner=?", (owner,)
+        ).fetchone()[0]
+        db.execute(
+            "UPDATE trigger_owners SET next_number=next_number+1 WHERE owner=?",
+            (owner,),
+        )
+        db.execute(
+            "INSERT INTO trigger_definitions VALUES(?,?,?,?,?,1,?,?,?)",
+            (
+                owner,
+                number,
+                spec["label"],
+                encoded,
+                "active",
+                request_key,
+                stamp,
+                stamp,
+            ),
+        )
+        db.execute(
+            "INSERT INTO trigger_requests VALUES(?,?,?,?)",
+            (owner, request_key, number, encoded),
+        )
+        db.execute(
+            "INSERT INTO trigger_state(owner,number) VALUES(?,?)", (owner, number)
+        )
+        return self.get(owner, number, db=db)
 
     def get(self, owner, number, *, db=None):
         with self._connection(db) as connection:
@@ -314,6 +324,18 @@ class TriggerStore:
     @staticmethod
     def _last_result(item, db):
         if item is not None:
+            line = db.execute(
+                "SELECT group_id,chat,rule,blocked FROM valuation_lines "
+                "WHERE owner=? AND number=?", (item["owner"], item["number"])
+            ).fetchone()
+            if line:
+                item["valuation_binding"] = dict(
+                    json.loads(line["rule"]),
+                    group_id=line["group_id"],
+                    chat=line["chat"],
+                    blocked=line["blocked"],
+                    status=item["state"],
+                )
             row = db.execute(
                 "SELECT state,kind,run_id,reason,result,updated_at FROM trigger_actions WHERE owner=? AND number=? ORDER BY updated_at DESC,action_index DESC LIMIT 1",
                 (item["owner"], item["number"]),
@@ -337,15 +359,22 @@ class TriggerStore:
 
     def active(self, owner=None, *, db=None):
         with self._connection(db) as connection:
-            sql = "SELECT * FROM trigger_definitions WHERE state='active'"
+            sql = (
+                "SELECT d.*,v.rule AS valuation_rule FROM trigger_definitions d "
+                "LEFT JOIN valuation_lines v USING(owner,number) WHERE state='active'"
+            )
             args = ()
             if owner is not None:
                 sql += " AND owner=?"
                 args = (_owner(owner),)
-            return [
-                self._definition(row)
-                for row in connection.execute(sql + " ORDER BY owner,number", args)
-            ]
+            items = []
+            for row in connection.execute(sql + " ORDER BY owner,number", args):
+                item = self._definition(row)
+                rule = item.pop("valuation_rule")
+                if rule:
+                    item["valuation_binding"] = json.loads(rule)
+                items.append(item)
+            return items
 
     def list_all_active(self):
         return self.active()
@@ -440,6 +469,7 @@ class TriggerStore:
         owner, number, stamp = _owner(owner), _number(number), now_utc(now).isoformat()
         with self.transaction() as db:
             item = self.get(owner, number, db=db)
+            self._require_ordinary(item)
             if item is None or item["state"] == "deleted":
                 raise KeyError(number)
             if item["state"] == "done":
@@ -477,6 +507,7 @@ class TriggerStore:
             raise TypeError("changes and an expected revision are required")
         with self.transaction() as db:
             item = self.get(owner, number, db=db)
+            self._require_ordinary(item)
             if item is None or item["state"] == "deleted":
                 raise KeyError(number)
             if item["revision"] != expected_revision:
@@ -547,6 +578,7 @@ class TriggerStore:
         with self.transaction() as db:
             for number in numbers:
                 item = self.get(owner, number, db=db)
+                self._require_ordinary(item)
                 if item is None:
                     result["not_found"].append(number)
                 elif item["state"] == "deleted":
@@ -565,6 +597,11 @@ class TriggerStore:
                     for key, count in self._cancel(db, owner, number, stamp).items():
                         result[key] += count
         return result
+
+    @staticmethod
+    def _require_ordinary(item):
+        if item and "valuation_binding" in item:
+            raise ValueError("估值规则须使用专用预览并独立确认")
 
     def evaluation_state(self, owner, number, *, db=None):
         with self._connection(db) as connection:

@@ -17,6 +17,7 @@ from .dividend_lifecycle import KIND as LIFECYCLE_KIND
 from .dividend_lifecycle import targets as lifecycle_targets
 from .models import collect_dependencies, now_utc, safe_path, timestamp
 from .schedule import due_times, next_due
+from .valuation_bindings import evaluate_line
 
 TRUE, FALSE, UNKNOWN = "true", "false", "unknown"
 
@@ -430,11 +431,22 @@ class TriggerEvaluator:
     ):
         now = now_utc(now)
         batch_start = timestamp(collection_slot) if collection_slot else None
+        sample = getattr(snapshot, "observed_at", None) or now
+        batch = collection_slot or str(sample)
         actions, outcomes = [], []
         # A concurrent clock worker must see either all price hits for a sample
         # or none, or it could split a single slot into separate reports.
         with self.store.transaction() as db:
             for trigger in self.store.active(owner, db=db):
+                if "valuation_binding" in trigger:
+                    created, outcome = evaluate_line(
+                        self.store, db, trigger, snapshot, now, batch,
+                        since=batch_start, check_prices=check_prices,
+                    )
+                    actions.extend(created)
+                    if check_prices or outcome["reasons"]:
+                        outcomes.append(outcome)
+                    continue
                 spec = trigger["spec"]
                 dependencies = collect_dependencies(spec)
                 price_rule = (
@@ -610,6 +622,11 @@ class TriggerEvaluator:
         candidates = []
         for trigger in self.store.active(owner):
             spec = trigger["spec"]
+            if rule := trigger.get("valuation_binding"):
+                expires = timestamp(rule["expires_at"])
+                if expires > now:
+                    candidates.append(expires)
+                continue
             if "schedule" in spec:
                 due = next_due(spec["schedule"], now)
                 if due is not None:

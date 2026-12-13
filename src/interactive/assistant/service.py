@@ -13,6 +13,8 @@ import time
 import uuid
 from pathlib import Path
 
+from ..valuation_confirmation import HIDDEN, REDACTED_COMMAND, TOKEN, digest
+from . import valuation_trigger_tools
 from .client import AssistantAPIError, DeepSeekAssistantClient
 from .harness import ConversationHarness
 from .knowledge import ProjectKnowledge
@@ -178,6 +180,7 @@ def _tool(name: str, description: str, properties: dict, required=()) -> dict:
 class FeishuAssistant:
     # Schema-only discovery can run before a host has registered any workers.
     valuation = None
+    valuation_triggers = None
 
     @property
     def client(self):
@@ -347,6 +350,12 @@ class FeishuAssistant:
             from .valuation_tools import create_jobs
 
             self.valuation = create_jobs(self)
+            if self._triggers_enabled():
+                from ...valuation.triggers import ValuationTriggers
+
+                self.valuation_triggers = ValuationTriggers(
+                    self.trigger_store, self.valuation, self._runtime_config
+                )
         if start_workers:
             if self._owns_execution:
                 self.execution_runtime.start()
@@ -394,6 +403,7 @@ class FeishuAssistant:
                 payload["turn_id"],
                 attachments=payload.get("attachments"),
                 message_time=payload.get("message_time"),
+                valuation_digest=payload.get("valuation_digest"),
             )
             turn = self.store.turn(payload["turn_id"])
             status = turn["status"]
@@ -426,6 +436,7 @@ class FeishuAssistant:
             self._secrets.add(value)
 
     def redact(self, text: str) -> str:
+        text = TOKEN.sub(HIDDEN, text)
         for secret in sorted(self._secrets, key=len, reverse=True):
             text = text.replace(secret, "[已隐藏凭证]")
         text = re.sub(
@@ -436,10 +447,14 @@ class FeishuAssistant:
         )
         return re.sub(r"(?i)(Bearer[ \t]+)[A-Za-z0-9._-]+", r"\1[已隐藏]", text)
 
-    def _reply(self, chat: str, text: str) -> bool:
+    def _reply(self, chat: str, text: str, *, confirmation_token=None) -> bool:
         if self._stop.is_set():
             return False
         text = self.redact(str(text))
+        if confirmation_token is not None and (
+            text != REDACTED_COMMAND or not TOKEN.fullmatch(confirmation_token)
+        ):
+            raise ValueError("无效的估值确认语")
         context = getattr(self._turn_context, "current", None)
         def emit(payload):
             piece = str((context or {}).get("reply_piece", 0))
@@ -458,7 +473,11 @@ class FeishuAssistant:
             self._audit("reply", {"text": payload})
             classified = {"outcome": "unknown"}
             try:
-                result = self.send_message(chat, payload)
+                outbound = (
+                    "确认估值规则 " + confirmation_token
+                    if confirmation_token is not None else payload
+                )
+                result = self.send_message(chat, outbound)
                 delivered = bool(result and result[0])
                 classified = {
                     "outcome": "sent" if delivered else "unknown",
@@ -503,9 +522,11 @@ class FeishuAssistant:
         *,
         attachments=None,
         message_time=None,
+        valuation_digest=None,
     ) -> bool:
         if self._stop.is_set() or not sender or not message_id:
             return False
+        valuation_digest = valuation_digest or digest(text)
         text = self.redact(text)
         if len(text) > 16000 or len(attachments or []) > 5:
             self._reply(chat, "消息过长或图片过多，请拆分发送。")
@@ -527,6 +548,8 @@ class FeishuAssistant:
             "message_time": message_time
             or {"create_time": str(int(time.time() * 1000))},
         }
+        if valuation_digest and text == REDACTED_COMMAND:
+            envelope["valuation_digest"] = valuation_digest
         control = CONTROL.fullmatch(text.strip())
         if control and control[1] in {"取消", "进度"}:
             # Existing proposal controls have their own idempotent CAS. They
@@ -643,7 +666,9 @@ class FeishuAssistant:
         turn_id=None,
         attachments=None,
         message_time=None,
+        valuation_digest=None,
     ) -> None:
+        valuation_digest = valuation_digest or digest(text)
         text = self.redact(text)
         if self._stop.is_set():
             if turn_id:
@@ -662,6 +687,7 @@ class FeishuAssistant:
             "sender": sender,
             "chat": chat,
             "original_text": text,
+            "valuation_digest": valuation_digest,
             "message_time": message_time,
             "attachments": attachments or [],
         }
@@ -778,10 +804,15 @@ class FeishuAssistant:
         from .announcement_tools import ANNOUNCEMENT_PROMPT
         from .trigger_tools import TRIGGER_PROMPT
 
-        return (
+        prompt = (
             "\n" + TRIGGER_PROMPT + "\n" + ANNOUNCEMENT_PROMPT
             if self._triggers_enabled() else ""
         )
+        if self.valuation_triggers:
+            from .valuation_trigger_tools import PROMPT
+
+            prompt += PROMPT
+        return prompt
 
     @staticmethod
     def _trigger_meta_text(text: str) -> bool:
@@ -1290,28 +1321,45 @@ class FeishuAssistant:
     @staticmethod
     def _trigger_numeric_values(condition, text, catalog):
         """Never invent a numeric comparison threshold from retrieved prose."""
+        from collections import Counter
+
         from .trigger_tools import _chinese_number, _quote_field
 
         values = set()
+        prices = Counter()
         fractions = set()
         for match in re.finditer(r"[-+]?\d+(?:\.\d+)?", text):
             number = float(match[0])
             values.add(number)
             suffix = text[match.end() :].lstrip()
+            prefix = text[: match.start()].rstrip()
             if suffix.startswith(("%", "％")) or text[: match.start()].endswith(
                 "百分之"
             ):
                 fractions.add(number / 100)
+            elif not (
+                suffix.startswith(("天", "秒", "小时", "分钟", "点", "日", "月", "年"))
+                or prefix.endswith(("#", "编号", "MA", "ma"))
+                or re.search(r"\d[:：]$", prefix)
+                or re.match(r"[:：]\d", suffix)
+            ):
+                prices[number] += 1
             if suffix.startswith("万"):
                 values.add(number * 10000)
+                prices[number * 10000] += 1
             if suffix.startswith("亿"):
                 values.add(number * 100000000)
+                prices[number * 100000000] += 1
         for match in re.finditer(r"[一二三四五六七八九十零〇两廿卅]+", text):
             try:
                 number = float(_chinese_number(match[0]))
                 values.add(number)
                 if text[: match.start()].endswith("百分之"):
                     fractions.add(number / 100)
+                elif not text[match.end() :].startswith(
+                    ("条", "个", "只", "档", "天", "秒", "小时", "分钟", "点")
+                ):
+                    prices[number] += 1
             except (ValueError, KeyError):
                 continue
         pending = [(condition, 0, values)]
@@ -1332,6 +1380,25 @@ class FeishuAssistant:
                         if definition.unit in {"ratio", "ratio_0_1"}
                         else values
                     )
+                if (
+                    isinstance(field, str)
+                    and re.fullmatch(
+                        r"quotes\..+\.(last|open|high|low|prev_close)", field
+                    )
+                    and "value" in node
+                ):
+                    # A numeric stock code alone is not a price. Do not
+                    # discard a valid four- or six-digit price by its length.
+                    symbol = field.split(".")[1]
+                    code = int(symbol) if symbol.isdecimal() else None
+                    price = node["value"]
+                    if any(
+                        type(v) not in (int, float) or prices[v] <= int(v == code)
+                        for v in (price if isinstance(price, list) else [price])
+                    ):
+                        raise ValueError(
+                            "当前消息缺少完整条件，无法恢复上次请求；请重新发送标的并直接提供价格阈值。"
+                        )
                 pending.extend(
                     (child, depth + 1, allowed)
                     for key, child in node.items()
@@ -1346,6 +1413,11 @@ class FeishuAssistant:
 
     def _handle(self, chat: str, sender: str, text: str) -> None:
         if self._stop.is_set():
+            return
+        if text == REDACTED_COMMAND or HIDDEN in text:
+            from .valuation_trigger_tools import confirm_turn
+
+            confirm_turn(self, self._turn_context.current)
             return
         match = CONTROL.fullmatch(text.strip())
         if match:
@@ -1402,6 +1474,10 @@ class FeishuAssistant:
         history = self._history.get(key, (now, None))[1]
         if history is None:
             history = self._restore_history(chat, sender, now)
+        context["valuation_history"] = any(
+            valuation_trigger_tools.INTENT.search(item["content"])
+            for item in history if item["role"] == "user"
+        )
         from .data_tools import DATA_GUIDE
         from .personal_tools import PERSONAL_PROMPT, history_only_action
 
@@ -1700,11 +1776,17 @@ class FeishuAssistant:
                     research_question and not (
                         context.get("trigger_receipts") or context.get("bot_command_results")
                         or context.get("announcement_receipts")
+                        or context.get("valuation_preview")
+                        or context.get("valuation_failure")
                     )
                 ),
                 evidence_ready=evidence_ready,
             )
-            if context.get("announcement_receipts"):
+            if context.get("valuation_preview"):
+                answer = valuation_trigger_tools.show_preview(self, context)
+            elif failure := context.get("valuation_failure"):
+                answer = f"估值规则未提交（{failure['code']}）。{failure['message']}"
+            elif context.get("announcement_receipts"):
                 answer = self._committed_receipts(context)
                 if context.get("announcement_tool_failed"):
                     answer += "\n其他公告操作未确认成功，请以回执状态为准；预览不等于创建。"
@@ -1731,7 +1813,10 @@ class FeishuAssistant:
                     if personal_read["results"]
                     else "本次个人监控查询未完成，未采用上次查询结果。"
                 )
-            if not self._reply(chat, answer):
+            if context.get("valuation_preview"):
+                if context.get("delivery_failed"):
+                    return
+            elif not self._reply(chat, answer):
                 return
             pairs = [
                 *history,
@@ -1805,6 +1890,10 @@ class FeishuAssistant:
             from .valuation_tools import schema
 
             personal.append(schema())
+            if self.valuation_triggers:
+                from .valuation_trigger_tools import schemas
+
+                personal.extend(schemas())
         return personal + [
             _tool("report_request", "申请完整日报/简报，预览确认后进入既有报告队列并联发全部启用渠道",
                   {"kind": {"enum": ["daily", "brief"]},
@@ -2181,18 +2270,19 @@ class FeishuAssistant:
     def _call_tool(self, chat: str, sender: str, name: str, arguments: dict):
         if self._stop.is_set():
             raise ValueError("助手正在停止")
+        context = getattr(self._turn_context, "current", None) or {}
+        valuation_trigger_tools.guard(context, name, arguments)
         if self.valuation:
-            from .valuation_tools import INTENT, invoke
+            from .valuation_tools import invoke
 
             if name == "valuation_get":
                 return invoke(self, chat, sender, arguments)
-            context = getattr(self._turn_context, "current", None) or {}
-            if (context.get("valuation_submitted") or INTENT.search(context.get("original_text", ""))) and (
-                name == "report_request"
-                or name.startswith("bot_command")
-                or (name == "trigger_manage" and arguments.get("action") not in {"list", "get"})
-            ):
-                raise ValueError("估值查询不授权创建规则、申请报告或执行命令。")
+            if name in {
+                valuation_trigger_tools.PREVIEW_TOOL, valuation_trigger_tools.CONFIRM_TOOL
+            }:
+                return valuation_trigger_tools.invoke(
+                    self, chat, sender, name, arguments
+                )
         if name == "report_request":
             from .command_tools import prepare_report
 

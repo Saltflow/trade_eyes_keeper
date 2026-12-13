@@ -20,6 +20,7 @@ from .report_policy import (
     quote_status_summary,
 )
 from .settings import channel_enabled
+from .valuation_context import valuation_markdown
 
 logger = logging.getLogger(__name__)
 
@@ -82,10 +83,13 @@ class FeishuNotifier(BaseNotifier):
     def _send_report(self, session) -> dict:
         try:
             stock_data = session.get_all_dataframe()
+            summary = valuation_markdown(self.config)
             sections = [
                 (
                     "价格与基本面",
-                    "**完整监控股票池**\n" + quote_status_summary(stock_data),
+                    (summary + "\n\n" if summary else "")
+                    + "**完整监控股票池**\n"
+                    + quote_status_summary(stock_data),
                     [self._fundamental_table(stock_data)],
                 )
             ]
@@ -157,6 +161,8 @@ class FeishuNotifier(BaseNotifier):
         context = announcement_markdown(self.config)
         if context:
             body = context + "\n\n" + body
+        if summary := valuation_markdown(self.config):
+            body = summary + "\n\n" + body
         card = _build_interactive_card(
             report_config.get("label", "简报"), body, extra_elements=[table]
         )

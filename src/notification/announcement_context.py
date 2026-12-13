@@ -188,7 +188,11 @@ def render_announcement_context(config: Mapping | None) -> AnnouncementContext:
 
 
 def inject_announcement_html(body: str, config: Mapping) -> str:
-    context = render_announcement_context(config).context_html
+    return prepend_report_html(body, render_announcement_context(config).context_html)
+
+
+def prepend_report_html(body: str, context: str) -> str:
+    """Place a previously escaped section inside the report body."""
     if not context:
         return body
     match = re.search(r"<body\b[^>]*>", body, re.IGNORECASE)

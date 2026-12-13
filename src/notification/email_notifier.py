@@ -24,7 +24,7 @@ from uuid import uuid4
 import pandas as pd
 
 from ..markets import _detect_fine_group
-from .announcement_context import inject_announcement_html, render_announcement_context
+from .announcement_context import prepend_report_html, render_announcement_context
 from .base import BaseNotifier
 from .receipts import combine_receipts, legacy_tuple, normalize_receipt
 from .report_builders import (  # noqa: F401
@@ -48,6 +48,7 @@ from .report_policy import (
     quote_status_summary,
 )
 from .settings import channel_enabled
+from .valuation_context import valuation_html
 
 logger = logging.getLogger(__name__)
 
@@ -474,7 +475,14 @@ class EmailNotifier(BaseNotifier):
                 announcement_diagnostics=announcement_diagnostics,
             ),
         )
-        return inject_announcement_html(body, self.config)
+        return self._with_report_context(body)
+
+    def _with_report_context(self, body: str) -> str:
+        context = (
+            valuation_html(self.config)
+            + render_announcement_context(self.config).context_html
+        )
+        return prepend_report_html(body, context)
 
     def _get_server_info(self):
         """
@@ -609,9 +617,7 @@ class EmailNotifier(BaseNotifier):
             + "缺口价格与缺失指标显示为 —。"
             + ROE_ESTIMATE_NOTE,
         )
-        return f"{label} - {today:%Y-%m-%d}", inject_announcement_html(
-            body, self.config
-        )
+        return f"{label} - {today:%Y-%m-%d}", self._with_report_context(body)
 
     # ────────────────────────────────────
 

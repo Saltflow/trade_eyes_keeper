@@ -75,8 +75,9 @@ _PUBLIC_FAILURE_REASONS = {
 }
 
 TRIGGER_PROMPT = """
-持久触发器使用trigger_manage；明确创建、暂停、恢复、删除直接执行，不要求多轮确认。
-personal_monitor仅保留持仓事实及历史记录；所有提醒、投资条件和到期事件只使用trigger_manage触发已有报告链路。
+普通持久触发器使用trigger_manage；明确创建、暂停、恢复、删除直接执行，不要求多轮确认。
+personal_monitor仅保留持仓事实及历史记录；普通提醒、投资条件和到期事件使用trigger_manage触发已有报告链路。
+估值线只能走专用预览确认，禁止用普通规则、报告申请或命令替代。
 触发通知只有这一种设计：完整报告按notification配置向全部启用渠道投递，不能创建仅会话消息的提醒，也不能让用户二选一。
 报表类型只有daily、brief、optimize三种；daily/brief生效，optimize仅预留且禁止创建执行任务。
 未明确报告类型的资金到期、条件或定时事件默认daily，明确要求简报时用brief；不得创建独立提醒动作。
@@ -1108,6 +1109,21 @@ class TriggerTools:
             readiness = DESCRIPTION
         message = f"{record['number']}. {record['label']}【{state}】\n条件/计划：{'；'.join(summary)}\n动作：{actions}\n下一次：{next_label}\n最近结果：{recent}；{readiness}"
         data = _clean(record)
+        if binding := record.get("valuation_binding"):
+            message += f"\n估值规则组 {binding['group_id']}（仅通过估值预览修改）"
+            if job := binding["snapshot_ref"].get("job_id"):
+                message += f"\n估值任务 job_id {job}"
+            if binding.get("blocked"):
+                message += "\n已过期或价格不可比，须重新预览续期。"
+            elif "cooldown" in diagnostic.get("reasons", []):
+                message += "\n冷却期内重入，已抑制本次发送。须离开后重新进入。"
+            elif evaluation.get("fired_once") and spec["match_policy"] == "once":
+                message += "\n一次规则已消费，不会重复触发。"
+            if fired := evaluation.get("last_fired_at"):
+                message += f"\n最近命中 {fired}"
+            if run := (latest or {}).get("run_id"):
+                message += f"\n报告 run_id {run}"
+                data["valuation_binding"]["run_id"] = run
         data["next_execution"] = next_label
         data["action_results"] = action_results
         data["last_result"] = (
@@ -1230,6 +1246,8 @@ class TriggerTools:
                 record = self.store.get(self.owner, number)
                 if record is None or record["state"] == "deleted":
                     return _reply("not_found", f"触发器 {number} 不存在。")
+                if record.get("valuation_binding"):
+                    raise ValueError("估值规则仅允许通过估值预览确认修改")
                 value = self._prepare(
                     {**self._editable_spec(record), **changes}, _clock(now or self.now)
                 )
@@ -1268,7 +1286,8 @@ class TriggerTools:
                 records = [
                     record
                     for record in records
-                    if state == "all" or record["state"] == state
+                    if (state == "all" or record["state"] == state)
+                    and self._visible(record)
                 ]
                 records = sorted(records, key=lambda record: record["number"])
                 descriptions = [
@@ -1289,7 +1308,7 @@ class TriggerTools:
             if action == "get":
                 number = _numbers(params.get("number"))[0]
                 record = self.store.get(self.owner, number)
-                if record is None:
+                if record is None or not self._visible(record):
                     return _reply("not_found", f"触发器 {number} 不存在。")
                 message, described = self._describe(
                     record, _clock(now or self.now), detail=True
@@ -1298,6 +1317,12 @@ class TriggerTools:
             if "number" in params and "numbers" in params:
                 raise ValueError("number与numbers不能同时提供")
             numbers = _numbers(params.get("numbers", params.get("number")))
+            # Check all targets before starting a mixed pause/resume batch.
+            if any(
+                (self.store.get(self.owner, number) or {}).get("valuation_binding")
+                for number in numbers
+            ):
+                raise ValueError("估值规则仅允许通过估值预览确认修改")
             if action == "remove":
                 result = self.store.remove(
                     self.owner, numbers, expected_revision=params.get("expected_revision")
@@ -1353,3 +1378,7 @@ class TriggerTools:
                 "未确认变更：" + message[:500],
                 {"reason": message[:500]},
             )
+
+    def _visible(self, record: dict) -> bool:
+        binding = record.get("valuation_binding")
+        return binding is None or binding.get("chat") == self.chat

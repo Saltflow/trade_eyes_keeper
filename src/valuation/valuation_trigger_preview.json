@@ -1,0 +1,162 @@
+{
+  "title": "valuation_trigger_preview",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "action"
+  ],
+  "properties": {
+    "action": {
+      "enum": [
+        "create",
+        "replace",
+        "renew",
+        "pause",
+        "resume",
+        "remove"
+      ]
+    },
+    "group_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "kind": {
+      "const": "stock_price"
+    },
+    "lines": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "snapshot_id",
+          "scenarios",
+          "hurdle"
+        ],
+        "properties": {
+          "snapshot_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scenarios": {
+            "type": "array",
+            "items": {
+              "enum": [
+                "low",
+                "base",
+                "high"
+              ]
+            },
+            "minItems": 1,
+            "uniqueItems": true
+          },
+          "hurdle": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "policy": {
+      "enum": [
+        "once",
+        "edge"
+      ],
+      "default": "once"
+    },
+    "cooldown_seconds": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 31622400
+    },
+    "valid_days": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 90
+    },
+    "report": {
+      "enum": [
+        "brief",
+        "daily"
+      ],
+      "default": "brief"
+    }
+  },
+  "oneOf": [
+    {
+      "properties": {
+        "action": {
+          "enum": [
+            "create",
+            "replace",
+            "renew"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "lines"
+      ],
+      "oneOf": [
+        {
+          "properties": {
+            "action": {
+              "const": "create"
+            },
+            "group_id": false
+          }
+        },
+        {
+          "properties": {
+            "action": {
+              "enum": [
+                "replace",
+                "renew"
+              ]
+            }
+          },
+          "required": [
+            "group_id"
+          ]
+        }
+      ]
+    },
+    {
+      "properties": {
+        "action": {
+          "enum": [
+            "pause",
+            "resume",
+            "remove"
+          ]
+        },
+        "kind": false,
+        "lines": false,
+        "policy": false,
+        "cooldown_seconds": false,
+        "valid_days": false,
+        "report": false
+      },
+      "required": [
+        "group_id"
+      ]
+    }
+  ],
+  "if": {
+    "required": [
+      "cooldown_seconds"
+    ]
+  },
+  "then": {
+    "properties": {
+      "policy": {
+        "const": "edge"
+      }
+    },
+    "required": [
+      "policy"
+    ]
+  }
+}

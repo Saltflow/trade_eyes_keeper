@@ -1,0 +1,14 @@
+{
+  "title": "valuation_trigger_confirm",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "confirmation_token"
+  ],
+  "properties": {
+    "confirmation_token": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

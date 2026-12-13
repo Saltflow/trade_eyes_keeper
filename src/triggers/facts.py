@@ -28,6 +28,7 @@ from .catalog import (
 )
 
 LOCAL_ZONE = ZoneInfo("Asia/Shanghai")
+MAX_LIVE_QUOTE_AGE_SECONDS = 120
 Q3_KIND = "announcement.q3_report"
 
 
@@ -41,6 +42,9 @@ class FactValue:
     error: str | None = None
     security: str | None = None
     path: str = ""
+    currency: str | None = None
+    comparable: bool = True
+    suspended: bool = False
 
 
 @dataclass(frozen=True)
@@ -275,13 +279,32 @@ def _quote_facts(code, quote, *, now, observed, session_provider, max_age, sampl
     identity = quote.get("stock_code", quote.get("symbol", code))
     if _symbol(identity) != code:
         raise ValueError("quote security identity mismatch")
+    market = detect_market(code)
+    # Tencent realtime is the unadjusted listing price. Preserve any explicit
+    # currency or corporate-action evidence instead of replacing it by market.
+    currency = quote.get("currency", quote.get("price_currency"))
+    if currency is None and quote.get("source") == "tencent":
+        currency = {"a_share": "CNY", "hk": "HKD", "us": "USD"}.get(market)
+    comparable = (
+        quote.get("comparable", True) is True
+        and quote.get("adjustment_type", "none") in (None, "none", "unadjusted")
+        and quote.get("share_multiplier") in (None, 1)
+        and not any(
+            quote.get(key)
+            for key in (
+                "split", "stock_split", "split_adjusted", "unit_changed",
+                "adjusted", "revoked", "input_revoked",
+            )
+        )
+        and quote.get("corporate_action") in (None, False, "cash_dividend")
+    )
     zone = ZoneInfo(
         {
             "a_share": "Asia/Shanghai",
             "hk": "Asia/Hong_Kong",
             "us": "America/New_York",
             "sg": "Asia/Singapore",
-        }[detect_market(code)]
+        }[market]
     )
     source_time = _clock(quote.get("quote_time"), zone=zone, date_only=False)
     if source_time is None:
@@ -335,6 +358,9 @@ def _quote_facts(code, quote, *, now, observed, session_provider, max_age, sampl
             error=reason if valid else "quote field unavailable",
             security=code,
             path=path,
+            currency=currency,
+            comparable=comparable,
+            suspended=bool(quote.get("suspended") or quote.get("halted")),
         )
     return result
 
@@ -481,7 +507,7 @@ def load_trigger_facts(
     providers=None,
     symbols=None,
     session=None,
-    max_quote_age_seconds=120,
+    max_quote_age_seconds=MAX_LIVE_QUOTE_AGE_SECONDS,
     clock: Callable[[], datetime] | None = None,
     cancelled: Callable[[], bool] | None = None,
     budget_seconds: float | None = None,

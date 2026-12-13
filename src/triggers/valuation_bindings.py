@@ -1,0 +1,216 @@
+"""Static lines in the trigger transaction. No valuation engine dependency."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import os
+from datetime import datetime, timedelta
+from decimal import Decimal
+from uuid import uuid4
+
+from ..notification.settings import channel_enabled
+from .facts import MAX_LIVE_QUOTE_AGE_SECONDS, FactValue
+from .models import timestamp
+
+SCHEMA = (
+    """CREATE TABLE IF NOT EXISTS valuation_proposals(
+       digest TEXT PRIMARY KEY, preview_id TEXT UNIQUE, owner TEXT, chat TEXT,
+       message TEXT, body TEXT NOT NULL, checksum TEXT NOT NULL, expires TEXT,
+       confirmed_message TEXT, receipt TEXT)""",
+    """CREATE TABLE IF NOT EXISTS valuation_groups(
+       id TEXT PRIMARY KEY, owner TEXT, chat TEXT, revision INTEGER, removed INTEGER)""",
+    """CREATE TABLE IF NOT EXISTS valuation_lines(
+       owner TEXT, number INTEGER, chat TEXT, group_id TEXT, generation INTEGER,
+       rule TEXT NOT NULL, blocked TEXT, PRIMARY KEY(owner,number),
+       FOREIGN KEY(owner,number) REFERENCES trigger_definitions(owner,number))""",
+    """CREATE INDEX IF NOT EXISTS valuation_group_lines ON
+       valuation_lines(group_id,generation)""",
+)
+
+# The regular quote provider uses this live window. Three-daily trades have
+# already passed its exchange/closing-auction test at collection time.
+LIVE_WINDOW = timedelta(seconds=MAX_LIVE_QUOTE_AGE_SECONDS)
+
+
+def audience(config: dict, chat: str) -> tuple[list[str], str]:
+    destinations = {
+        "email": (config.get("email") or {}).get("receiver_email"),
+        "feishu": chat,
+        "telegram": ((config.get("notification") or {}).get("telegram") or {}).get(
+            "chat_id"
+        )
+        or os.getenv("TELEGRAM_CHAT_ID", ""),
+    }
+    enabled = {
+        name: value
+        for name, value in destinations.items()
+        if channel_enabled(config, name)
+    }
+    return list(enabled), hashlib.sha256(
+        json.dumps(enabled, sort_keys=True).encode()
+    ).hexdigest()
+
+
+def observe(rule: dict, snapshot, now: datetime, since=None) -> tuple[dict | None, str]:
+    """Return only a verified quote. Unknown must never count as a false edge."""
+    condition = rule["condition"]
+    path = condition["field"]
+    fact = getattr(snapshot, "facts", {}).get(path)
+    if not isinstance(fact, FactValue) or fact.security != path.split(".")[1]:
+        return None, "quote_unavailable"
+    if not fact.comparable:
+        return None, "not_comparable"
+    if fact.currency != condition["currency"]:
+        return None, "currency_mismatch" if fact.currency else "quote_unavailable"
+    if fact.suspended or fact.status not in ("available", "sampled"):
+        return None, "quote_unavailable"
+    if (
+        not isinstance(fact.source, str)
+        or not fact.source
+        or type(fact.value) not in (float, int)
+        or (type(fact.value) is float and not math.isfinite(fact.value))
+        or fact.value <= 0
+    ):
+        return None, "quote_unavailable"
+    if any(
+        not isinstance(t, datetime) or t.tzinfo is None
+        for t in (fact.observed_at, fact.as_of)
+    ):
+        return None, "missing_timestamp"
+    if (
+        not fact.as_of <= fact.observed_at <= now
+        or now - fact.observed_at > LIVE_WINDOW
+        or (since and fact.observed_at < since)
+        or (fact.status == "available" and now - fact.as_of > LIVE_WINDOW)
+        or (fact.status == "sampled" and rule["sampling"]["mode"] != "three_daily")
+    ):
+        return None, "stale_quote"
+    return {
+        "last": fact.value,
+        "observed_at": fact.as_of.isoformat(),
+        "collected_at": fact.observed_at.isoformat(),
+        "source": fact.source,
+        "currency": fact.currency,
+    }, ""
+
+
+def satisfies(rule: dict, observation: dict | None) -> bool | None:
+    if observation is None:
+        return None
+    return Decimal(str(observation["last"])) <= Decimal(str(rule["condition"]["value"]))
+
+
+def evaluate_line(
+    store,
+    db,
+    trigger: dict,
+    snapshot,
+    now: datetime,
+    batch: str,
+    *,
+    since=None,
+    check_prices=True,
+) -> tuple[list, dict]:
+    rule = trigger["valuation_binding"]
+    owner, number = trigger["owner"], trigger["number"]
+    state = store.evaluation_state(owner, number, db=db)
+    result = {
+        "owner": owner,
+        "number": number,
+        "truth": "unknown",
+        "reasons": [],
+        "actions_created": 0,
+    }
+    if rule["policy"] == "once" and state["fired_once"]:
+        return [], dict(result, reasons=["consumed"])
+    if now < timestamp(rule["effective_at"]) or (
+        state["last_evaluated_at"] and now < timestamp(state["last_evaluated_at"])
+    ):
+        return [], dict(result, reasons=["out_of_order_evaluation"])
+    stamp = now.isoformat()
+    expired = now >= timestamp(rule["expires_at"])
+    if expired:
+        observation, reason = None, "expired"
+    elif not check_prices:
+        return [], result
+    else:
+        observation, reason = observe(rule, snapshot, now, since)
+    if reason in ("expired", "not_comparable"):
+        db.execute(
+            "UPDATE valuation_lines SET blocked=? WHERE owner=? AND number=?",
+            (reason, owner, number),
+        )
+        db.execute(
+            "UPDATE trigger_definitions SET state='paused',revision=revision+1,"
+            "updated_at=? WHERE owner=? AND number=?",
+            (stamp, owner, number),
+        )
+        store._cancel(db, owner, number, stamp)
+
+    previous = json.loads(state["event_state"])
+    if (
+        observation
+        and previous.get("observed_at")
+        and (timestamp(observation["observed_at"]) < timestamp(previous["observed_at"]))
+    ):
+        observation, reason = None, "out_of_order_quote"
+    updates = {"last_evaluated_at": stamp}
+    created = []
+    if reason:
+        result["reasons"].append(reason)
+    else:
+        truth = "true" if satisfies(rule, observation) else "false"
+        result["truth"] = truth
+        updates.update(last_truth=truth, event_state=json.dumps(observation))
+        if truth == "true" and state["last_truth"] != "true":
+            if (
+                state["last_fired_at"]
+                and rule["policy"] == "edge"
+                and now - timestamp(state["last_fired_at"])
+                < timedelta(seconds=rule["cooldown_seconds"])
+            ):
+                result["reasons"].append("cooldown")
+            else:
+                occurrence = "valuation:" + uuid4().hex
+                hit = {
+                    k: rule[k]
+                    for k in (
+                        "identity",
+                        "condition",
+                        "snapshot_ref",
+                        "model_basis",
+                        "gaps",
+                    )
+                }
+                hit.update(
+                    rule_ref={"number": number, "revision": trigger["revision"]},
+                    occurrence_id=occurrence,
+                    observed=observation,
+                    result_state="hit",
+                )
+                context = {
+                    "valuation_hit": hit,
+                    "sample_batch": batch,
+                    "audience_hash": rule["audience_hash"],
+                    "matched_at": stamp,
+                }
+                created = store.record_occurrence(
+                    trigger, occurrence, context, now, db=db
+                )
+                if created:
+                    result["actions_created"] = len(created)
+                    updates.update(
+                        fired_once=1, last_fired_at=stamp, episode=state["episode"] + 1
+                    )
+    updates["diagnostic"] = json.dumps(
+        dict(
+            result,
+            sample_batch=batch,
+            observed=observation,
+            previous_truth=state["last_truth"],
+        )
+    )
+    store.record_state(owner, number, updates, db=db)
+    return created, result

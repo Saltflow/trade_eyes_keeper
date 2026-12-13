@@ -56,18 +56,58 @@ def binding_status(config: dict, *, run_id: str | None = None) -> str:
                 return "invalid"
             members = db.execute(
                 "SELECT a.*,d.state AS trigger_state,d.revision AS current_revision,"
+                "o.context, v.rule AS frozen, v.chat AS original_chat, "
                 "json_extract(o.context,'$.collection_slot') AS slot "
                 "FROM trigger_actions a JOIN trigger_definitions d USING(owner,number) "
                 "JOIN trigger_occurrences o USING(owner,number,occurrence_key) "
+                "LEFT JOIN valuation_lines v USING(owner,number) "
                 "WHERE a.run_id=?",
                 (row["run_id"],),
             ).fetchall()
         slot = binding.get("collection_slot")
+        contexts = [json.loads(m["context"]) for m in members]
+        valuation = any(m["frozen"] is not None for m in members)
+        if valuation:
+            from .valuation_bindings import audience
+
+            hits = binding.get("valuation_hits")
+            if (
+                not isinstance(hits, list)
+                or len(hits) != len(members)
+                or binding.get("audience_hash") != audience(config, binding["chat_id"])[1]
+                or any(
+                    not m["frozen"]
+                    or m["original_chat"] != binding["chat_id"]
+                    or c.get("sample_batch") != binding.get("sample_batch")
+                    or c.get("audience_hash") != binding.get("audience_hash")
+                    or c.get("valuation_hit") not in hits
+                    or c["valuation_hit"]["occurrence_id"] != m["occurrence_key"]
+                    or c["valuation_hit"]["rule_ref"] != {
+                        "number": m["number"], "revision": m["revision"]
+                    }
+                    for c, m in zip(contexts, members)
+                )
+            ):
+                return "invalid"
+            for context, member in zip(contexts, members):
+                frozen = json.loads(member["frozen"])
+                hit = context["valuation_hit"]
+                if (
+                    frozen["audience_hash"] != binding["audience_hash"]
+                    or frozen["report"] != member["kind"]
+                    or any(
+                        hit[key] != frozen[key]
+                        for key in ("identity", "condition", "snapshot_ref", "model_basis")
+                    )
+                ):
+                    return "invalid"
+        elif "valuation_hits" in binding or any("valuation_hit" in c for c in contexts):
+            return "invalid"
         if {m["id"] for m in members} != set(ids) or any(
             member["owner"] != row["owner"]
             or member["kind"] != row["kind"]
             or member["slot"] != slot
-            or (slot is None and (
+            or (slot is None and not valuation and (
                 member["number"] != row["number"] or member["revision"] != row["revision"]
                 or member["action_index"] != row["action_index"]
                 or member["payload"] != row["payload"]

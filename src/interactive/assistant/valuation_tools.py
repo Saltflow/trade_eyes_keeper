@@ -13,10 +13,8 @@ from ...valuation.contracts import PARAMETERS, result, validate_request
 from ...valuation.identity import identify
 from ...valuation.jobs import ValuationJobs
 from ...valuation.runner import ExportRunner
+from .valuation_trigger_tools import INTENT
 
-INTENT = re.compile(
-    r"估值|估价|估算价值|合理价|目标价|xborder|valuation|hurdle", re.IGNORECASE
-)
 _REFRESH = re.compile(r"刷新|重新估|重算|refresh", re.IGNORECASE)
 _CANCEL = re.compile(r"取消|撤销|停止|cancel", re.IGNORECASE)
 _NEGATED = re.compile(
@@ -117,6 +115,7 @@ def invoke(assistant, chat: str, sender: str, arguments: dict) -> dict:
             or context.get("chat") != chat
             or context.get("sender") != sender
             or not context.get("message_id")
+            or not assistant.personal.route_allowed(chat)
             or assistant._active_turns.get(context.get("id")) is not context
         ):
             raise Rejected("denied", "permission")
@@ -126,6 +125,7 @@ def invoke(assistant, chat: str, sender: str, arguments: dict) -> dict:
             raise Rejected("denied", "permission", "请在后续消息中查询或撤销任务。")
         if args["op"] == "get":
             context["valuation_submitted"] = True
+        context["valuation_read"] = True
         scope = hashlib.sha256(
             json.dumps(["feishu", chat, sender]).encode()
         ).hexdigest()

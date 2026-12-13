@@ -55,7 +55,9 @@ GROUPS = (
 def tool_group(name):
     if name.startswith("report_"):
         return GROUPS[0]
-    if name in {"trigger_manage", "announcement_manage"}:
+    if name in {"trigger_manage", "announcement_manage"} or name.startswith(
+        "valuation_trigger_"
+    ):
         return GROUPS[1]
     if name.startswith("personal_monitor_") or name == "reference_portfolio":
         return GROUPS[2]
@@ -82,6 +84,10 @@ def tool_allowed(name, capabilities):
         return True
     if name in {"trigger_manage", "announcement_manage"}:
         return bool({"personal", "triggers"} & capabilities)
+    if name.startswith("valuation_trigger_"):
+        return "research" in capabilities and bool(
+            {"personal", "triggers"} & capabilities
+        )
     if name == "reference_portfolio":
         return "research" in capabilities
     if name.startswith("personal_monitor_"):

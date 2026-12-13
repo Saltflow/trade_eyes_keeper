@@ -40,6 +40,34 @@ class Snapshots:
                 "ORDER BY published_at DESC,rowid DESC LIMIT 1",
                 (scope, symbol),
             ).fetchone()
+        return self._admitted(row, fingerprint, now)
+
+    def by_id(
+        self, scope: str, snapshot_id: str, fingerprint: str, now: datetime
+    ) -> dict | None:
+        """Revalidate the exact authorized package, never substitute a newer one."""
+        with self.store.connection() as db:
+            row = db.execute(
+                "SELECT * FROM valuation_snapshots WHERE scope=? AND id=?",
+                (scope, snapshot_id),
+            ).fetchone()
+            # The original subscriber identifies the publishing job. A later
+            # cache reader must not take its place in the rule's audit trail.
+            job = None
+            if row and db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='valuation_items'"
+            ).fetchone():
+                job = db.execute(
+                    "SELECT j.id FROM valuation_items i JOIN valuation_jobs j "
+                    "ON j.id=i.job WHERE i.run=? AND j.scope=? ORDER BY i.rowid LIMIT 1",
+                    (row["run"], scope),
+                ).fetchone()
+        view = self._admitted(row, fingerprint, now)
+        if view and job:
+            view["job_id"] = job["id"]
+        return view
+
+    def _admitted(self, row, fingerprint: str, now: datetime) -> dict | None:
         if not row or row["fingerprint"] != fingerprint:
             return None
         if (
@@ -48,7 +76,7 @@ class Snapshots:
             < REUSE
         ):
             return None
-        receipt = read_receipt(0, row["receipt"].encode(), symbol)
+        receipt = read_receipt(0, row["receipt"].encode(), row["symbol"])
         try:
             env, _, gaps = read_package(
                 self.root / row["id"],

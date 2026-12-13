@@ -64,7 +64,11 @@ def handle_feishu_message(app: FeishuApp, body: dict) -> str:
         return finish("ignored", "assistant_disabled_or_empty_text")
     if not is_command and message.get("chat_type") != "p2p" and not addressed:
         return finish("ignored", "group_not_addressed")
-    from .ingress import ingress_access_check, ingress_command_dispatch
+    from .ingress import (
+        ingress_access_check,
+        ingress_command_dispatch,
+        ingress_valuation_digest,
+    )
 
     def check_access():
         return app.access.accept(
@@ -110,7 +114,18 @@ def handle_feishu_message(app: FeishuApp, body: dict) -> str:
     try:
         assistant = app.get_assistant()
         if assistant is not None:
+            from .valuation_confirmation import (
+                HIDDEN,
+                REDACTED_COMMAND,
+                TOKEN,
+                standalone,
+            )
+
             image_context = {}
+            if not standalone(message):
+                text = TOKEN.sub(HIDDEN, text)
+            elif text == REDACTED_COMMAND and ingress_valuation_digest.get():
+                image_context["valuation_digest"] = ingress_valuation_digest.get()
             if attachments:
                 image_context = {
                     "attachments": attachments,

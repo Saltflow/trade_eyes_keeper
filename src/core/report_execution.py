@@ -528,6 +528,12 @@ def run_report_worker(
             from ..triggers.delivery import binding_status
 
             state = binding_status(config)
+            if state == "allowed" and "valuation_hits" in config["_trigger_context"]:
+                from ..triggers.valuation_bindings import audience
+
+                binding = config["_trigger_context"]
+                if audience(credentials, binding["chat_id"])[1] != binding["audience_hash"]:
+                    state = "revoked"
             if state != "allowed":
                 result = RunResult(
                     "skipped" if state == "revoked" else "failed",

@@ -18,6 +18,7 @@ from .base import BaseNotifier
 from .receipts import combine_receipts, legacy_tuple, normalize_receipt
 from .report_policy import fundamental_text
 from .settings import channel_enabled
+from .valuation_context import valuation_summary
 
 logger = logging.getLogger(__name__)
 
@@ -178,7 +179,7 @@ class TelegramNotifier(BaseNotifier):
     def _send_report(self, session) -> dict:
         try:
             df = session.get_all_dataframe()
-            sections = [("价格与基本面", f"<pre>{_esc(fundamental_text(df))}</pre>")]
+            sections = [("价格与基本面", self._price_body(df))]
             context = announcement_telegram_blocks(self.config)
             sections = [("公告触发", block) for block in context] + sections
         except Exception as exc:  # noqa: BLE001 - no HTTP call has started
@@ -252,8 +253,17 @@ class TelegramNotifier(BaseNotifier):
 
     def _prepare_brief_report(self, session, report_config: dict):
         title = report_config.get("label", "简报")
-        text = fundamental_text(session.get_all_dataframe())
-        return title, f"<pre>{_esc(text)}</pre>"
+        return title, self._price_body(session.get_all_dataframe())
+
+    def _price_body(self, frame) -> str:
+        text = fundamental_text(frame)
+        summary = valuation_summary(self.config)
+        if not summary:
+            return f"<pre>{_esc(text)}</pre>"
+        # A merged batch can push the table across the Telegram message limit.
+        # Close each row before the sender splits the report at a newline.
+        rows = "\n".join(f"<code>{_esc(row)}</code>" for row in text.splitlines())
+        return _esc(summary) + "\n\n" + rows
 
     def send_deployment_notification(
         self, status: str, version: str = "", summary: str = ""
