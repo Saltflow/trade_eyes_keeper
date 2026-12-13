@@ -336,6 +336,14 @@ class TriggerStore:
                     blocked=line["blocked"],
                     status=item["state"],
                 )
+                if "series" in item["valuation_binding"]:
+                    event = db.execute(
+                        "SELECT context FROM trigger_occurrences WHERE owner=? AND number=?",
+                        (item["owner"], item["number"]),
+                    ).fetchone()
+                    if event:
+                        context = json.loads(event[0])
+                        item["valuation_binding"]["hit"] = context["valuation_hit"]
             row = db.execute(
                 "SELECT state,kind,run_id,reason,result,updated_at FROM trigger_actions WHERE owner=? AND number=? ORDER BY updated_at DESC,action_index DESC LIMIT 1",
                 (item["owner"], item["number"]),
@@ -360,7 +368,8 @@ class TriggerStore:
     def active(self, owner=None, *, db=None):
         with self._connection(db) as connection:
             sql = (
-                "SELECT d.*,v.rule AS valuation_rule FROM trigger_definitions d "
+                "SELECT d.*,v.rule AS valuation_rule,s.fired_once AS spent FROM trigger_definitions d "
+                "JOIN trigger_state s USING(owner,number) "
                 "LEFT JOIN valuation_lines v USING(owner,number) WHERE state='active'"
             )
             args = ()
@@ -370,9 +379,12 @@ class TriggerStore:
             items = []
             for row in connection.execute(sql + " ORDER BY owner,number", args):
                 item = self._definition(row)
+                spent = item.pop("spent")
                 rule = item.pop("valuation_rule")
                 if rule:
                     item["valuation_binding"] = json.loads(rule)
+                    if spent and "series" in item["valuation_binding"]:
+                        item["oil_consumed"] = True
                 items.append(item)
             return items
 
@@ -785,6 +797,7 @@ class TriggerStore:
             kinds = sorted(set(kinds))
         with self._connection(db, write=True) as connection:
             sql = "SELECT a.*,o.context FROM trigger_actions a JOIN trigger_definitions d USING(owner,number) JOIN trigger_occurrences o USING(owner,number,occurrence_key) WHERE a.state='pending' AND a.cancel_requested=0 AND d.state='active' AND d.revision=a.revision"
+            sql += " AND json_extract(o.context,'$.valuation_hit.result_state') IS NOT 'waiting'"
             args = []
             if owner is not None:
                 sql += " AND a.owner=?"

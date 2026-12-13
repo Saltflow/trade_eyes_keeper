@@ -21,7 +21,10 @@
       "minLength": 1
     },
     "kind": {
-      "const": "stock_price"
+      "enum": [
+        "stock_price",
+        "oil_price"
+      ]
     },
     "lines": {
       "type": "array",
@@ -58,6 +61,74 @@
           }
         }
       }
+    },
+    "oil": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "symbol",
+        "benchmark",
+        "series_id",
+        "op",
+        "value",
+        "unit",
+        "on_hit"
+      ],
+      "properties": {
+        "symbol": {
+          "type": "string",
+          "minLength": 1
+        },
+        "benchmark": {
+          "enum": [
+            "Brent",
+            "WTI"
+          ]
+        },
+        "series_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "op": {
+          "const": "lte"
+        },
+        "value": {
+          "type": "number"
+        },
+        "unit": {
+          "const": "USD/bbl"
+        },
+        "on_hit": {
+          "enum": [
+            "default_model",
+            "fixed_profile"
+          ]
+        },
+        "profile_id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "on_hit": {
+              "const": "default_model"
+            },
+            "profile_id": false
+          }
+        },
+        {
+          "properties": {
+            "on_hit": {
+              "const": "fixed_profile"
+            }
+          },
+          "required": [
+            "profile_id"
+          ]
+        }
+      ]
     },
     "policy": {
       "enum": [
@@ -96,29 +167,62 @@
         }
       },
       "required": [
-        "kind",
-        "lines"
+        "kind"
       ],
-      "oneOf": [
+      "allOf": [
         {
-          "properties": {
-            "action": {
-              "const": "create"
+          "oneOf": [
+            {
+              "properties": {
+                "action": {
+                  "const": "create"
+                },
+                "group_id": false
+              }
             },
-            "group_id": false
-          }
-        },
-        {
-          "properties": {
-            "action": {
-              "enum": [
-                "replace",
-                "renew"
+            {
+              "properties": {
+                "action": {
+                  "enum": [
+                    "replace",
+                    "renew"
+                  ]
+                }
+              },
+              "required": [
+                "group_id"
               ]
             }
-          },
-          "required": [
-            "group_id"
+          ]
+        },
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "kind": {
+                  "const": "stock_price"
+                },
+                "oil": false
+              },
+              "required": [
+                "lines"
+              ]
+            },
+            {
+              "properties": {
+                "kind": {
+                  "const": "oil_price"
+                },
+                "lines": false,
+                "policy": {
+                  "const": "once"
+                },
+                "cooldown_seconds": false
+              },
+              "required": [
+                "oil"
+              ]
+            }
           ]
         }
       ]
@@ -134,6 +238,7 @@
         },
         "kind": false,
         "lines": false,
+        "oil": false,
         "policy": false,
         "cooldown_seconds": false,
         "valid_days": false,

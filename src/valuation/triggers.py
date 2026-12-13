@@ -1,4 +1,4 @@
-"""Authenticated two-message proposals for frozen stock thresholds (Pi §2.3–4)."""
+"""Authenticated two-message proposals for stock and oil thresholds (Pi §2.3–4)."""
 
 from __future__ import annotations
 
@@ -13,12 +13,14 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator
 
+from ..data.oil_prices import SERIES, series_spec
 from ..triggers.facts import load_trigger_facts, monitored_symbols
 from ..triggers.models import normalize_spec, now_utc, timestamp
 from ..triggers.store import TriggerStore
 from ..triggers.valuation_bindings import audience, evaluate_line, observe, satisfies
 from . import MAX_SYMBOLS, REUSE, Rejected
 from .contracts import result
+from .identity import resolve
 from .snapshots import select
 
 HERE = Path(__file__).parent
@@ -160,16 +162,62 @@ def _existing(db, owner: str, chat: str, args: dict) -> tuple[int, list]:
     return group["revision"], rules
 
 
+def _oil_rule(oil: dict, config: dict, profiles, scope: str) -> dict:
+    identity = resolve(oil["symbol"])
+    if identity["symbol"] != resolve("00883")["symbol"]:
+        raise Rejected("identity_mismatch")
+    key = oil["series_id"]
+    if key not in SERIES or SERIES[key][0] != oil["benchmark"]:
+        raise Rejected("series_unavailable")
+    if type(oil["value"]) not in (float, int) or not math.isfinite(oil["value"]):
+        raise Rejected("invalid_request", "parse")
+    profile = None
+    basis = "默认模型，外部价格仅用于触发"
+    if oil["on_hit"] == "fixed_profile":
+        saved = profiles.load(scope, oil["profile_id"], prepared=True)
+        if saved["identity"] != identity:
+            raise Rejected("profile_mismatch")
+        profile = {
+            k: saved[k]
+            for k in ("profile_id", "profile_hash", "model_version", "overrides")
+        }
+        value = profile["overrides"][0]["value"]
+        basis = f"固定配方，显式预测期三情景公司实现油价 {value} USD/bbl，残余期沿用模型；外部价格仅用于触发"
+    return {
+        "kind": "oil_price",
+        "identity": dict(identity, name="中国海油"),
+        "condition": {
+            "field": f"commodities.{key}.last",
+            "op": "lte",
+            "value": oil["value"],
+            "unit": oil["unit"],
+        },
+        "series": series_spec(key, config),
+        "on_hit": oil["on_hit"],
+        "profile_ref": profile,
+        "model_basis": basis,
+        "snapshot_ref": {},
+        "gaps": [],
+    }
+
+
 def _spec(rule: dict, chat: str) -> dict:
     c = rule["condition"]
+    oil = rule.get("kind") == "oil_price"
+    label = (
+        f"00883 估值 {rule['series']['benchmark']} ≤ {c['value']} USD/bbl"
+        if oil
+        else f"估值 {rule['identity']['symbol']} {c['scenario']} {c['hurdle']}"
+    )
     return normalize_spec(
         {
-            "label": f"估值 {rule['identity']['symbol']} {c['scenario']} {c['hurdle']}",
+            "label": label,
             "condition": {k: c[k] for k in ("field", "op", "value")},
             "match_policy": rule["policy"],
             "cooldown_seconds": rule["cooldown_seconds"] or EDGE_COOLDOWN,
             "actions": [{"kind": rule["report"], "payload": {"chat_id": chat}}],
-        }
+        },
+        oil_binding=oil,
     )
 
 
@@ -195,7 +243,9 @@ class ValuationTriggers:
             revision, before = _existing(db, owner, chat, args)
         sampling = _sampling(config, now)
         rules = []
-        if "lines" in args:
+        if "kind" in args:
+            if before and before[0].get("kind", "stock_price") != args["kind"]:
+                raise Rejected("rule_conflict")
             options = {k: args.get(k, v) for k, v in DEFAULTS.items()}
             options["cooldown_seconds"] = (
                 args.get("cooldown_seconds", EDGE_COOLDOWN)
@@ -205,6 +255,22 @@ class ValuationTriggers:
             # Reject durations outside the timestamp representation before display.
             if options["valid_days"] > (date.max - now.date()).days:
                 raise Rejected("invalid_request", "parse")
+        if "oil" in args:
+            rule = _oil_rule(args["oil"], config, self.jobs.snapshots.profiles, scope)
+            if action == "renew" and before[0]["consumed"]:
+                raise Rejected(
+                    "rule_conflict", message="一次规则已消费，重新监控须明确替换。"
+                )
+            rules.append(
+                dict(
+                    rule,
+                    **options,
+                    sampling=sampling,
+                    audience_hash=route,
+                    status="active",
+                )
+            )
+        elif "lines" in args:
             fingerprint = self.jobs.runner.fingerprint()
             views, seen = {}, set()
             consumed = {_key(r) for r in before if r["consumed"]}
@@ -235,6 +301,17 @@ class ValuationTriggers:
                         )
                     )
         else:
+            if action == "resume" and "series" in before[0]:
+                old = before[0]
+                if old["consumed"]:
+                    raise Rejected("rule_conflict")
+                ref = old["profile_ref"]
+                if ref:
+                    saved = self.jobs.snapshots.profiles.load(
+                        scope, ref["profile_id"], prepared=True
+                    )
+                    if saved["profile_hash"] != ref["profile_hash"]:
+                        raise Rejected("profile_mismatch")
             if action == "resume" and not any(r["status"] == "paused" for r in before):
                 raise Rejected("rule_conflict")
             if action == "resume" and any(
@@ -283,7 +360,22 @@ class ValuationTriggers:
                 obs, reason = observe(rule, snapshot, now)
                 field = rule["condition"]["field"]
                 fact = snapshot.resolve(field)
-                if reason in ("not_comparable", "currency_mismatch") or (
+                if "series" in rule:
+                    if reason and not (
+                        reason == "stale"
+                        and fact.as_of
+                        and fact.as_of <= now
+                        and fact.oil
+                        and fact.oil.get("refresh") == "ok"
+                    ):
+                        raise Rejected("series_unavailable", message=reason)
+                    rule["last_sample"] = {
+                        "last": fact.value,
+                        "source_time": fact.as_of.isoformat(),
+                        "refresh": fact.oil["refresh"],
+                        "stale": bool(reason),
+                    }
+                elif reason in ("not_comparable", "currency_mismatch") or (
                     field.split(".")[1] not in monitored
                     and not recheck
                     and not obs
@@ -353,7 +445,9 @@ class ValuationTriggers:
                 r.get("satisfied") and r["status"] == "active" for r in plan["rules"]
             ):
                 warnings.append(
-                    "已有价格线满足，确认复查仍满足将立即命中并排队投递完整报告。"
+                    "油价已满足，确认复查仍满足将立即命中并估值一次，随后排队投递完整报告。"
+                    if "series" in plan["rules"][0]
+                    else "已有价格线满足，确认复查仍满足将立即命中并排队投递完整报告。"
                 )
             if args["action"] == "replace":
                 warnings.append("替换将重置命中状态，包括已消费的一次规则。")
@@ -492,6 +586,8 @@ class ValuationTriggers:
                     "preview_changed",
                     message="行情已转为满足，确认后会立即发送，请重新预览。",
                 )
+            if "series" in new:
+                new["last_sample"] = old["last_sample"]
             for key in ("satisfied", "observed", "quote_status"):
                 new[key] = old.get(key)
         if fresh != plan:
@@ -519,7 +615,7 @@ class ValuationTriggers:
                 self._change(db, owner, old["number"], "deleted", stamp)
         committed = []
         for index, rule in enumerate(plan["rules"]):
-            if "lines" in args:
+            if "kind" in args:
                 item = self.store._insert(
                     db, owner, _spec(rule, chat), f"valuation:{preview}:{index}", stamp
                 )

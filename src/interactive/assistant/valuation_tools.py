@@ -51,7 +51,7 @@ def assumption_schema() -> dict:
 
 
 _OIL = re.compile(
-    r"油价|实现油|realized[_ ]oil|brent|wti|布伦特|原油|USD\s*/\s*bbl", re.IGNORECASE
+    r"油价|实现油|realized[_ ]oil|brent|wti|BZ=F|CL=F|布伦特|原油|USD\s*/\s*bbl", re.IGNORECASE
 )
 _OIL_UNIT = r"(?:USD\s*/\s*bbl|美[元金]\s*[/／每]\s*桶)"
 _OIL_VALUE = re.compile(r"\d+(?:\.\d+)?\s*" + _OIL_UNIT, re.IGNORECASE)

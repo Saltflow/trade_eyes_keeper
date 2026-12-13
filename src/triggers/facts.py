@@ -45,6 +45,7 @@ class FactValue:
     currency: str | None = None
     comparable: bool = True
     suspended: bool = False
+    oil: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -116,6 +117,7 @@ class TriggerFactProviders:
     report: Callable | None = None  # (paths, symbols, as_of) -> prepared report mapping
     market_session: Callable | None = None  # (code, *, as_of) -> MarketSession
     dividends: Callable | None = None  # (codes, as_of) -> public payable-date view
+    oil: Callable | None = None  # oil(spec, timeout) -> Yahoo chart
 
 
 def _clock(value, *, zone=LOCAL_ZONE, date_only=True):
@@ -378,7 +380,7 @@ def _snapshot_fields(snapshot, source, *, observed):
     prepared = {
         key: value
         for key, value in mapping.items()
-        if key not in _RETIRED_REPORT_ROOTS
+        if key not in _RETIRED_REPORT_ROOTS and key != "commodities"
         and (
             key in fields_set
             or (
@@ -558,8 +560,26 @@ def load_trigger_facts(
     if session is not None:
         _snapshot_fields(snapshot, session, observed=observed)
     report = _get_provider(providers, "report")
+    for path in sorted(dependencies):
+        if not path.startswith("commodities."):
+            continue
+        from ..data.oil_prices import SERIES, fetch_chart, oil_fact, series_spec
+
+        key = path.split(".")[1]
+        if key not in SERIES or path != f"commodities.{key}.last":
+            raise ValueError("unregistered commodity")
+        spec = series_spec(key, config)
+        fetch = _get_provider(providers, "oil") or fetch_chart
+        try:
+            budget = remaining_budget()
+            chart = fetch(spec, min(10, budget) if budget is not None else 10)
+        except Exception:  # noqa: BLE001 - Provider outage is a missing observation, never a price.
+            chart = None
+        snapshot.facts[path] = oil_fact(key, config, chart, clock() if clock else as_of)
     pending = {
-        path for path in dependencies if snapshot.resolve(path).status == "unknown"
+        path for path in dependencies
+        if not path.startswith("commodities.")
+        and snapshot.resolve(path).status == "unknown"
     }
     if report and any(not path.startswith(("quotes.", "events.")) for path in pending):
         try:

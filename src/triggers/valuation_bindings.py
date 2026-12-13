@@ -1,4 +1,4 @@
-"""Static lines in the trigger transaction. No valuation engine dependency."""
+"""Confirmed valuation rules in the trigger transaction. No valuation engine dependency."""
 
 from __future__ import annotations
 
@@ -53,6 +53,51 @@ def audience(config: dict, chat: str) -> tuple[list[str], str]:
     ).hexdigest()
 
 
+def _oil_observation(rule: dict, fact: FactValue, now: datetime, since):
+    info = fact.oil
+    series = rule["series"]
+    if not info:
+        return None, "series_unavailable"
+    if info.get("series") != series or fact.error == "series_changed":
+        return None, "series_changed"
+    if fact.status != "available" or fact.error:
+        return None, fact.error or "series_unavailable"
+    if (
+        fact.source != series["provider"]
+        or fact.currency != "USD"
+        or series["unit"] != rule["condition"]["unit"]
+        or fact.path != rule["condition"]["field"]
+        or info.get("validity") != "valid"
+        or info.get("refresh") != "ok"
+        or info.get("stale") is not False
+        or not info.get("session")
+        or not fact.comparable
+        or fact.suspended
+        or type(fact.value) not in (float, int)
+        or not math.isfinite(fact.value)
+        or any(
+            not isinstance(t, datetime) or t.tzinfo is None
+            for t in (fact.as_of, fact.observed_at)
+        )
+    ):
+        return None, "series_unavailable"
+    if not fact.as_of <= fact.observed_at <= now:
+        return None, "future"
+    if (since and fact.observed_at < since) or (
+        now - fact.as_of
+    ).total_seconds() > series["max_age_seconds"]:
+        return None, "stale"
+    return {
+        **info,
+        "last": fact.value,
+        "observed_at": fact.as_of.isoformat(),
+        "source_time": fact.as_of.isoformat(),
+        "collected_at": fact.observed_at.isoformat(),
+        "source": fact.source,
+        "unit": series["unit"],
+    }, ""
+
+
 def observe(rule: dict, snapshot, now: datetime, since=None) -> tuple[dict | None, str]:
     """Return only a verified quote. Unknown must never count as a false edge."""
     condition = rule["condition"]
@@ -60,6 +105,8 @@ def observe(rule: dict, snapshot, now: datetime, since=None) -> tuple[dict | Non
     fact = getattr(snapshot, "facts", {}).get(path)
     if not isinstance(fact, FactValue) or fact.security != path.split(".")[1]:
         return None, "quote_unavailable"
+    if "series" in rule:
+        return _oil_observation(rule, fact, now, since)
     if not fact.comparable:
         return None, "not_comparable"
     if fact.currency != condition["currency"]:
@@ -112,6 +159,7 @@ def evaluate_line(
     *,
     since=None,
     check_prices=True,
+    oil_sampling=None,
 ) -> tuple[list, dict]:
     rule = trigger["valuation_binding"]
     owner, number = trigger["owner"], trigger["number"]
@@ -135,9 +183,11 @@ def evaluate_line(
         observation, reason = None, "expired"
     elif not check_prices:
         return [], result
+    elif "series" in rule and oil_sampling and rule["sampling"] != oil_sampling:
+        observation, reason = None, "sampling_changed"
     else:
         observation, reason = observe(rule, snapshot, now, since)
-    if reason in ("expired", "not_comparable"):
+    if reason in ("expired", "not_comparable", "series_changed", "sampling_changed"):
         db.execute(
             "UPDATE valuation_lines SET blocked=? WHERE owner=? AND number=?",
             (reason, owner, number),
@@ -190,6 +240,13 @@ def evaluate_line(
                     observed=observation,
                     result_state="hit",
                 )
+                if "series" in rule:
+                    hit.update(
+                        on_hit=rule["on_hit"],
+                        profile_ref=rule["profile_ref"],
+                        matched_at=stamp,
+                        result_state="waiting",
+                    )
                 context = {
                     "valuation_hit": hit,
                     "sample_batch": batch,

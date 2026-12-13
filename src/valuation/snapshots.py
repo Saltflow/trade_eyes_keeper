@@ -83,7 +83,11 @@ class Snapshots:
         evidence = json.loads(row["evidence"])
         profile = None
         if "profile_id" in evidence:
-            saved = self.profiles.load(row["scope"], evidence["profile_id"])
+            saved = self.profiles.load(
+                row["scope"],
+                evidence["profile_id"],
+                prepared="occurrence_id" in evidence,
+            )
             if saved["profile_hash"] != evidence["profile_hash"]:
                 raise Rejected("profile_mismatch")
             profile = saved["requested"]
@@ -189,10 +193,20 @@ class Snapshots:
         check,
         *,
         profile_id: str | None = None,
+        occurrence_id: str | None = None,
     ) -> dict:
-        saved = self.profiles.load(scope, profile_id) if profile_id is not None else {}
+        saved = (
+            self.profiles.load(scope, profile_id, prepared=bool(occurrence_id))
+            if profile_id is not None
+            else {}
+        )
+        inputs = {} if occurrence_id else None
         env, digest, gaps = read_package(
-            self.root / snapshot_id, receipt, utcnow(), profile=saved.get("requested")
+            self.root / snapshot_id,
+            receipt,
+            utcnow(),
+            profile=saved.get("requested"),
+            report_inputs=inputs,
         )
         extra = {}
         if saved:
@@ -201,6 +215,17 @@ class Snapshots:
                 "profile_hash": saved["profile_hash"],
                 "model_id": saved["model_id"],
                 "effective_overrides": env["profile_audit"]["effective_overrides"],
+            }
+        if occurrence_id:
+            extra["occurrence_id"] = occurrence_id
+            projections = inputs["bundle"]["driver_model"].get("projections", {})
+            extra["realized_prices"] = {
+                name: [
+                    r.get("price")
+                    for r in p.get("bridge", {}).get("operating_path", [])
+                ]
+                for name, p in projections.items()
+                if name in env["stock"]["scenarios"]
             }
         row = {
             "id": snapshot_id,
@@ -230,7 +255,10 @@ class Snapshots:
                 "(:id,:scope,:symbol,:fingerprint,:published_at,:digest,:receipt,:run,:evidence)",
                 row,
             )
-        return self._view(env, row, gaps, False)
+        view = self._view(env, row, gaps, False)
+        if occurrence_id:
+            view["realized_prices"] = extra["realized_prices"]
+        return view
 
 
 def select(view: dict, args: dict) -> dict:

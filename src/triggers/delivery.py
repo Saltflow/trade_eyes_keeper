@@ -92,12 +92,22 @@ def binding_status(config: dict, *, run_id: str | None = None) -> str:
             for context, member in zip(contexts, members):
                 frozen = json.loads(member["frozen"])
                 hit = context["valuation_hit"]
+                keys = ("identity", "condition", "model_basis")
+                if "series" in frozen:
+                    if (
+                        hit.get("result_state") not in ("ready", "partial", "failed", "unvalued")
+                        or hit["observed"].get("series") != frozen["series"]
+                    ):
+                        return "invalid"
+                    keys += ("on_hit", "profile_ref")
+                else:
+                    keys += ("snapshot_ref",)
                 if (
                     frozen["audience_hash"] != binding["audience_hash"]
                     or frozen["report"] != member["kind"]
                     or any(
                         hit[key] != frozen[key]
-                        for key in ("identity", "condition", "snapshot_ref", "model_basis")
+                        for key in keys
                     )
                 ):
                     return "invalid"

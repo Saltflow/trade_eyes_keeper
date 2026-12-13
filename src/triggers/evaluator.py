@@ -427,7 +427,7 @@ class TriggerEvaluator:
 
     def evaluate(
         self, snapshot=None, now=None, owner=None, *, collection_slot=None,
-        check_prices=True,
+        check_prices=True, oil_only=None, oil_sampling=None,
     ):
         now = now_utc(now)
         batch_start = timestamp(collection_slot) if collection_slot else None
@@ -438,10 +438,14 @@ class TriggerEvaluator:
         # or none, or it could split a single slot into separate reports.
         with self.store.transaction() as db:
             for trigger in self.store.active(owner, db=db):
+                is_oil = "series" in trigger.get("valuation_binding", {})
+                if oil_only is not None and is_oil != oil_only:
+                    continue
                 if "valuation_binding" in trigger:
                     created, outcome = evaluate_line(
                         self.store, db, trigger, snapshot, now, batch,
                         since=batch_start, check_prices=check_prices,
+                        oil_sampling=oil_sampling,
                     )
                     actions.extend(created)
                     if check_prices or outcome["reasons"]:

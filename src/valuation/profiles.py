@@ -177,12 +177,12 @@ class Profiles:
                 raise Rejected("profile_mismatch")
             return self._read(row)
 
-    def load(self, scope: str, key: str) -> dict:
+    def load(self, scope: str, key: str, *, prepared: bool = False) -> dict:
         with self.store.connection() as db:
             row = db.execute(
                 "SELECT * FROM valuation_profiles WHERE scope=? AND id=?", (scope, key)
             ).fetchone()
-        if not row or row["op"] != "evaluate":
+        if not row or row["op"] != ("prepare_profile" if prepared else "evaluate"):
             raise Rejected("profile_mismatch")
         return self._read(row)
 

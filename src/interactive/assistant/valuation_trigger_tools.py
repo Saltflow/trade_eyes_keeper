@@ -1,4 +1,4 @@
-"""Host-owned valuation previews. Pi never supplies a route or a price."""
+"""Host-owned valuation previews. Pi never supplies a route or a stock price."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ _STATUS = {
 }
 _SCENARIO = {"low": "悲观", "base": "基准", "high": "乐观"}
 INTENT = re.compile(
-    r"估值|估价|估算价值|合理价|目标价|内在价值|xborder|valuation|hurdle|"
+    r"Brent|布伦特|WTI|BZ=F|CL=F|原油|油价|估值|估价|估算价值|合理价|目标价|内在价值|xborder|valuation|hurdle|"
     r"(?:悲观|乐观|基准)(?:价|线|情景|场景|档|方案|.{0,10}\d+(?:\.\d+)?\s*[%％])|"
     r"要求(?:年)?回报率|(?:low|base|high)\s*\d+\s*[%％]|snapshot_id|估算价格",
     re.IGNORECASE,
@@ -29,6 +29,9 @@ PROMPT = """
 估值价格线是普通触发器的例外。悲观/基准/乐观要求回报率触价通知使用 valuation_get，
 再按已核实快照调用 valuation_trigger_preview，禁止复制估值到普通规则或 report_request。
 每条线独立，默认 once、90 天、完整 brief，edge 默认冷却 86400 秒。
+等油价下跌再估 00883 仅用 kind=oil_price，默认建议 Brent / brent (BZ=F)，WTI / wti (CL=F) 可选。
+先明确市场基准、下跌至 ≤ 的美元/桶数值和命中后 default_model 或 fixed_profile。
+配方须先单独 prepare_profile。监控时不得调用 valuation_get get 或立即试算，禁止用触发价当实现油价。
 宿主展示原版预览并单独核对后续用户原文，不能代用户确认或宣称已投递。
 """
 _REFERENCE = re.compile(
@@ -88,8 +91,8 @@ def schemas() -> list[dict]:
                 PREVIEW_TOOL,
                 PREVIEW,
                 (
-                    "仅预览快照估值价格线。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。"
-                    "修改、续期、暂停、恢复、删除必须重新预览整组。不传价格、身份或投递地址。"
+                    "预览估值价格线，或油价下跌至阈值后估 00883。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。"
+                    "修改、续期、暂停、恢复、删除必须重新预览整组。不传股价、身份或投递地址。"
                 ),
             ),
             (
@@ -106,6 +109,51 @@ def _denied(code: str) -> dict:
     from ...valuation.contracts import result
 
     return result(uuid4().hex, "denied", {}, Rejected(code, "permission").error)
+
+
+def _oil_authorized(text: str, oil: dict) -> bool:
+    """Never let the model choose a direction or substitute an assumption."""
+    if not isinstance(oil, dict) or type(oil.get("value")) not in (float, int):
+        return False
+    condition = re.compile(
+        r"(Brent|布伦特|WTI|原油|油价)\s*(?:原油|油价|价格|期货)?\s*"
+        r"(?:跌到|跌至|降至|降到|不高于|小于等于|不超过|≤|<=)\s*"
+        r"(-?\d+(?:\.\d+)?)(?![\d.%％倍元])",
+        re.IGNORECASE,
+    )
+    matches = condition.findall(text)
+    if len(matches) != 1 or re.search(
+        r"涨到|涨至|高于|[>≥]|不要|别|禁止|无需|不用|人民币|港元|港币|现货|不跌|拒绝",
+        text.replace("不高于", "≤"),
+    ):
+        return False
+    if re.search(r"实现油价\s*(?:跌到|跌至|降到|降至|≤|<=)", text):
+        return False
+    # A follow-up may omit the listing, but must not name another security.
+    listings = re.findall(
+        r"(?<![\w.])([0-9]{4,6})(?:\.HK)?(?![0-9.])",
+        condition.sub(" ", text),
+        re.IGNORECASE | re.ASCII,
+    )
+    if any(code not in ("0883", "00883") for code in listings):
+        return False
+    wti = bool(re.search("WTI", text, re.IGNORECASE))
+    return (
+        not (wti and re.search("Brent|布伦特", text, re.IGNORECASE))
+        and oil.get("benchmark") == ("WTI" if wti else "Brent")
+        and Decimal(matches[0][1]) == Decimal(str(oil["value"]))
+        and not (
+            oil.get("on_hit") == "default_model"
+            and re.search("固定配方|实现油价|profile", text, re.IGNORECASE)
+        )
+        and not (
+            oil.get("on_hit") == "fixed_profile"
+            and (
+                re.search("默认模型", text)
+                or not re.search("配方|profile", text, re.IGNORECASE)
+            )
+        )
+    )
 
 
 def invoke(assistant, chat: str, sender: str, name: str, args: dict) -> dict:
@@ -144,6 +192,8 @@ def invoke(assistant, chat: str, sender: str, name: str, args: dict) -> dict:
         )
     ):
         return _denied("denied")
+    if args.get("kind") == "oil_price" and not _oil_authorized(text, args.get("oil")):
+        return _denied("assumption_ambiguous")
     response = service.preview(sender, chat, message, args)
     if response["state"] == "requires_confirmation":
         # Only this host-owned copy may be displayed and activated.
@@ -197,7 +247,6 @@ def _rule(rule: dict) -> str:
     condition = rule["condition"]
     snapshot = rule["snapshot_ref"]
     observed = rule.get("observed") or {}
-    rate = Decimal(str(condition["hurdle"])) * 100
     number = f"#{rule['number']} " if rule.get("number") else ""
     satisfied = {None: "未知", True: "已满足", False: "未满足"}[rule.get("satisfied")]
     policy = (
@@ -221,6 +270,21 @@ def _rule(rule: dict) -> str:
     ]
     name = " ".join(identity.get("name", "").split())
     report = "简报" if rule["report"] == "brief" else "日报"
+    if "series" in rule:
+        s = rule["series"]
+        sample = rule.get("last_sample") or {"last": "—", "source_time": ""}
+        ref = rule["profile_ref"] or {}
+        return (
+            f"{number}00883 {name} HKD · {s['benchmark']} {s['series_id']} "
+            f"{s['symbol']} ≤ {condition['value']} USD/bbl，{satisfied}\n"
+            f"{s['provider']} · {s['contract']} · {s['calendar']} {s['zone']}\n"
+            f"最近报价 {sample['last']} USD/bbl，{sample['source_time']} "
+            f"（{rule.get('quote_status', '未采样')}），采样 {interval}，延迟 {s['delay_seconds']} 秒，"
+            f"最长报价年龄 {s['max_age_seconds']} 秒\n"
+            f"首次有效命中后估值一次，{rule['model_basis']} {ref.get('profile_id', '')}。"
+            f"失败不重算，有效 {rule['valid_days']} 天，完整{report}，{status} {rule.get('expires_at', '')}"
+        )
+    rate = Decimal(str(condition["hurdle"])) * 100
     return (
         f"{number}{name} {identity['symbol']} "
         f"{identity.get('market', '')} {identity.get('share_class') or ''} "
@@ -249,6 +313,10 @@ def show_preview(assistant, context: dict) -> str:
             "可调整后重览。两次采样间的触价可能漏过。"
         ),
     ]
+    if "series" in data["rules"][0]:
+        lines[-1] = (
+            "仅一次。两次采样之间可能漏过触价。确认即认可下列连续序列与换月方式。"
+        )
     if diff.get("before"):
         lines.append(f"影响整组 {data['args']['group_id']}")
         lines.extend(["原规则（原预览行情）", *map(_rule, diff["before"])])

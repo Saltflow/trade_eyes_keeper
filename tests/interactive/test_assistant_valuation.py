@@ -276,7 +276,7 @@ def valuation_bot(make_bot, monkeypatch, real_pi_bridge):
     return bot
 
 
-def _preview(bot):
+def _preview(bot, args=PREVIEW, text="601318 悲观和基准 7% 到了告诉我"):
     bot.client.complete.side_effect = [
         {
             "role": "assistant",
@@ -287,17 +287,55 @@ def _preview(bot):
                     "id": "p2-preview",
                     "function": {
                         "name": "valuation_trigger_preview",
-                        "arguments": json.dumps(PREVIEW),
+                        "arguments": json.dumps(args),
                     },
                 }
             ],
         },
         {"role": "assistant", "content": "模型虚构已发送。"},
     ]
-    bot.handle("chat", "sender", "601318 悲观和基准 7% 到了告诉我", "preview")
+    bot.handle("chat", "sender", text, "preview")
     assert bot.trigger_store.list("sender") == []
     with bot.store.connection() as db:
         return db.execute("SELECT * FROM valuation_proposals").fetchone()
+
+
+def test_oil_pi_preview_and_confirm(valuation_bot):
+    from src.data.oil_prices import oil_fact
+
+    bot = valuation_bot
+    source = Path(__file__).parents[1] / "valuation/oil/yahoo.json"
+    meta = json.loads(source.read_bytes())["brent"]["meta"]
+    now = datetime.fromtimestamp(meta["regularMarketTime"], timezone.utc)
+    bot.valuation_triggers.clock = lambda: now
+    chart = {"chart": {"error": None, "result": [{"meta": meta}]}}
+    fact = oil_fact("brent", {}, chart, now)
+    bot.valuation_triggers.load.return_value = FactSnapshot(now, now, {fact.path: fact})
+    args = {
+        "kind": "oil_price",
+        "action": "create",
+        "oil": {
+            "symbol": "00883",
+            "series_id": "brent",
+            "benchmark": "Brent",
+            "op": "lte",
+            "value": 50,
+            "unit": "USD/bbl",
+            "on_hit": "default_model",
+        },
+    }
+    assert _preview(bot, args, "等 Brent 跌到50再按默认模型估值00883")["expires"]
+    preview, command = [c.args[1] for c in bot.send_message.call_args_list]
+    for fragment in ("BZ=F", "brent", "未满足", "83.04", "默认模型", "90 天"):
+        assert fragment in preview
+    bot.handle("chat", "sender", command, "confirm")
+    assert "已提交" in bot.send_message.call_args.args[1]
+    assert (
+        bot.trigger_store.get("sender", 1)["valuation_binding"]["series"]["symbol"]
+        == "BZ=F"
+    )
+    assert not bot.trigger_store.actions("sender")
+    bot.valuation.runner.export.assert_not_called()
 
 
 def _event(text, message_id="confirm"):

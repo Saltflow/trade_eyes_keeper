@@ -25,13 +25,55 @@ def _source_time(stamp: str, market: str | None) -> str:
     return text
 
 
+def _oil_lines(hit: dict) -> str:
+    obs, condition = hit["observed"], hit["condition"]
+    series = obs["series"]
+    lines = [
+        (
+            f"规则 #{hit['rule_ref']['number']} · 00883 中国海油 · "
+            f"{series['benchmark']} {series['symbol']} {obs['last']} ≤ {condition['value']} USD/bbl"
+        ),
+        f"{series['provider']} · 报价 {_source_time(obs['source_time'], 'US')}",
+        f"命中 {_source_time(hit['matched_at'], None)} · {hit['model_basis']}",
+    ]
+    if hit.get("failure"):
+        lines.append(f"估值失败（{hit['failure']}），本次命中已消费，不自动重算。")
+    else:
+        ref = hit["snapshot_ref"]
+        lines.append(
+            f"估值 {_source_time(ref['published_at'], None)} · 股票报价日 {ref['quote_as_of']}"
+            f" · HKD/股（要求年回报率）"
+        )
+        for key, label in _SCENARIOS.items():
+            values = hit["scenarios"].get(key, {})
+            prices = "，".join(
+                f"{(Decimal(rate) * 100).normalize():f}% {format(price, '.4f') if price is not None else '—'}"
+                for rate, price in values.items()
+            )
+            path = hit["realized_prices"].get(key, [])
+            realized = " / ".join(
+                dict.fromkeys(f"{v:g}" for v in path if type(v) in (float, int))
+            )
+            lines.append(
+                f"{label} · 实现油价 {realized or '—'} USD/bbl · {prices or '缺失'}"
+            )
+        lines.append(f"快照 {ref['snapshot_id']}")
+    if hit.get("gaps"):
+        lines.append("缺口 " + "、".join(" ".join(g.split()) for g in hit["gaps"]))
+    return "\n".join(lines)
+
+
 def valuation_summary(config: Mapping) -> str:
     """Use event prices and clocks, never the later report quote or Pi's reason."""
     binding = config.get("_trigger_context")
     if not isinstance(binding, Mapping) or not binding.get("valuation_hits"):
         return ""
-    lines = ["估值价格线命中"]
+    oil = any("on_hit" in hit for hit in binding["valuation_hits"])
+    lines = ["油价条件命中 · 估值结果" if oil else "估值价格线命中"]
     for hit in binding["valuation_hits"]:
+        if "on_hit" in hit:
+            lines.append(_oil_lines(hit))
+            continue
         rule = hit["rule_ref"]
         stock = hit["identity"]
         observed = hit["observed"]

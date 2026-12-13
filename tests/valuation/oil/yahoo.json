@@ -1,0 +1,67 @@
+{
+  "brent": {
+    "sha256": "c9e7edea11c892bef061a3209ef4c733efb43c2ecdfeea7acc364aeb472152cb",
+    "retrieved_on": "2026-12-13",
+    "url": "https://query1.finance.yahoo.com/v8/finance/chart/BZ=F?interval=1m&range=1d",
+    "meta": {
+      "currency": "USD",
+      "symbol": "BZ=F",
+      "exchangeName": "NYM",
+      "isCMEFuture": true,
+      "instrumentType": "FUTURE",
+      "exchangeTimezoneName": "America/New_York",
+      "regularMarketTime": 1797026373,
+      "regularMarketPrice": 83.04,
+      "shortName": "Brent Crude Oil Last Day Financ",
+      "currentTradingPeriod": {
+        "regular": {
+          "timezone": "EST",
+          "end": 1797051540,
+          "start": 1796965200,
+          "gmtoffset": -18000
+        }
+      }
+    }
+  },
+  "wti": {
+    "sha256": "bbcd7783a1982cc25e0c9ec94d5ee0c99b06cbe57e24624e38b4c8e99869c16b",
+    "retrieved_on": "2026-12-13",
+    "url": "https://query1.finance.yahoo.com/v8/finance/chart/CL=F?interval=1m&range=1d",
+    "meta": {
+      "currency": "USD",
+      "symbol": "CL=F",
+      "exchangeName": "NYM",
+      "isCMEFuture": true,
+      "instrumentType": "FUTURE",
+      "exchangeTimezoneName": "America/New_York",
+      "regularMarketTime": 1797026398,
+      "regularMarketPrice": 77.2,
+      "shortName": "Crude Oil Jan 27",
+      "currentTradingPeriod": {
+        "regular": {
+          "timezone": "EST",
+          "start": 1796965200,
+          "end": 1797051540,
+          "gmtoffset": -18000
+        }
+      }
+    }
+  },
+  "history": {
+    "sha256": "26f8a34ff19aaed848186eef32dea2ab132db0aa4c1e7660e0c861a2658c3a27",
+    "retrieved_on": "2026-12-13",
+    "url": "https://query1.finance.yahoo.com/v8/finance/chart/BZ=F?period1=1580515200&period2=1585699200&interval=1d",
+    "indices": [
+      21,
+      22
+    ],
+    "timestamp": [
+      1583298000,
+      1583384400
+    ],
+    "close": [
+      51.130001068115234,
+      49.9900016784668
+    ]
+  }
+}

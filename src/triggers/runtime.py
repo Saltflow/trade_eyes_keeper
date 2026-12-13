@@ -66,6 +66,8 @@ class TriggerRuntime:
         self._dirty = True
         self._last_data_poll = None
         self._pending_due = None
+        self._pending_oil = None
+        self._last_oil_poll = None
         self._snapshot = None
         self._slow_key = None
         self._slow_at = None
@@ -92,6 +94,14 @@ class TriggerRuntime:
                         lane="trigger_sources",
                         concurrency_key="triggers.refresh",
                         timeout_seconds=600,
+                        recovery="unknown",
+                    ),
+                    JobSpec(
+                        id="triggers.oil",
+                        handler=self._oil,
+                        lane="trigger_oil",
+                        concurrency_key="triggers.oil",
+                        timeout_seconds=60,
                         recovery="unknown",
                     ),
                     JobSpec(
@@ -168,7 +178,11 @@ class TriggerRuntime:
                             source="trigger_timer",
                         )
             dependencies = set().union(
-                *(collect_dependencies(item["spec"]) for item in active)
+                *(
+                    collect_dependencies(item["spec"])
+                    for item in active
+                    if "series" not in item.get("valuation_binding", {})
+                )
             )
             config = self.config_provider()
             scheduled = (config.get("scheduler") or {}).get(
@@ -179,6 +193,8 @@ class TriggerRuntime:
                 from ..personal_monitor.tasks import market_deadlines
 
                 slot, _ = market_deadlines(config, now)
+            if self._oil_paths(active, now):
+                self._schedule_oil(now, scheduled, slot)
             interval = (
                 self.POLL_SECONDS
                 if any(path.startswith("quotes.") for path in dependencies)
@@ -224,6 +240,70 @@ class TriggerRuntime:
             logger.warning("Trigger timer unavailable: %s", self.last_error)
         finally:
             self._arm()
+
+    @staticmethod
+    def _oil_paths(active, now):
+        return {
+            rule["condition"]["field"]
+            for item in active
+            if "series" in (rule := item.get("valuation_binding", {}))
+            and not item.get("oil_consumed")
+            and timestamp(rule["effective_at"]) <= now < timestamp(rule["expires_at"])
+        }
+
+    def _schedule_oil(self, now, scheduled, slot):
+        # Same timer and user-approved slots, independent lane and deduplication.
+        with self._lock:
+            last = self._last_oil_poll
+            if scheduled:
+                if slot is None or slot == last:
+                    return
+            elif last and (now - last).total_seconds() < self.POLL_SECONDS:
+                return
+            old = (
+                self.execution.store.get(self._pending_oil) if self._pending_oil else None
+            )
+            if old and old["status"] not in TERMINAL:
+                return
+            self._pending_oil = self.execution.submit(
+                "triggers.oil", {"collection_slot": slot.isoformat() if slot else None},
+                request_id="oil:" + (slot.isoformat() if slot else uuid4().hex),
+                source="trigger_timer",
+            )
+            self._last_oil_poll = slot or now
+
+    def _oil(self, payload, ctx):
+        config = self.config_provider()
+        if runtime_path(config).resolve() != self.execution.store.path.resolve():
+            return RunResult("skipped", "database_changed")
+        now, slot = self.clock(), payload.get("collection_slot")
+        from ..valuation.triggers import _sampling
+
+        sampling = _sampling(config, now)
+        if sampling["mode"] == "three_daily":
+            from ..personal_monitor.tasks import market_deadlines
+
+            eligible, _ = market_deadlines(config, now)
+            if not eligible or eligible.isoformat() != slot:
+                return RunResult("skipped", "collection_slot_no_longer_due")
+        elif slot:
+            return RunResult("skipped", "collection_mode_changed")
+        active = self.store.active()
+        paths = self._oil_paths(active, now)
+        if not paths or ctx.cancel_event.is_set():
+            return RunResult("skipped", "oil_not_due")
+        snapshot = self.fact_loader(
+            paths, config, as_of=now, clock=self.clock, budget_seconds=30,
+            cancelled=ctx.cancel_event.is_set,
+        )
+        if ctx.cancel_event.is_set():
+            return RunResult("skipped", "oil_cancelled")
+        self.evaluator.evaluate(
+            snapshot, now=self.clock(), collection_slot=slot, oil_only=True,
+            oil_sampling=sampling,
+        )
+        self._submit_pending(config)
+        return RunResult("succeeded", "oil_evaluated")
 
     def _has_pending(self):
         with self.store._connection() as db:
@@ -472,7 +552,11 @@ class TriggerRuntime:
             self.evaluator.evaluate(clock_snapshot, now=self.clock(), check_prices=False)
             self._submit_pending(config)
             dependencies = set().union(
-                *(collect_dependencies(item["spec"]) for item in self.store.active())
+                *(
+                    collect_dependencies(item["spec"])
+                    for item in self.store.active()
+                    if "series" not in item.get("valuation_binding", {})
+                )
             )
             if dependencies:
                 snapshot = self._load_facts(
@@ -485,7 +569,7 @@ class TriggerRuntime:
                     return RunResult("skipped", "trigger_evaluation_cancelled")
                 self.evaluator.evaluate(
                     snapshot, now=self.clock(), collection_slot=slot,
-                    check_prices=not payload.get("cached_only", False),
+                    check_prices=not payload.get("cached_only", False), oil_only=False,
                 )
                 self._snapshot = snapshot
                 self._submit_pending(config)
@@ -595,9 +679,17 @@ class TriggerRuntime:
         # Register outside the shared transaction: registration owns its writes.
         register_report_jobs(self.execution, config=config)
         reports_enabled = bool(self.execution.module_status("reports")["enabled"])
-        if not reports_enabled:
-            return
         with self.store.transaction() as db:
+            if db.execute(
+                "SELECT 1 FROM trigger_actions a JOIN trigger_occurrences o "
+                "USING(owner,number,occurrence_key) WHERE a.state='pending' AND "
+                "json_extract(o.context,'$.valuation_hit.result_state')='waiting' LIMIT 1"
+            ).fetchone():
+                from ..valuation.oil_events import advance_oil_events
+
+                advance_oil_events(db, self.execution, self.clock())
+            if not reports_enabled:
+                return
             # Read the entire pending set in this transaction. A claim page
             # boundary must not turn one collection into two deliveries.
             actions = []

@@ -1111,6 +1111,13 @@ class TriggerTools:
         data = _clean(record)
         if binding := record.get("valuation_binding"):
             message += f"\n估值规则组 {binding['group_id']}（仅通过估值预览修改）"
+            if hit := binding.get("hit"):
+                message += (
+                    f"\n油价已命中 {hit['observed']['last']} USD/bbl，估值 {hit['result_state']} "
+                    f"{hit.get('failure','')}，job_id {hit.get('evaluation_job_id','—')}"
+                )
+                if (latest or {}).get("reason"):
+                    message += f"\n报告回执 {latest['reason']}"
             if job := binding["snapshot_ref"].get("job_id"):
                 message += f"\n估值任务 job_id {job}"
             if binding.get("blocked"):

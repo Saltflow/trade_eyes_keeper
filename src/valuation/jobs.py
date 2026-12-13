@@ -73,8 +73,21 @@ class ValuationJobs:
             )
         )
 
-    def _subscribed(self, run: str) -> bool:
+    def _subscribed(self, run: str, occurrence: str | None = None) -> bool:
         with self.store.connection() as db:
+            if (
+                occurrence
+                and not db.execute(
+                    "SELECT 1 FROM trigger_actions a "
+                    "JOIN trigger_occurrences o USING(owner,number,occurrence_key) "
+                    "JOIN trigger_definitions d USING(owner,number) "
+                    "WHERE a.occurrence_key=? AND a.state='pending' "
+                    "AND d.state='active' AND d.revision=a.revision "
+                    "AND json_extract(o.context,'$.valuation_hit.evaluation_run_id')=?",
+                    (occurrence, run),
+                ).fetchone()
+            ):
+                return False
             return bool(
                 db.execute(
                     "SELECT 1 FROM valuation_items i JOIN valuation_jobs j ON i.job=j.id "
@@ -89,7 +102,9 @@ class ValuationJobs:
         run = context.run_id
 
         def cancelled():
-            return context.cancel_event.is_set() or not self._subscribed(run)
+            return context.cancel_event.is_set() or not self._subscribed(
+                run, payload.get("occurrence_id")
+            )
 
         def check():
             check_budget(deadline, cancelled)
@@ -101,7 +116,15 @@ class ValuationJobs:
             profile_id = payload.get("profile_id")
             profile = None
             if profile_id is not None:
-                profile = self.snapshots.profiles.load(scope, profile_id)["requested"]
+                saved = self.snapshots.profiles.load(
+                    scope, profile_id, prepared="occurrence_id" in payload
+                )
+                if (
+                    "occurrence_id" in payload
+                    and saved["profile_hash"] != payload["profile_hash"]
+                ):
+                    raise Rejected("profile_mismatch")
+                profile = saved["requested"]
             elif not payload["refresh"]:
                 cached = self.snapshots.latest(scope, symbol, fingerprint, utcnow())
                 if cached:
@@ -124,7 +147,14 @@ class ValuationJobs:
             if self.runner.fingerprint() != fingerprint:
                 raise Rejected("version_mismatch")
             view = self.snapshots.publish(
-                scope, run, snapshot, fingerprint, receipt, check, profile_id=profile_id
+                scope,
+                run,
+                snapshot,
+                fingerprint,
+                receipt,
+                check,
+                profile_id=profile_id,
+                occurrence_id=payload.get("occurrence_id"),
             )
             return RunResult(artifacts=view)
         except Rejected as exc:
@@ -193,6 +223,7 @@ class ValuationJobs:
                        SELECT i.run FROM valuation_items i JOIN valuation_jobs j ON i.job=j.id
                        JOIN execution_runs r ON r.id=i.run
                        WHERE j.scope=? AND i.symbol=? AND i.refresh=? AND
+                         json_extract(j.args,'$.occurrence_id') IS NULL AND
                          json_extract(j.args,'$.profile_id') IS ? AND
                          (j.message=? OR (j.cancelled=0 AND r.status IN ('queued','running')))
                        ORDER BY (j.message=?) DESC LIMIT 1""",
@@ -257,7 +288,9 @@ class ValuationJobs:
             return result(request_id, "cancelled", {}, job_id=job)
         saved = {}
         if "profile_id" in options:
-            saved = self.snapshots.profiles.load(scope, options["profile_id"])
+            saved = self.snapshots.profiles.load(
+                scope, options["profile_id"], prepared="occurrence_id" in options
+            )
             options["op"] = "evaluate"
         active = [r for r in runs if r["status"] in ("queued", "running")]
         if active:

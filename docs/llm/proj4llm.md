@@ -1,3 +1,11 @@
+### Pi 油价命中估值 P5（2026-12-13，本地未发布）
+
+- 仅监控港股 00883（XBorder 规范代码 `0883.HK`，HKD）。例如“等 Brent 跌到 50 美元/桶再用默认模型估值 00883”。方向不明、上涨或公司实现油价须澄清。工具仍为 `valuation_trigger_preview` 与后续独立的 `确认估值规则 <令牌>`。默认一次、90 天、完整 brief，可明确选择 daily。股价线及普通规则不能写油价条件。
+- 请求示例 `{"action":"create","kind":"oil_price","oil":{"symbol":"00883","benchmark":"Brent","series_id":"brent","op":"lte","value":50,"unit":"USD/bbl","on_hit":"default_model"}}`。WTI 使用 `WTI` 和 `wti`。固定配方须先让同一用户在原会话用 P4 `prepare_profile` 单独保存公司实现油价，再传 `"on_hit":"fixed_profile","profile_id":"…"`。阈值与公司假设独立，默认模型不接受外部价覆盖。创建时已满足须先提示，确认时从未满足变为满足须重览。
+- `src/data/oil_prices.py` 仅采 Yahoo Finance chart 的 NYM 近月连续期货 BZ=F / CL=F，按供应商序列换月，非现货或指定交割月。BZ=F 元数据可能不含合约月份，不能据此推导具体月份。使用 `regularMarketPrice` 与 `regularMarketTime`，不使用日线或前收兜底。交易时段取 Yahoo 的 regular，时区 America/New_York。按 [Yahoo NYMEX 延迟说明](https://help.yahoo.com/kb/finance/article-exchanges-data-delays-sln2310.html) 30 分钟加 TEK 普通实时行情容差 120 秒，默认最大年龄 1920 秒。此为 P5 接入策略，`oil_prices.max_age_seconds` 可调，预览展示并冻结，源延迟变化时须复核。超过窗口、未来、缺失、换月不明均 unknown，序列口径或频率改变暂停。周末可预览陈旧值并等待新鲜样本。预览和确认各按需读一次，无生效依赖时后台零采集。
+- 复用 TriggerRuntime 计时器及现有时段，区间模式每 30 秒。独立 `triggers.oil` 只读有效且未消费的 `commodities.<series_id>.last` 依赖。有效命中在同一事务保存油价、occurrence 和 fired_once。只有该动作等待，`claim_pending` 排除 waiting。按 occurrence 唯一提交 `valuation.export --refresh`，不共享手动任务，配方重新核验作用域、哈希、版本和实际生效证据。报告按终态释放，原有质量检查及渠道校验不变。估值失败、报告阻断或结果未知保留回执，不自动重算或重发。原会话 `trigger_manage get` 查命中与报告回执，`valuation_get status` 查估值任务。
+- 离线回归 `tests/valuation/test_oil.py` 和 `tests/interactive/test_assistant_valuation.py`。行情来源与原响应 SHA-256 见 `tests/valuation/oil/yahoo.json`。2026-12-13 实读的最新报价均为 12 月 11 日 UTC，按陈旧处理。2020-03-04 / 05 的 Brent 日线收盘值仅供受控时钟回放，配合独立的 2026 年 P4 固定包核验命中与完整监控池排版，不能解释为当年的历史估值。未观察自然命中，未实投。上线前须另核实目标环境持续可用性、供应商使用及分发许可。
+
 ### Pi 固定实现油价 P4b（2026-12-13，本地未发布）
 
 - `valuation_assumption` 继承 P1 开关、研究权限和本条飞书原文校验。参数见 `src/valuation/valuation_assumption.json`。例如“现在按公司实现油价 50 USD/bbl 试算 00883 估值”。只接受一个 `realized_oil_price_usd_bbl` 绝对价格，覆盖显式预测期 low/base/high。含糊的油价、外部基准、部分情景和未来触发不执行试算。原文和认证会话由宿主提供。

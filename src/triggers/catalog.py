@@ -359,6 +359,16 @@ def build_report_field_catalog(session=None) -> FieldCatalog:
             _definition(path, type(value).__name__, observed=True)
             for path, value in iter_safe_leaves(session)
         )
+    from ..data.oil_prices import PROVIDER, SERIES, UNIT
+
+    fields.extend(
+        FieldDefinition(
+            f"commodities.{key}.last", "number",
+            f"{benchmark} {symbol} 近月连续，仅供估值规则预览和命中",
+            "oil_prices", "on_demand", PROVIDER, UNIT,
+        )
+        for key, (benchmark, symbol) in SERIES.items()
+    )
     return FieldCatalog(fields)
 
 
