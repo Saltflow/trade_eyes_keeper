@@ -41,6 +41,7 @@ RETRIEVAL_TOOLS = frozenset(
         "calculate_gordon_ke_sensitivity",
         "query_tasks",
         "valuation_get",
+        "valuation_report",
         "research_pipeline_status",
         "research_pipeline_tasks",
         "research_pipeline_logs",

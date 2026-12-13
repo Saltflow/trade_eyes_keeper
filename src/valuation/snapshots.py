@@ -43,7 +43,13 @@ class Snapshots:
         return self._admitted(row, fingerprint, now)
 
     def by_id(
-        self, scope: str, snapshot_id: str, fingerprint: str, now: datetime
+        self,
+        scope: str,
+        snapshot_id: str,
+        fingerprint: str,
+        now: datetime,
+        *,
+        report_inputs: dict | None = None,
     ) -> dict | None:
         """Revalidate the exact authorized package, never substitute a newer one."""
         with self.store.connection() as db:
@@ -54,20 +60,25 @@ class Snapshots:
             # The original subscriber identifies the publishing job. A later
             # cache reader must not take its place in the rule's audit trail.
             job = None
-            if row and db.execute(
-                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='valuation_items'"
-            ).fetchone():
+            if (
+                row
+                and db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' AND name='valuation_items'"
+                ).fetchone()
+            ):
                 job = db.execute(
                     "SELECT j.id FROM valuation_items i JOIN valuation_jobs j "
                     "ON j.id=i.job WHERE i.run=? AND j.scope=? ORDER BY i.rowid LIMIT 1",
                     (row["run"], scope),
                 ).fetchone()
-        view = self._admitted(row, fingerprint, now)
+        view = self._admitted(row, fingerprint, now, report_inputs)
         if view and job:
             view["job_id"] = job["id"]
         return view
 
-    def _admitted(self, row, fingerprint: str, now: datetime) -> dict | None:
+    def _admitted(
+        self, row, fingerprint: str, now: datetime, report_inputs: dict | None = None
+    ) -> dict | None:
         if not row or row["fingerprint"] != fingerprint:
             return None
         if (
@@ -84,6 +95,7 @@ class Snapshots:
                 now,
                 row["digest"],
                 cache=self.root / "cache",
+                report_inputs=report_inputs,
             )
         except Rejected as exc:
             if str(exc) == "stale_source":

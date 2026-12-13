@@ -84,7 +84,10 @@ def result(
             }
             <= data.keys()
         )
-    if state in ("ready", "partial", "unvalued"):
+    if state in ("ready", "partial", "unvalued") and not (
+        (state == "ready" and isinstance(data.get("reports"), list))
+        or (state == "partial" and data.get("run_id") and data.get("receipts"))
+    ):
         _require(bool(data.get("items")))
         for item in data["items"]:
             if item["state"] in ("ready", "partial", "unvalued"):
@@ -404,6 +407,7 @@ def read_package(
     digest: str | None = None,
     *,
     cache: Path | None = None,
+    report_inputs: dict | None = None,
 ) -> tuple[dict, str, list]:
     try:
         _require(now.utcoffset() is not None, "stale_source")
@@ -445,7 +449,13 @@ def read_package(
         _verify_raw(env, raw)
         if cache is not None:
             _check_known_versions(cache, raw["cache_manifest"])
-        return env, actual, _admit(env, raw, now)
+        gaps = _admit(env, raw, now)
+        if report_inputs is not None:
+            # Share the exact bytes validated above, never reopen a mutable path.
+            report_inputs.update(
+                envelope=env, bundle=raw, markdown=files["markdown"].decode("utf-8")
+            )
+        return env, actual, gaps
     except Rejected:
         raise
     except (

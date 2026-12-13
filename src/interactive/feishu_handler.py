@@ -117,6 +117,7 @@ def handle_feishu_message(app: FeishuApp, body: dict) -> str:
             from .valuation_confirmation import (
                 HIDDEN,
                 REDACTED_COMMAND,
+                REDACTED_REPORT,
                 TOKEN,
                 standalone,
             )
@@ -124,7 +125,7 @@ def handle_feishu_message(app: FeishuApp, body: dict) -> str:
             image_context = {}
             if not standalone(message):
                 text = TOKEN.sub(HIDDEN, text)
-            elif text == REDACTED_COMMAND and ingress_valuation_digest.get():
+            elif text in (REDACTED_COMMAND, REDACTED_REPORT) and ingress_valuation_digest.get():
                 image_context["valuation_digest"] = ingress_valuation_digest.get()
             if attachments:
                 image_context = {

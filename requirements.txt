@@ -38,6 +38,7 @@ tqdm>=4.65.0
 openai>=1.0.0  # 兼容DeepSeek API
 # 图表生成
 matplotlib>=3.4.0
+Pillow>=9.2  # Offline stock report PNG labels and thumbnails
 # 文本处理
 markdown>=3.5
 bleach>=6,<7

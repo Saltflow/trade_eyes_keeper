@@ -13,7 +13,13 @@ import time
 import uuid
 from pathlib import Path
 
-from ..valuation_confirmation import HIDDEN, REDACTED_COMMAND, TOKEN, digest
+from ..valuation_confirmation import (
+    HIDDEN,
+    REDACTED_COMMAND,
+    REDACTED_REPORT,
+    TOKEN,
+    digest,
+)
 from . import valuation_trigger_tools
 from .client import AssistantAPIError, DeepSeekAssistantClient
 from .harness import ConversationHarness
@@ -222,6 +228,7 @@ class FeishuAssistant:
         trigger_runtime=None,
         trigger_changed=None,
         command_executor=None,
+        report_transport=None,
     ):
         from .config_tools import ConfigurationTools
         from .research import ResearchRunner
@@ -349,6 +356,7 @@ class FeishuAssistant:
         ):
             from .valuation_tools import create_jobs
 
+            self.report_transport = report_transport
             self.valuation = create_jobs(self)
             if self._triggers_enabled():
                 from ...valuation.triggers import ValuationTriggers
@@ -452,7 +460,9 @@ class FeishuAssistant:
             return False
         text = self.redact(str(text))
         if confirmation_token is not None and (
-            text != REDACTED_COMMAND or not TOKEN.fullmatch(confirmation_token)
+            not TOKEN.fullmatch(confirmation_token) or text != (
+                REDACTED_REPORT if confirmation_token.startswith("vr_") else REDACTED_COMMAND
+            )
         ):
             raise ValueError("无效的估值确认语")
         context = getattr(self._turn_context, "current", None)
@@ -474,7 +484,7 @@ class FeishuAssistant:
             classified = {"outcome": "unknown"}
             try:
                 outbound = (
-                    "确认估值规则 " + confirmation_token
+                    text.replace(HIDDEN, confirmation_token)
                     if confirmation_token is not None else payload
                 )
                 result = self.send_message(chat, outbound)
@@ -548,7 +558,7 @@ class FeishuAssistant:
             "message_time": message_time
             or {"create_time": str(int(time.time() * 1000))},
         }
-        if valuation_digest and text == REDACTED_COMMAND:
+        if valuation_digest and text in (REDACTED_COMMAND, REDACTED_REPORT):
             envelope["valuation_digest"] = valuation_digest
         control = CONTROL.fullmatch(text.strip())
         if control and control[1] in {"取消", "进度"}:
@@ -808,6 +818,8 @@ class FeishuAssistant:
             "\n" + TRIGGER_PROMPT + "\n" + ANNOUNCEMENT_PROMPT
             if self._triggers_enabled() else ""
         )
+        if self.valuation:
+            prompt += "\n单股估值报告只用 valuation_report。先 valuation_get 获取快照，再 prepare。历史用 find、resend_preview。只有明确要求才附 HTML。宿主展示预览并核验独立确认，禁止代确认。任务用 valuation_get status 查回执，未知不得重发。"
         if self.valuation_triggers:
             from .valuation_trigger_tools import PROMPT
 
@@ -1414,6 +1426,11 @@ class FeishuAssistant:
     def _handle(self, chat: str, sender: str, text: str) -> None:
         if self._stop.is_set():
             return
+        if text == REDACTED_REPORT:
+            from .valuation_report_tools import confirm_turn
+
+            confirm_turn(self, self._turn_context.current)
+            return
         if text == REDACTED_COMMAND or HIDDEN in text:
             from .valuation_trigger_tools import confirm_turn
 
@@ -1776,13 +1793,18 @@ class FeishuAssistant:
                     research_question and not (
                         context.get("trigger_receipts") or context.get("bot_command_results")
                         or context.get("announcement_receipts")
+                        or context.get("valuation_report_result")
                         or context.get("valuation_preview")
                         or context.get("valuation_failure")
                     )
                 ),
                 evidence_ready=evidence_ready,
             )
-            if context.get("valuation_preview"):
+            if context.get("valuation_report_result"):
+                from .valuation_report_tools import show
+
+                answer = show(self, context)
+            elif context.get("valuation_preview"):
                 answer = valuation_trigger_tools.show_preview(self, context)
             elif failure := context.get("valuation_failure"):
                 answer = f"估值规则未提交（{failure['code']}）。{failure['message']}"
@@ -1813,7 +1835,7 @@ class FeishuAssistant:
                     if personal_read["results"]
                     else "本次个人监控查询未完成，未采用上次查询结果。"
                 )
-            if context.get("valuation_preview"):
+            if context.get("valuation_preview") or context.get("valuation_report_result"):
                 if context.get("delivery_failed"):
                     return
             elif not self._reply(chat, answer):
@@ -1887,9 +1909,10 @@ class FeishuAssistant:
         )
         personal.extend(research_tool_schema())
         if self.valuation:
+            from .valuation_report_tools import schema as report_schema
             from .valuation_tools import schema
 
-            personal.append(schema())
+            personal.extend([schema(), report_schema()])
             if self.valuation_triggers:
                 from .valuation_trigger_tools import schemas
 
@@ -2275,6 +2298,10 @@ class FeishuAssistant:
         if self.valuation:
             from .valuation_tools import invoke
 
+            if name == "valuation_report":
+                from .valuation_report_tools import invoke as report_invoke
+
+                return report_invoke(self, chat, sender, arguments)
             if name == "valuation_get":
                 return invoke(self, chat, sender, arguments)
             if name in {

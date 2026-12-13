@@ -26,6 +26,7 @@ from . import (
 )
 from .contracts import result, validate_request
 from .identity import identify
+from .reports import Reports
 from .runner import ExportRunner, check_budget
 from .snapshots import Snapshots, select, utcnow
 
@@ -33,7 +34,14 @@ JOB = "valuation.export"
 
 
 class ValuationJobs:
-    def __init__(self, runtime: ExecutionRuntime, runner: ExportRunner):
+    def __init__(
+        self,
+        runtime: ExecutionRuntime,
+        runner: ExportRunner,
+        *,
+        transport=None,
+        allowed=lambda chat: False,
+    ):
         self.runtime, self.store, self.runner = runtime, runtime.store, runner
         self.snapshots = Snapshots(self.store, runner.root)
         with self.store.connection() as db:
@@ -48,6 +56,7 @@ class ValuationJobs:
               CREATE INDEX IF NOT EXISTS valuation_shared ON valuation_items(symbol,refresh,run);
               CREATE INDEX IF NOT EXISTS valuation_run ON valuation_items(run);
             """)
+        self.reports = Reports(self, transport, allowed)
         runtime.lane_workers["valuation"] = CONCURRENCY
         runtime.register(
             ModuleSpec(
@@ -59,6 +68,7 @@ class ValuationJobs:
                         lane="valuation",
                         timeout_seconds=TIMEOUT_SECONDS,
                     ),
+                    *self.reports.specs(),
                 ),
             )
         )

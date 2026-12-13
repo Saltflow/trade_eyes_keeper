@@ -90,6 +90,7 @@ class FeishuApp:
                     self.config,
                     self.send_message,
                     self.send_file,
+                    report_transport=self.deliver_valuation_part,
                     image_loader=self.download_message_image,
                     personal_route_allowed=self.gate.is_allowed,
                     execution_runtime=self.execution_runtime,
@@ -288,6 +289,11 @@ class FeishuApp:
         except (requests.RequestException, ValueError, TypeError) as exc:
             logger.error("Feishu message request failed: %s", type(exc).__name__)
             return {"outcome": "unknown", "detail": type(exc).__name__}
+
+    def deliver_valuation_part(self, chat: str, name: str, body: str | bytes, record) -> dict:
+        from ..notification.valuation_delivery import send_part
+
+        return send_part(self, FEISHU_API, chat, name, body, record)
 
     def send_file(self, chat_id: str, path: Path) -> tuple[bool, str]:
         """Upload one verified assistant artifact and send its platform file key."""

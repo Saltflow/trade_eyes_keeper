@@ -135,6 +135,7 @@ def invoke(assistant, chat: str, sender: str, name: str, args: dict) -> dict:
         return response
     if (
         context.get("valuation_preview")
+        or context.get("valuation_report_result")
         or assistant._trigger_meta_text(text)
         or not (
             INTENT.search(text)

@@ -93,8 +93,14 @@ def test_discovery(make_bot, enabled, capabilities, available):
     else:
         with pytest.raises(ValueError):
             bot.call_tool("chat", "sender", "valuation_get", {})
-    with pytest.raises(ValueError):
-        bot.call_tool("chat", "sender", "valuation_report", {})
+    assert ("valuation_report" in names) == available
+    if available:
+        assert (
+            bot.call_tool("chat", "sender", "valuation_report", {})["state"] == "denied"
+        )
+    else:
+        with pytest.raises(ValueError):
+            bot.call_tool("chat", "sender", "valuation_report", {})
 
 
 def test_config():
@@ -422,3 +428,64 @@ def test_direct_price_source(text, value, allowed, key):
     else:
         with pytest.raises(ValueError, match="直接提供价格"):
             FeishuAssistant._trigger_numeric_values(condition, text, Mock())
+
+
+def test_pi_report_confirmation_and_immutable_history(valuation_bot, monkeypatch):
+    bot = valuation_bot
+    now = datetime(2026, 12, 13, 1, tzinfo=timezone.utc)
+    for module in ("artifacts", "reports"):
+        monkeypatch.setattr(f"src.valuation.{module}.utcnow", lambda: now)
+
+    def render(view, folder, *args):
+        for name in ("report.html", "report.pdf", "scenario.png", "preview.png"):
+            (folder / name).write_bytes(name.encode())
+
+    monkeypatch.setattr("src.valuation.renderer.render", render)
+    delivery = Mock(return_value={"status": "delivered", "message_id": "om"})
+    bot.valuation.reports.transport = delivery
+    bot.execution_runtime.start()
+    try:
+        bot.client.complete.side_effect = [
+            {
+                "role": "assistant",
+                "content": "",
+                "tool_calls": [
+                    {
+                        "type": "function",
+                        "id": "p3-preview",
+                        "function": {
+                            "name": "valuation_report",
+                            "arguments": json.dumps(
+                                {"op": "prepare", "snapshot_id": "fixed"}
+                            ),
+                        },
+                    }
+                ],
+            },
+            {"role": "assistant", "content": "模型虚构已发送。"},
+        ]
+        bot.handle("chat", "sender", "601318 生成估值报告", "preview")
+        messages = [c.args[1] for c in bot.send_message.call_args_list]
+        assert "尚未发送" in messages[0], messages
+        token = TOKEN.search(messages[-1])[0]
+        command = "确认发送估值报告 " + token
+        assert messages[-1] == command
+        assert token not in str(bot.client.complete.call_args_list)
+        assert [c.args[1] for c in delivery.call_args_list] == ["preview.png"]
+        bot.handle("chat", "other", command, "wrong")
+        bot.handle("chat", "sender", "不要" + command, "negated")
+        assert delivery.call_count == 1
+        bot.handle("chat", "sender", command, "yes")
+        assert "全部送达" in bot.send_message.call_args.args[1]
+        assert [c.args[1] for c in delivery.call_args_list] == [
+            "preview.png",
+            "summary",
+            "scenario.png",
+            "report.pdf",
+        ]
+        bot.handle("chat", "sender", command, "repeat")
+        assert delivery.call_count == 4
+        assert token not in str(bot.execution_runtime.store.list())
+        bot.valuation.runner.export.assert_not_called()
+    finally:
+        bot.execution_runtime.stop(timeout=4)

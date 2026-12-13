@@ -1,3 +1,11 @@
+### Pi 单股估值报告 P3（2026-12-13，本地未发布）
+
+- 沿用 P1 开关、研究权限和原飞书会话。工具参数见 `src/valuation/valuation_report.json`。用 `prepare(snapshot_id, include_html=false)` 生成草稿，`find(symbol)` 查本会话本人历史，`resend_preview(report_id, include_html=false)` 绑定原日期和原附件。异步任务用 `valuation_get` 的 status 查询，渲染可 cancel。确认后的投递不允许用 cancel 撤回。
+- 宿主成功展示摘要、可用缩略图和附件清单后激活 15 分钟一次性令牌，凭同一用户在原会话的后续独立原文“确认发送估值报告 <令牌>”处理 `confirm_send`。令牌只存摘要。事务绑定确认消息及投递任务，重放查询原回执。手动投递只走飞书应用 IM，逐件核对消息编号。上传中、失败、部分成功及送达未知不得当作全部送达。普通受管日报、简报及其全渠道规则不变。
+- `valuation.render` 与 P1 共用估值队列。直接消费 P1 校验通过的三件套字节，首发确认重验快照，历史重发仅核对归档。HTML 无外链资源，PNG 和 PDF 均在本地生成。运行需要系统中文字体（微软雅黑、Noto Sans CJK 或文泉驿）、Pillow、pypdf 以及支持 CSS @page 页脚的 Chromium。Windows 可用已安装的 Playwright Chromium headless shell 或 Edge。Linux 需由宿主提供可用的 Chromium 和中文字体。缺失或 PDF 校验失败保留原快照，拒绝发布报告。
+- 私有目录 `valuation/reports/<report_id>/` 保存 view.json、manifest.json、report.html、report.pdf 及实际存在的 PNG。数据库使用 valuation_reports、valuation_report_tokens、valuation_report_receipts。按设计 §4.2 从归档完成计 90 天，到期立即拒绝访问，在后续生成或查询时清理。原快照另按收包时间计龄，保留规则、提案或命中引用的证据。外部渠道已经收到的副本不受本地清理控制。
+- 601318.SS 回放核对 P1 原包、模型指纹、十面板、三档矩阵及五图。该包没有有效同行或可加总的保险分部，展示缺项及基准分红路径。Windows 本地检查 390 × 844 首屏及 8 页 PDF 的中文、快照页脚和跨页来源表。Pi 使用实际 Node 桥与固定模型响应，投递使用模拟飞书 HTTP 回执，未实投或部署。
+
 ### Pi 静态估值价格线 P2（2026-12-13，本地未发布）
 
 - 沿用 P1 开关，要求同时具备研究和受管触发器权限。用 `valuation_trigger_preview` 预览整组，`kind=stock_price` 的每项只接受快照编号、情景数组和十进制年率。支持 create、replace、renew、pause、resume、remove。只读查询沿用 `trigger_manage.list/get`。普通管理工具不能修改估值子规则。

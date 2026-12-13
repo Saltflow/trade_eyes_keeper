@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title · $kind</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#e9f0f4;color:#142f45;font:16px/1.62 "Microsoft YaHei","Noto Sans CJK SC","WenQuanYi Zen Hei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+main{max-width:935px;margin:2em auto;background:white;padding:4%}
+header{background:#103049;color:#fff;border-top:6px solid #36c6b0;padding:1.5em 2em}
+header b{letter-spacing:.15em;color:#84dfcf;font-size:.83em}
+h1{font-size:1.65em;margin:.3em 0}
+strong{font-size:1.9em;margin-right:.3em}
+header p{margin:.2em 0}header span{display:inline-block;color:#caeeec;margin-left:.6em}
+aside{background:#fff5df;color:#73441c;border-left:4px solid #db943b;padding:.55em .9em}
+section{margin-top:1.7em;border-top:1px solid #bfd0d9;padding-top:.7em}
+h2{margin:0;font-size:1.24em}
+i{font-style:normal;color:#087a76;margin-right:.8em;font-size:.88em}
+small,footer{color:#476578;display:block;font-size:.81em}
+footer{margin-top:.75em;font-family:monospace}
+figure{margin:.7em 0}
+img{width:100%;max-height:100mm;object-fit:contain;display:block}
+figcaption,p,li{margin:.44em 0}
+ul{padding-left:1.4em}
+li::marker{color:#087a76}
+table{border-collapse:collapse;width:100%;margin:.7em 0;font-size:.91em}
+th,td{text-align:right;border-bottom:1px solid #dce6eb;padding:.45em .62em}
+th{background:#e4eef2;color:#214559}
+th:first-child,td:first-child{text-align:left}
+tr:nth-child(even){background:#f5f8fa}
+#audit td,#audit th{text-align:left}
+#audit table{table-layout:fixed;font-size:.84em}
+#audit tr>*:first-child{width:24%}
+#audit table:last-of-type{font-size:.75em}
+@media screen and (max-width:640px){
+ main{margin:0;padding:12px}header{padding:14px}body{font-size:14px}
+ .dates{font-size:.9em;text-wrap:balance}header span{font-size:.9em}strong{font-size:1.7em}
+ h1{font-size:1.3em}table{font-size:.82em}th,td{padding:.45em .22em}
+ section{margin-top:1em}#overview footer{display:none}
+}
+@page{size:A4;margin:16mm 17mm 19mm;
+ @bottom-left{content:"快照  $snapshot";font:9pt "Microsoft YaHei","Noto Sans CJK SC",sans-serif;color:#476578}
+ @bottom-right{content:"TEK     /     " counter(page) "     /     " counter(pages);font:9pt sans-serif;color:#476578}
+}
+@media print{
+ body{background:white;font-size:10pt;line-height:1.5;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ main{margin:0;padding:0}section{margin-top:1.2em}
+ thead{display:table-header-group}
+ tr,figure,header,aside,li{break-inside:avoid}
+ h2,small,thead,section>p{break-after:avoid}
+ footer{break-before:avoid}
+ #drivers,#peers,#risks,#audit{break-before:page}
+ #overview header{padding:.9em 1.5em}#overview strong{font-size:1.5em}
+ #scenario,#hurdles{margin-top:.6em;padding-top:.35em}
+ #scenario img{max-height:37mm}#hurdles img{max-height:61mm}
+ #hurdles td,#hurdles th{padding:.22em .6em}
+ #bridge img,#sensitivity img{max-height:68mm}
+}
+</style>
+</head>
+<body><main>$content</main></body>
+</html>

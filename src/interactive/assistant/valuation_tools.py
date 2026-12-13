@@ -43,7 +43,14 @@ def create_jobs(assistant) -> ValuationJobs:
     runner = ExportRunner(
         settings.python, settings.engine, assistant.store.path.parent / "valuation"
     )
-    return ValuationJobs(assistant.execution_runtime, runner)
+    return ValuationJobs(
+        assistant.execution_runtime,
+        runner,
+        transport=assistant.report_transport,
+        allowed=lambda chat: (
+            not assistant._stop.is_set() and assistant.personal.route_allowed(chat)
+        ),
+    )
 
 
 def _authorize(args: dict, text: str) -> None:
@@ -129,6 +136,23 @@ def invoke(assistant, chat: str, sender: str, arguments: dict) -> dict:
         scope = hashlib.sha256(
             json.dumps(["feishu", chat, sender]).encode()
         ).hexdigest()
+        if args["op"] != "get":
+            from ...valuation.reports import RENDER, SEND
+
+            row = assistant.valuation.store.get(args["job_id"])
+            if row and row["job_id"] in (RENDER, SEND):
+                from .valuation_report_tools import remember
+
+                return remember(
+                    context,
+                    assistant.valuation.reports.status(
+                        scope,
+                        context["message_id"],
+                        args["job_id"],
+                        request,
+                        cancel=args["op"] == "cancel",
+                    ),
+                )
         return assistant.valuation.query(scope, request, args, context["message_id"])
     except Rejected as exc:
         return result(request, exc.state, {}, exc.error)
