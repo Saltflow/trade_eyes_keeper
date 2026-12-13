@@ -8,6 +8,7 @@
 |---|---|
 | [架构图独立页](architecture_overview.md) | 当前源码总图与业务分图；五个可复用包、队列/账本归属、触发器、Ke 展示、统一研究及历史环境证据 |
 | [XBorder 整合设计](design/xborder_integration.md) | 只读快照、触发器事实、日报 overlay、身份映射、数据共享与部署选项；契约草案，未实现 |
+| [Pi Agent 按需调用 XBorder](design/pi_xborder_agent.md) | 股票估值查询、静态价格线、专业报告、固定假设与油价条件。P1–P5 已在本地和仓库实现，生产未启用 |
 | [架构与模块职责](architecture.md) | 当前执行机制、业务合同、发布边界与依赖债务 |
 | [数据/Pi/执行底座新旧对比](design/reusable_data_research_runtime.md) | 迁移前重复归属、目标边界与本地实现映射；生产尚未发布 |
 | [共享资料与可复用平台使用](guide/reusable_platform.md) | 本地统一authority、资料引用、全局容量、模型网关、Pi注入和跨命名空间源包导出；生产尚未发布 |
@@ -34,6 +35,7 @@
 
 ## 变更、验收与退役
 
+- [Pi/XBorder P1–P5 实施记录（2026-12-13）](development/pi_xborder_implementation_20261213.md) 记录 TEK 提交、XBorder 1.6.0、实测与回放证据、启用及回滚方式。未生产部署、未实投，未观察到油价自然命中。
 - [共享资料与通用平台落地验收](development/reusable_platform_acceptance_20261101.md)：本地真实接入、跨项目源包、共享队列、缓存复用、故障红绿测试及历史保护。
 - [统一研究编排验收](development/research_pipeline_acceptance_20261101.md)：缓存、预算、故障隔离、20路压力、历史保护及实机验收边界。
 - [统一研究实机补验](development/research_pipeline_live_acceptance_20261101.md)：Linux/Pi、Docker候选、真实API、人民币10元合计守卫、零预算复用及交接缺陷修复。
