@@ -4,6 +4,8 @@ from datetime import timedelta
 
 VERSION = "1.5.1"
 PROFILE_VERSION = "1.6.0"
+REFERENCE_VERSION = "1.7.1"
+EXPORT_VERSIONS = (VERSION, PROFILE_VERSION, REFERENCE_VERSION)
 MAX_SYMBOLS = 5
 CONCURRENCY = 2
 ADMISSION_SECONDS = 3
@@ -32,6 +34,8 @@ class Rejected(ValueError):
         }
         self.state = {
             "assumption_ambiguous": "needs_clarification",
+            "reference_rate_mismatch": "needs_clarification",
+            "reference_rate_unsupported": "unsupported",
             "profile_unsupported": "unsupported",
             "driver_unsupported": "unsupported",
             "identity_ambiguous": "needs_clarification",

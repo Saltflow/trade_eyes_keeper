@@ -15,7 +15,7 @@ from typing import Callable
 
 import psutil
 
-from . import ADMISSION_SECONDS, PROFILE_VERSION, VERSION, Rejected
+from . import ADMISSION_SECONDS, EXPORT_VERSIONS, PROFILE_VERSION, Rejected
 from .contracts import decode_object, read_receipt
 from .identity import resolve
 from .profiles import digest, validate_profile, verify_capabilities
@@ -69,7 +69,7 @@ class ExportRunner:
         match = re.search(
             r"""^__version__\s*=\s*["']([^"']+)["']\s*$""", version, re.MULTILINE
         )
-        if not match or match[1] not in (VERSION, PROFILE_VERSION):
+        if not match or match[1] not in EXPORT_VERSIONS:
             raise Rejected("version_mismatch")
         return match[1]
 

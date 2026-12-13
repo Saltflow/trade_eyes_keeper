@@ -352,7 +352,14 @@ class ValuationJobs:
             data["evidence_ref"] = items[0]["evidence_ref"]
         if "needs_clarification" in states:
             data.update(
-                question="请确认股票代码和股类。",
+                question=next(
+                    (
+                        i["error"]["message"]
+                        for i in items
+                        if i.get("reference") and i["state"] == "needs_clarification"
+                    ),
+                    "请确认股票代码和股类。",
+                ),
                 choices=[c for i in items for c in i.get("candidates", [])],
             )
         return result(

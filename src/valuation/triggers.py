@@ -18,7 +18,7 @@ from ..triggers.facts import load_trigger_facts, monitored_symbols
 from ..triggers.models import normalize_spec, now_utc, timestamp
 from ..triggers.store import TriggerStore
 from ..triggers.valuation_bindings import audience, evaluate_line, observe, satisfies
-from . import MAX_SYMBOLS, REUSE, Rejected
+from . import MAX_SYMBOLS, REUSE, Rejected, reference
 from .contracts import result
 from .identity import resolve
 from .snapshots import select
@@ -60,14 +60,36 @@ def _sampling(config: dict, now: datetime) -> dict:
 
 def _key(line: dict) -> tuple:
     c = line["condition"]
-    return line["identity"]["symbol"], c["scenario"], Decimal(str(c["hurdle"]))
+    field = "rate" if "rate" in c else "hurdle"
+    return line["identity"]["symbol"], c["scenario"], field, Decimal(str(c[field]))
+
+
+def _reference_warnings(rules: list[dict]) -> list[str]:
+    return list(
+        dict.fromkeys(
+            reference.disclosure(rule["snapshot_ref"]["quality"])
+            for rule in rules
+            if rule["snapshot_ref"].get("reference")
+        )
+    )
 
 
 def _expand(view: dict, line: dict) -> list[dict]:
-    rate = Decimal(str(line["hurdle"]))
-    if rate not in {Decimal(str(x)) for x in view["grid"]}:
-        raise Rejected("threshold_unusable")
-    item = select(view, {"scenarios": line["scenarios"], "hurdles": [line["hurdle"]]})
+    if view.get("reference"):
+        if any(
+            line.get("rate") != view["scenarios"][name]["rate"]
+            for name in line["scenarios"]
+        ):
+            raise Rejected("reference_rate_mismatch", message=reference.CLARIFY)
+        item = select(view, {"scenarios": line["scenarios"]})
+    else:
+        if "hurdle" not in line or Decimal(str(line["hurdle"])) not in {
+            Decimal(str(x)) for x in view["grid"]
+        }:
+            raise Rejected("threshold_unusable")
+        item = select(
+            view, {"scenarios": line["scenarios"], "hurdles": [line["hurdle"]]}
+        )
     if item["state"] == "unvalued":
         raise Rejected("threshold_unusable", message="快照拒估或不可比较，不能挂线。")
     identity = item["identity"]
@@ -82,9 +104,6 @@ def _expand(view: dict, line: dict) -> list[dict]:
         row = item["scenarios"].get(scenario)
         if not row:
             raise Rejected("scenario_missing", message=f"{scenario} 情景缺失或不可比。")
-        key, value = next(iter(row["hurdle_prices_quote"].items()))
-        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
-            raise Rejected("threshold_unusable")
         ref = {
             k: item[k]
             for k in (
@@ -97,7 +116,33 @@ def _expand(view: dict, line: dict) -> list[dict]:
                 "published_at",
             )
         }
-        ref["path"] = f'stock.scenarios.{scenario}.hurdle_prices_quote["{key}"]'
+        if item.get("reference"):
+            value = row["price"]
+            binding = {"rate": row["rate"]}
+            ref.update(
+                reference=True,
+                schema=item["schema"],
+                quality=item["quality"],
+                path=f"scenarios.{scenario}.price",
+                rate_path=f"scenarios.{scenario}.rate",
+                unit=item["unit"],
+                reference_policy=item["reference_policy"],
+            )
+            basis = item["quality"]["reference_basis"]
+        else:
+            key, value = next(iter(row["hurdle_prices_quote"].items()))
+            binding = {"hurdle": line["hurdle"]}
+            ref["path"] = f'stock.scenarios.{scenario}.hurdle_prices_quote["{key}"]'
+            basis = " / ".join(
+                [
+                    item["valuation_basis"],
+                    item["value_kind"],
+                    row["cash_flow_basis"],
+                    row["terminal_mode"],
+                ]
+            )
+        if type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+            raise Rejected("threshold_unusable")
         if item.get("job_id"):
             ref["job_id"] = item["job_id"]
         rules.append(
@@ -105,21 +150,14 @@ def _expand(view: dict, line: dict) -> list[dict]:
                 "identity": identity,
                 "snapshot_ref": ref,
                 "gaps": item["gaps"],
-                "model_basis": " / ".join(
-                    [
-                        item["valuation_basis"],
-                        item["value_kind"],
-                        row["cash_flow_basis"],
-                        row["terminal_mode"],
-                    ]
-                ),
+                "model_basis": basis,
                 "condition": {
                     "field": f"quotes.{code}.last",
                     "op": "lte",
                     "value": value,
                     "currency": item["currency"],
                     "scenario": scenario,
-                    "hurdle": line["hurdle"],
+                    **binding,
                 },
             }
         )
@@ -207,6 +245,8 @@ def _spec(rule: dict, chat: str) -> dict:
     label = (
         f"00883 估值 {rule['series']['benchmark']} ≤ {c['value']} USD/bbl"
         if oil
+        else f"{reference.NOTICE} {rule['identity']['symbol']} {c['scenario']} {c['rate']:.0%}"
+        if "rate" in c
         else f"估值 {rule['identity']['symbol']} {c['scenario']} {c['hurdle']}"
     )
     return normalize_spec(
@@ -405,7 +445,15 @@ class ValuationTriggers:
             "audience_hash": route,
         }, snapshot
 
-    def preview(self, owner: str, chat: str, message_id: str, args: dict) -> dict:
+    def preview(
+        self,
+        owner: str,
+        chat: str,
+        message_id: str,
+        args: dict,
+        *,
+        original_text: str = "",
+    ) -> dict:
         request = uuid4().hex
         try:
             scope = _scope(owner, chat, message_id)
@@ -417,12 +465,20 @@ class ValuationTriggers:
                     if k in args
                 )
                 or any(
-                    type(l["hurdle"]) not in (int, float)
-                    or not math.isfinite(l["hurdle"])
-                    for l in args.get("lines", [])
+                    type(rate) not in (int, float) or not math.isfinite(rate)
+                    for line in args.get("lines", [])
+                    for rate in [line.get("rate", line.get("hurdle"))]
                 )
             ):
                 raise Rejected("invalid_request", "parse")
+            names = [
+                s
+                for line in args.get("lines", [])
+                if "rate" in line
+                for s in line["scenarios"]
+            ]
+            if names:
+                reference.check_reference_request(original_text, names, preview=True)
             plan, _ = self._plan(owner, chat, scope, args)
             body = json.dumps(plan, allow_nan=False, sort_keys=True)
             token = "vt_" + uuid4().hex
@@ -440,7 +496,7 @@ class ValuationTriggers:
                         _digest(body),
                     ),
                 )
-            warnings = []
+            warnings = _reference_warnings(plan["rules"])
             if any(
                 r.get("satisfied") and r["status"] == "active" for r in plan["rules"]
             ):
@@ -542,7 +598,12 @@ class ValuationTriggers:
                 data = self._commit(
                     db, owner, chat, row["preview_id"], plan, snapshot, now
                 )
-                receipt = result(request, "committed", data)
+                receipt = result(
+                    request,
+                    "committed",
+                    data,
+                    warnings=_reference_warnings(data["rules"]),
+                )
                 db.execute(
                     "UPDATE valuation_proposals SET confirmed_message=?, receipt=? "
                     "WHERE digest=?",

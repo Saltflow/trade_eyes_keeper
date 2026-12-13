@@ -28,6 +28,8 @@ INTENT = re.compile(
 PROMPT = """
 估值价格线是普通触发器的例外。悲观/基准/乐观要求回报率触价通知使用 valuation_get，
 再按已核实快照调用 valuation_trigger_preview，禁止复制估值到普通规则或 report_request。
+参考估值使用 stock_price，每行一个 scenarios 项和原始 rate，禁止传 hurdle。
+BRK.B 悲观 9%、基准 7%、乐观 5%。原文要求悲观与基准均为 7% 时必须澄清，不得擅改或只挂基准。
 每条线独立，默认 once、90 天、完整 brief，edge 默认冷却 86400 秒。
 等油价下跌再估 00883 仅用 kind=oil_price，默认建议 Brent / brent (BZ=F)，WTI / wti (CL=F) 可选。
 先明确市场基准、下跌至 ≤ 的美元/桶数值和命中后 default_model 或 fixed_profile。
@@ -91,7 +93,7 @@ def schemas() -> list[dict]:
                 PREVIEW_TOOL,
                 PREVIEW,
                 (
-                    "预览估值价格线，或油价下跌至阈值后估 00883。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。"
+                    "预览估值价格线，或油价下跌至阈值后估 00883。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。参考估值逐行传原档 rate，禁止传 hurdle。"
                     "修改、续期、暂停、恢复、删除必须重新预览整组。不传股价、身份或投递地址。"
                 ),
             ),
@@ -194,7 +196,7 @@ def invoke(assistant, chat: str, sender: str, name: str, args: dict) -> dict:
         return _denied("denied")
     if args.get("kind") == "oil_price" and not _oil_authorized(text, args.get("oil")):
         return _denied("assumption_ambiguous")
-    response = service.preview(sender, chat, message, args)
+    response = service.preview(sender, chat, message, args, original_text=text)
     if response["state"] == "requires_confirmation":
         # Only this host-owned copy may be displayed and activated.
         context["valuation_preview"] = copy.deepcopy(response)
@@ -231,8 +233,17 @@ def confirm_turn(assistant, context: dict) -> None:
         )
         return
     assistant._trigger_changed()
-    lines = [f"估值规则已提交，组 {data['group_id']}，版本 {data['revision']}"]
+    lines = [
+        *response.get("warnings", []),
+        f"估值规则已提交，组 {data['group_id']}，版本 {data['revision']}",
+    ]
     for rule in data["rules"]:
+        if rule.get("snapshot_ref", {}).get("reference"):
+            c = rule["condition"]
+            lines.append(
+                f"{rule['identity']['symbol']} {_SCENARIO[c['scenario']]} "
+                f"折现率 {c['rate']:.0%} · 现价 ≤ {c['value']} {c['currency']}"
+            )
         lines.append(
             f"#{rule['number']} {_STATUS[rule['status']]}，"
             f"生效 {rule['effective_at']}，截止 {rule['expires_at']}"
@@ -284,11 +295,13 @@ def _rule(rule: dict) -> str:
             f"首次有效命中后估值一次，{rule['model_basis']} {ref.get('profile_id', '')}。"
             f"失败不重算，有效 {rule['valid_days']} 天，完整{report}，{status} {rule.get('expires_at', '')}"
         )
-    rate = Decimal(str(condition["hurdle"])) * 100
+    reference = snapshot.get("reference")
+    rate = Decimal(str(condition["rate" if reference else "hurdle"])) * 100
+    label = "B 级参考估值 · 折现率" if reference else "要求年回报率"
     return (
         f"{number}{name} {identity['symbol']} "
         f"{identity.get('market', '')} {identity.get('share_class') or ''} "
-        f"{_SCENARIO[condition['scenario']]} 要求年回报率 {rate.normalize():f}%\n"
+        f"{_SCENARIO[condition['scenario']]} {label} {rate.normalize():f}%\n"
         f"现价 ≤ {condition['value']} {condition['currency']}，{satisfied}。"
         f"采样 {interval}，现价 {observed.get('last', '未知')} "
         f"{observed.get('observed_at', '')}\n"

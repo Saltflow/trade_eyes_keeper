@@ -21,6 +21,7 @@ from src.interactive.valuation_confirmation import TOKEN
 from src.triggers.facts import FactSnapshot, FactValue
 from src.valuation import VERSION, Rejected
 from src.valuation.contracts import ARTIFACTS, validate_request
+from tests.valuation.reference_fixture import copy_reference, receipt_data
 
 
 @pytest.fixture
@@ -298,6 +299,46 @@ def _preview(bot, args=PREVIEW, text="601318 悲观和基准 7% 到了告诉我"
     assert bot.trigger_store.list("sender") == []
     with bot.store.connection() as db:
         return db.execute("SELECT * FROM valuation_proposals").fetchone()
+
+
+@pytest.mark.parametrize("conflict", [True, False])
+def test_reference_pi_original_rates_and_confirm(valuation_bot, monkeypatch, conflict):
+    bot = valuation_bot
+    now = datetime(2026, 12, 13, 12, tzinfo=timezone.utc)
+    monkeypatch.setattr("src.valuation.snapshots.utcnow", lambda: now)
+    service = bot.valuation_triggers
+    service.clock = lambda: now
+    copy_reference(bot.valuation.snapshots.root / "brk")
+    scope = hashlib.sha256(
+        json.dumps(["feishu", "chat", "sender"]).encode()
+    ).hexdigest()
+    bot.valuation.snapshots.publish(
+        scope, "reference-run", "brk", "fixed", receipt_data(), lambda: None
+    )
+    service.config = lambda: {
+        "stocks": ["BRK-B"],
+        "notification": {"feishu": {"enabled": True}},
+    }
+    args = {
+        "action": "create",
+        "kind": "stock_price",
+        "lines": [
+            {"snapshot_id": "brk", "scenarios": ["low"], "rate": 0.09},
+            {"snapshot_id": "brk", "scenarios": ["base"], "rate": 0.07},
+        ],
+    }
+    if conflict:
+        assert _preview(bot, args, "BRK.B 悲观和基准 7% 到了告诉我") is None
+        answer = bot.send_message.call_args.args[1]
+        assert "悲观=9%、基准=7%、乐观=5%" in answer and "模型虚构" not in answer
+        return
+    assert _preview(bot, args, "BRK.B 估值悲观 9% 和基准 7% 到了告诉我")["expires"]
+    preview, command = [c.args[1] for c in bot.send_message.call_args_list]
+    assert "B 级参考估值、非完整内在价值" in preview and "拒算条件" in preview
+    bot.handle("chat", "sender", command, "confirm-brk")
+    answer = bot.send_message.call_args.args[1]
+    assert answer.startswith("B 级参考估值、非完整内在价值")
+    assert "悲观 折现率 9%" in answer and "基准 折现率 7%" in answer
 
 
 def test_oil_pi_preview_and_confirm(valuation_bot):

@@ -1,3 +1,11 @@
+### Pi 参考估值 P7（2026-12-13，本地未发布）
+
+- TEK 的普通股票导出接受 1.5.1、1.6.0、1.7.1。独立参考契约仅接入 XBorder 1.7.1 的 BRK.B（规范代码 BRK-B，USD/股）。油价配方仍按 P4 原版能力与模型指纹核验。未更换已安装的引擎。
+- 契约副本见 `docs/design/xborder_reference_v1.schema.json`，对应 XBorder `8d93324`。成功回执含 `status=ok`、`schema=xborder.reference/1`、`reference=true`。信封的标记是 `quality.reference`。核验原件、摘要、报价交易日和来源证据后发布。独立原件使用 `as_of`、`reference_policy` 和 `quality.sources`，未声明的 `generated_at` 与 `model_version` 留空。
+- `valuation_get` 请求示例 `{"op":"get","symbols":["BRK.B"]}`。返回 `value_kind=reference`、完整 `quality` 及每档 `price/rate/basis`。本次 R15 集团股东回报法给出 B 级参考估值、非完整内在价值。按 P7 约定仅接受原始折现率悲观 9%、基准 7%、乐观 5%，变更需先复核导出契约。每个价格只对应其自身的折现率。请求悲观和基准同为 7% 时须澄清，坚持同率需要其他模型。禁止推算其他档价或填入股票买价、回报率矩阵。
+- `valuation_report` 使用原有 `prepare`、确认、历史与重发流程。参考报告展示报价、三档、限制及拒算条件，仅附验过 SHA-256 的原版 `report.md`，不生成股票图表、HTML 或 PDF。
+- `valuation_trigger_preview` 沿用 `stock_price`。普通股票使用 `hurdle`，参考估值每档独立传 `rate`。例如 `{"action":"create","kind":"stock_price","lines":[{"snapshot_id":"…","scenarios":["low"],"rate":0.09},{"snapshot_id":"…","scenarios":["base"],"rate":0.07}]}`。价格只能取自原快照，规则冻结 `condition.scenario/rate`、`snapshot_ref.quality` 和原文路径。默认一次、90 天、完整 brief，须在原会话另行确认。实时行情未知不会命中。确认与命中摘要保留 B 级限制。
+
 ### Pi 油价命中估值 P5（2026-12-13，本地未发布）
 
 - 仅监控港股 00883（XBorder 规范代码 `0883.HK`，HKD）。例如“等 Brent 跌到 50 美元/桶再用默认模型估值 00883”。方向不明、上涨或公司实现油价须澄清。工具仍为 `valuation_trigger_preview` 与后续独立的 `确认估值规则 <令牌>`。默认一次、90 天、完整 brief，可明确选择 daily。股价线及普通规则不能写油价条件。

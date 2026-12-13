@@ -36,8 +36,11 @@
         "additionalProperties": false,
         "required": [
           "snapshot_id",
-          "scenarios",
-          "hurdle"
+          "scenarios"
+        ],
+        "oneOf": [
+          {"required": ["hurdle"]},
+          {"required": ["rate"]}
         ],
         "properties": {
           "snapshot_id": {
@@ -58,6 +61,10 @@
           },
           "hurdle": {
             "type": "number"
+          },
+          "rate": {
+            "type": "number",
+            "description": "仅限参考估值，每行一个情景及对应的原始折现率。"
           }
         }
       }

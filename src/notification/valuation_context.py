@@ -70,6 +70,13 @@ def valuation_summary(config: Mapping) -> str:
         return ""
     oil = any("on_hit" in hit for hit in binding["valuation_hits"])
     lines = ["油价条件命中 · 估值结果" if oil else "估值价格线命中"]
+    if any(
+        hit.get("snapshot_ref", {}).get("reference")
+        for hit in binding["valuation_hits"]
+    ):
+        from ..valuation.reference import NOTICE, disclosure
+
+        lines[0] += " · " + NOTICE
     for hit in binding["valuation_hits"]:
         if "on_hit" in hit:
             lines.append(_oil_lines(hit))
@@ -79,7 +86,9 @@ def valuation_summary(config: Mapping) -> str:
         observed = hit["observed"]
         condition = hit["condition"]
         scenario = _SCENARIOS[condition["scenario"]]
-        rate = Decimal(str(condition["hurdle"])) * 100
+        reference = hit["snapshot_ref"].get("reference")
+        rate = Decimal(str(condition["rate" if reference else "hurdle"])) * 100
+        label = "参考折现率" if reference else "要求年回报率"
         currency = condition["currency"]
         stamp = _source_time(observed["observed_at"], stock.get("market"))
         # Newlines from the producer must not masquerade as another rule.
@@ -88,12 +97,14 @@ def valuation_summary(config: Mapping) -> str:
         # Preserve both prices exactly, including a boundary hit at full precision.
         line = (
             f"规则 #{rule['number']} · {name} {stock['symbol']} · "
-            f"{scenario} · 要求年回报率 {rate.normalize():f}%\n"
+            f"{scenario} · {label} {rate.normalize():f}%\n"
             f"命中价 {observed['last']} {currency} ≤ "
             f"阈值 {condition['value']} {currency} · {stamp}\n"
             f"估值依据 {basis} · "
             f"快照报价日 {hit['snapshot_ref']['quote_as_of']}"
         )
+        if reference:
+            line += "\n" + disclosure(hit["snapshot_ref"]["quality"])
         lines.append(line)
     return "\n\n".join(lines)
 

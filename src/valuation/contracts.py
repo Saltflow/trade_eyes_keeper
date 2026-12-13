@@ -14,7 +14,15 @@ from jsonschema import Draft202012Validator, FormatChecker
 from zoneinfo import ZoneInfo
 
 from ..data.market_calendar import resolve_market_data_cutoff
-from . import MAX_SYMBOLS, PROFILE_VERSION, VERSION, Rejected, profiles
+from . import (
+    EXPORT_VERSIONS,
+    MAX_SYMBOLS,
+    PROFILE_VERSION,
+    REFERENCE_VERSION,
+    Rejected,
+    profiles,
+    reference,
+)
 from .identity import resolve
 from .profile_audit import verify_audit
 
@@ -163,6 +171,15 @@ def read_receipt(
     try:
         _require(len(stdout.splitlines()) == 1)
         receipt = decode_object(stdout)
+        is_reference = receipt.get("reference") is True
+        if is_reference:
+            _require(
+                not exit_code
+                and receipt.get("schema") == reference.SCHEMA
+                and receipt.get("status") == "ok"
+                and receipt.get("producer_version") == REFERENCE_VERSION
+                and profile_hash is None
+            )
         if profile_hash is not None and not exit_code:
             _require(receipt.get("profile_hash") == profile_hash, "profile_mismatch")
         _require(
@@ -178,6 +195,7 @@ def read_receipt(
                 "error_code",
                 "message",
             }
+            | ({"reference", "schema"} if is_reference else set())
             | (
                 {"profile_hash"}
                 if profile_hash is not None and not exit_code
@@ -186,7 +204,7 @@ def read_receipt(
         )
         producer = receipt["producer_version"]
         _require(
-            producer in (VERSION, PROFILE_VERSION)
+            producer in EXPORT_VERSIONS
             and (version is None or version == producer)
             and (profile_hash is None or producer == PROFILE_VERSION),
             "version_mismatch",
@@ -468,19 +486,23 @@ def read_package(
         _require(digest is None or digest == actual, "hash_mismatch")
         env = decode_object(files["envelope"])
         _require(env["product"] == "stock", "product_unsupported")
+        is_reference = receipt.get("reference") is True
+        expected = profiles.EXPORT if profile is not None else "xborder.export/1"
         _require(
-            env["schema"]
-            == (profiles.EXPORT if profile is not None else "xborder.export/1")
+            env["schema"] == (reference.SCHEMA if is_reference else expected)
             and env["producer_version"] == receipt["producer_version"],
             "version_mismatch",
         )
         _require(env["symbol"] == receipt["symbol"], "identity_mismatch")
-        if profile is not None:
+        if is_reference:
+            _require(reference.VALIDATOR.is_valid(env))
+        elif profile is not None:
             _require(profiles.EXPORT_VALIDATOR.is_valid(env), "override_not_applied")
         else:
             _require(_EXPORT.is_valid(env))
         _require(
-            receipt["status"]
+            is_reference
+            or receipt["status"]
             == ("ok" if "base" in env["stock"]["scenarios"] else "unvalued")
         )
         for key in ("markdown", "raw"):
@@ -490,21 +512,24 @@ def read_package(
                 hashlib.sha256(files[key]).hexdigest() == artifact["sha256"],
                 "hash_mismatch",
             )
-        _require(bool(files["markdown"].decode("utf-8").strip()))
+        markdown = files["markdown"].decode("utf-8")
+        _require(bool(markdown.strip()))
         raw = decode_object(files["raw"])
-        _verify_raw(env, raw)
-        if profile is not None:
-            verify_audit(profile, receipt, env, raw, files["markdown"].decode("utf-8"))
+        if is_reference:
+            reference.verify(env, raw, markdown, now)
+            gaps = []
         else:
-            _require("profile_audit" not in raw, "profile_mismatch")
-        if cache is not None:
-            _check_known_versions(cache, raw["cache_manifest"])
-        gaps = _admit(env, raw, now)
+            _verify_raw(env, raw)
+            if profile is not None:
+                verify_audit(profile, receipt, env, raw, markdown)
+            else:
+                _require("profile_audit" not in raw, "profile_mismatch")
+            if cache is not None:
+                _check_known_versions(cache, raw["cache_manifest"])
+            gaps = _admit(env, raw, now)
         if report_inputs is not None:
             # Share the exact bytes validated above, never reopen a mutable path.
-            report_inputs.update(
-                envelope=env, bundle=raw, markdown=files["markdown"].decode("utf-8")
-            )
+            report_inputs.update(envelope=env, bundle=raw, markdown=markdown)
         return env, actual, gaps
     except Rejected:
         raise

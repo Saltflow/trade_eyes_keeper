@@ -1808,7 +1808,15 @@ class FeishuAssistant:
             elif context.get("valuation_preview"):
                 answer = valuation_trigger_tools.show_preview(self, context)
             elif failure := context.get("valuation_failure"):
-                answer = f"估值规则未提交（{failure['code']}）。{failure['message']}"
+                if failure["code"] in (
+                    "reference_rate_mismatch",
+                    "reference_rate_unsupported",
+                ):
+                    answer = failure["message"]
+                else:
+                    answer = (
+                        f"估值规则未提交（{failure['code']}）。{failure['message']}"
+                    )
             elif context.get("announcement_receipts"):
                 answer = self._committed_receipts(context)
                 if context.get("announcement_tool_failed"):

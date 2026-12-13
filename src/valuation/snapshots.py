@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from ..core.execution import ExecutionStore
-from . import REUSE, Rejected
+from . import REUSE, Rejected, reference
 from .contracts import read_package, read_receipt
 from .identity import resolve
 from .profiles import Profiles
@@ -148,6 +148,43 @@ class Snapshots:
 
     @staticmethod
     def _view(env: dict, row: dict, gaps: list, hit: bool) -> dict:
+        common = {
+            "schema": env["schema"],
+            "identity": {**resolve(env["symbol"]), "name": env["name"]},
+            "snapshot_id": row["id"],
+            "published_at": row["published_at"],
+            "envelope_sha256": row["digest"],
+            "model_fingerprint": row["fingerprint"],
+            "producer_version": env["producer_version"],
+            "currency": env["currency"],
+            "quote_as_of": env["quote_as_of"],
+            "cache_hit": hit,
+            "gaps": gaps,
+            "warnings": json.loads(row["receipt"])["warnings"],
+        }
+        if env["schema"] == reference.SCHEMA:
+            return dict(
+                common,
+                reference=True,
+                value_kind="reference",
+                source_count=len(env["quality"]["sources"]),
+                valuation_basis=env["quality"]["selected_route"],
+                model_version=None,
+                generated_at=None,
+                **{
+                    k: env[k]
+                    for k in (
+                        "quality",
+                        "unit",
+                        "price",
+                        "as_of",
+                        "source",
+                        "meaning",
+                        "reference_policy",
+                        "scenarios",
+                    )
+                },
+            )
         stock = env["stock"]
         extra = {}
         if audit := env.get("profile_audit"):
@@ -161,24 +198,13 @@ class Snapshots:
                 "evidence_ref": row["id"] + "#/profile_audit",
             }
         return {
+            **common,
             **extra,
-            "schema": env["schema"],
-            "identity": {**resolve(env["symbol"]), "name": env["name"]},
-            "snapshot_id": row["id"],
-            "published_at": row["published_at"],
             "source_count": len(env["sources"]),
-            "envelope_sha256": row["digest"],
-            "model_fingerprint": row["fingerprint"],
             "model_version": stock.get("model_version"),
             "generated_at": stock["generated_at"],
             "valuation_basis": stock["valuation_basis"],
             "value_kind": stock["value_kind"],
-            "producer_version": env["producer_version"],
-            "currency": env["currency"],
-            "quote_as_of": env["quote_as_of"],
-            "cache_hit": hit,
-            "gaps": gaps,
-            "warnings": json.loads(row["receipt"])["warnings"],
             "grid": env["hurdles"]["grid"],
             "scenarios": stock["scenarios"],
         }
@@ -208,14 +234,30 @@ class Snapshots:
             profile=saved.get("requested"),
             report_inputs=inputs,
         )
-        extra = {}
-        if saved:
+        if env["schema"] == reference.SCHEMA:
+            if occurrence_id:
+                raise Rejected("profile_mismatch")
             extra = {
-                "profile_id": profile_id,
-                "profile_hash": saved["profile_hash"],
-                "model_id": saved["model_id"],
-                "effective_overrides": env["profile_audit"]["effective_overrides"],
+                "schema": env["schema"],
+                "quality": env["quality"],
+                "sources": env["quality"]["sources"],
+                "as_of": env["as_of"],
             }
+        else:
+            extra = {
+                "sources": env["sources"],
+                "model_version": env["stock"].get("model_version"),
+                "generated_at": env["stock"]["generated_at"],
+            }
+        if saved:
+            extra.update(
+                {
+                    "profile_id": profile_id,
+                    "profile_hash": saved["profile_hash"],
+                    "model_id": saved["model_id"],
+                    "effective_overrides": env["profile_audit"]["effective_overrides"],
+                }
+            )
         if occurrence_id:
             extra["occurrence_id"] = occurrence_id
             projections = inputs["bundle"]["driver_model"].get("projections", {})
@@ -238,11 +280,8 @@ class Snapshots:
             "evidence": json.dumps(
                 {
                     **extra,
-                    "sources": env["sources"],
                     "gaps": gaps,
-                    "model_version": env["stock"].get("model_version"),
                     "quote_as_of": env["quote_as_of"],
-                    "generated_at": env["stock"]["generated_at"],
                 }
             ),
         }
@@ -264,6 +303,15 @@ class Snapshots:
 def select(view: dict, args: dict) -> dict:
     """Only filter published quote-currency values, preserving the original rate keys."""
     item = view.copy()
+    if view.get("reference"):
+        rows = view["scenarios"]
+        names = args.get("scenarios", reference.LABELS)
+        if "hurdles" in args and any(
+            args["hurdles"] != [rows[name]["rate"]] for name in names
+        ):
+            exc = Rejected("reference_rate_mismatch", message=reference.CLARIFY)
+            return dict(item, state=exc.state, error=exc.error)
+        return dict(item, state="ready", scenarios={k: rows[k] for k in names})
     grid = item.pop("grid")
     gaps = item["gaps"] = list(item["gaps"])
     scenarios = item.pop("scenarios")

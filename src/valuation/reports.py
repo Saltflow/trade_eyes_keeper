@@ -12,7 +12,7 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 
 from ..core.execution import JobSpec, ModuleDisabled, RunResult
-from . import FOREGROUND_SECONDS, TIMEOUT_SECONDS, Rejected
+from . import FOREGROUND_SECONDS, TIMEOUT_SECONDS, Rejected, reference
 from .artifacts import Archive, attachments, encode, sha
 from .contracts import result
 from .identity import resolve
@@ -76,16 +76,20 @@ class Reports:
             check()
             fetched = time.monotonic()
             context.progress("render")
-            from .renderer import render
-
-            view = build_view(context.run_id, snapshot, **inputs)
             root = self.archive.root
             root.mkdir(mode=0o700, parents=True, exist_ok=True)
             if root.resolve() != root.absolute():
                 raise Rejected("render_failed", "render")
             with tempfile.TemporaryDirectory(dir=root) as temp:
                 folder = Path(temp)
-                render(view, folder, deadline, context.cancel_event.is_set)
+                if snapshot.get("reference"):
+                    view = reference.report_view(context.run_id, snapshot)
+                    (folder / "report.md").write_bytes(inputs["markdown"].encode())
+                else:
+                    from .renderer import render
+
+                    view = build_view(context.run_id, snapshot, **inputs)
+                    render(view, folder, deadline, context.cancel_event.is_set)
                 timing = {
                     "input_seconds": fetched - start,
                     "render_seconds": time.monotonic() - fetched,
@@ -236,6 +240,8 @@ class Reports:
 
     def preview(self, scope, message, key, html, action, request) -> dict:
         manifest, _, checksum = self.archive.read(scope, key)
+        if manifest["template_version"] == reference.SCHEMA:
+            html = False
         token = "vr_" + uuid4().hex
         with self.store.connection() as db:
             db.execute(
@@ -243,6 +249,7 @@ class Reports:
                 (sha(token.encode()), scope, message, key, checksum, html, action),
             )
         data = {
+            **{k: manifest[k] for k in ("reference", "quality") if k in manifest},
             "report_id": key,
             "snapshot_id": manifest["snapshot_id"],
             "date": manifest["date"],

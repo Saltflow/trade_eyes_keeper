@@ -13,6 +13,7 @@ from ...valuation import MAX_SYMBOLS, Rejected, profiles
 from ...valuation.contracts import PARAMETERS, result, validate_request
 from ...valuation.identity import identify
 from ...valuation.jobs import ValuationJobs
+from ...valuation.reference import check_reference_request
 from ...valuation.runner import ExportRunner
 from .valuation_trigger_tools import INTENT
 
@@ -34,7 +35,7 @@ def schema() -> dict:
         "function": {
             "name": "valuation_get",
             "parameters": copy.deepcopy(PARAMETERS),
-            "description": "仅按本条消息点名的股票查询 XBorder。年率 7% 传 0.07。BRKB 须澄清。仅明确刷新传 refresh。排队或运行时告知 job_id，勿轮询。status/cancel 必须指定本人任务编号。逐项说明来源、日期、快照编号、缺口和拒估原因。不得代建规则或发送报告。",
+            "description": "仅按本条消息点名的股票查询 XBorder。年率 7% 传 0.07。BRKB 须澄清。BRK.B 参考估值按原档 rate/price 展示，注明 B 级、非完整内在价值、限制及拒算条件，不套统一 hurdle。悲观 9%、基准 7%、乐观 5%，冲突先澄清。仅明确刷新传 refresh。排队或运行时告知 job_id，勿轮询。status/cancel 必须指定本人任务编号。逐项说明来源、日期、快照编号、缺口和拒估原因。不得代建规则或发送报告。",
         },
     }
 
@@ -51,7 +52,8 @@ def assumption_schema() -> dict:
 
 
 _OIL = re.compile(
-    r"油价|实现油|realized[_ ]oil|brent|wti|BZ=F|CL=F|布伦特|原油|USD\s*/\s*bbl", re.IGNORECASE
+    r"油价|实现油|realized[_ ]oil|brent|wti|BZ=F|CL=F|布伦特|原油|USD\s*/\s*bbl",
+    re.IGNORECASE,
 )
 _OIL_UNIT = r"(?:USD\s*/\s*bbl|美[元金]\s*[/／每]\s*桶)"
 _OIL_VALUE = re.compile(r"\d+(?:\.\d+)?\s*" + _OIL_UNIT, re.IGNORECASE)
@@ -273,10 +275,25 @@ def invoke(
                         cancel=args["op"] == "cancel",
                     ),
                 )
-        return assistant.valuation.query(scope, request, args, context["message_id"])
+        response = assistant.valuation.query(
+            scope, request, args, context["message_id"]
+        )
+        for item in response["data"].get("items", []):
+            if item.get("reference"):
+                if args["op"] == "get":
+                    check_reference_request(
+                        context["original_text"], list(item["scenarios"])
+                    )
+                if item["state"] == "needs_clarification":
+                    context["valuation_failure"] = item["error"]
+        return response
     except Rejected as exc:
         data = {}
-        if exc.state == "needs_clarification":
+        if str(exc) in ("reference_rate_mismatch", "reference_rate_unsupported"):
+            context["valuation_failure"] = exc.error
+            if exc.state == "needs_clarification":
+                data = {"question": exc.error["message"]}
+        elif exc.state == "needs_clarification":
             data = {
                 "question": exc.error["message"],
                 "choices": ["现在试算", "只保存配方"],

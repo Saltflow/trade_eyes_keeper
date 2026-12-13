@@ -1,0 +1,105 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "scenario": {
+      "type": "object",
+      "properties": {
+        "price": {"type": "number", "exclusiveMinimum": 0},
+        "basis": {"type": "string", "pattern": "\\S"},
+        "rate": {"anyOf": [{"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}, {"type": "null"}]}
+      },
+      "required": ["price", "basis", "rate"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "schema": {"const": "xborder.reference/1"},
+    "product": {"enum": ["stock", "etf", "reit"]},
+    "producer_version": {"type": "string", "pattern": "\\S"},
+    "symbol": {"enum": ["BRK-B", "508091", "520550.SS", "588510.SS", "518660.SS", "G3B.SI"]},
+    "name": {"type": "string", "pattern": "\\S"},
+    "unit": {"type": "string", "pattern": "\\S"},
+    "currency": {"enum": ["CNY", "USD", "SGD"]},
+    "price": {"anyOf": [{"type": "number", "exclusiveMinimum": 0}, {"type": "null"}]},
+    "quote_as_of": {
+      "anyOf": [{"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}]}, {"type": "null"}]
+    },
+    "as_of": {"type": "string", "format": "date"},
+    "reference_policy": {"type": "string", "pattern": "\\S"},
+    "source": {"enum": ["reference-report-1", "etf_metrics"]},
+    "meaning": {"const": "仅供研究的参考区间，非买价、卖价或目标价，不构成交易建议。"},
+    "quality": {
+      "type": "object",
+      "properties": {
+        "grade": {"const": "B"},
+        "reference": {"const": true},
+        "reference_basis": {"type": "string", "pattern": "\\S"},
+        "selected_route": {
+          "enum": ["group_shareholder_return", "lifecycle_distributions", "official_nav", "partial_holdings", "sti_distribution"]
+        },
+        "limitations": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "\\S"}},
+        "reject_if": {"type": "array", "minItems": 1, "items": {"type": "string", "pattern": "\\S"}},
+        "as_of": {"type": "string", "format": "date"},
+        "sources": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {"type": "string", "pattern": "^https?://\\S+$"},
+              "source_date": {"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}]},
+              "date_basis": {"type": "string", "pattern": "\\S"},
+              "observed": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+              "sha256": {"anyOf": [{"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64}, {"type": "null"}]},
+              "origin": {"type": "string", "pattern": "\\S"}
+            },
+            "required": ["url", "source_date", "date_basis", "observed", "sha256", "origin"],
+            "additionalProperties": false
+          }
+        },
+        "coverage": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "verified_weight": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+        "residual_treatment": {"type": "string", "pattern": "\\S"}
+      },
+      "required": ["grade", "reference", "reference_basis", "selected_route", "limitations", "reject_if", "as_of", "sources"],
+      "additionalProperties": false
+    },
+    "scenarios": {
+      "type": "object",
+      "properties": {"low": {"$ref": "#/$defs/scenario"}, "base": {"$ref": "#/$defs/scenario"}, "high": {"$ref": "#/$defs/scenario"}},
+      "required": ["low", "base", "high"],
+      "additionalProperties": false
+    },
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "object",
+          "properties": {"path": {"const": "bundle.json"}, "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64}},
+          "required": ["path", "sha256"],
+          "additionalProperties": false
+        },
+        "markdown": {
+          "type": "object",
+          "properties": {
+            "path": {"const": "report.md"},
+            "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$", "maxLength": 64},
+            "sections": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "patternProperties": {"\\S": {"type": "integer", "minimum": 1}}
+            }
+          },
+          "required": ["path", "sha256", "sections"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["raw", "markdown"],
+      "additionalProperties": false
+    }
+  },
+  "required": ["schema", "product", "producer_version", "symbol", "name", "unit", "currency", "price", "quote_as_of", "as_of", "reference_policy", "source", "meaning", "quality", "scenarios", "artifacts"],
+  "additionalProperties": false
+}

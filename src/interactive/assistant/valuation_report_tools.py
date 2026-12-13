@@ -17,7 +17,7 @@ def schema() -> dict:
         "function": {
             "name": "valuation_report",
             "parameters": copy.deepcopy(PARAMETERS),
-            "description": "按已核实 snapshot_id 生成单股报告预览，find 按代码查本人本会话历史，resend_preview 重发原件预览。明确要求才附 HTML。confirm_send 仅独立原文确认，宿主处理。",
+            "description": "按已核实 snapshot_id 生成单股报告预览，find 按代码查本人本会话历史，resend_preview 重发原件预览。参考估值仅附原版 Markdown，普通股票明确要求才附 HTML。confirm_send 仅独立原文确认，宿主处理。",
         },
     }
 

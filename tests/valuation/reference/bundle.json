@@ -1,0 +1,710 @@
+{
+  "schema_version": "reference-report-1",
+  "code": "BRK-B",
+  "valuation_basis": "group_shareholder_return",
+  "as_of": "2026-12-13",
+  "unit": "USD/股",
+  "quality": {
+    "reference": true,
+    "reference_basis": "调整后集团盈利与账面权益，股息加净回购，固定 Class B 等价股本",
+    "limitations": [
+      "母公司现金依赖子公司上划，上划可持续性未证，保险资本留存未核。",
+      "回购自主非承诺，可能停止或减少，不等同股息。未验证未来回购资金上限。",
+      "用 FY2025 期末权益代理起始账面值，调整后盈利与三年平均回报持平，期末按账面回收。",
+      "参考估值非完整内在价值或交易保证。"
+    ],
+    "sources": [
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+        "sha256": "12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9",
+        "observed": "2026-10-28",
+        "source_date": "2026-12-13T11:56:56+00:00",
+        "date_basis": "抓取"
+      },
+      {
+        "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526083899/brka-20251231.htm",
+        "sha256": "7dc1620e5a7652ccc62a8e18b3f59a037eec854a6422b6278d2d9706622d964d",
+        "observed": "2025-12-31",
+        "source_date": "2026-12-13",
+        "date_basis": "抓取"
+      },
+      {
+        "url": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json",
+        "sha256": "ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c",
+        "observed": "2025-12-31",
+        "source_date": "2026-12-13T11:56:55+00:00",
+        "date_basis": "抓取"
+      },
+      {
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/BRK-B",
+        "sha256": "93444d681638dd23725d37b46af7846a745a4ee0a70682b2dea748f17a65a230",
+        "observed": "2026-12-11",
+        "source_date": "2026-12-13T11:56:55+00:00",
+        "date_basis": "抓取"
+      }
+    ],
+    "as_of": "2026-12-13",
+    "reject_if": [
+      "归母盈利、投资损益、权益或三年发行与回购证据缺失或错期",
+      "非美元、报价超过 4 天、封面距报价超过 45 天或等价股本未核",
+      "来源缺失、过期、刷新失败或三档不可复算"
+    ],
+    "policy": "参考估值 R15 v1（2026-12-13 研究假设）",
+    "grade": "B",
+    "status": "reference",
+    "reason": "仅供参考估值，适用以下限制",
+    "missing": [],
+    "selected_route": "group_shareholder_return",
+    "evidence": {
+      "summary": "参考估值 R15 v1（2026-12-13 研究假设），核对日 2026-12-13。调整后集团盈利与账面权益，股息加净回购，固定 Class B 等价股本。母公司现金依赖子公司上划，上划可持续性未证，保险资本留存未核。 回购自主非承诺，可能停止或减少，不等同股息。未验证未来回购资金上限。 用 FY2025 期末权益代理起始账面值，调整后盈利与三年平均回报持平，期末按账面回收。 参考估值非完整内在价值或交易保证"
+    },
+    "exception": false,
+    "paths": {}
+  },
+  "scenarios": {
+    "low": {
+      "rate": 0.09,
+      "pv_returns": 18527.977036853335,
+      "pv_book": 517093.2371755597,
+      "price": 252.11403826309595
+    },
+    "base": {
+      "rate": 0.07,
+      "pv_returns": 19839.770717269403,
+      "pv_book": 588664.5726787744,
+      "price": 286.4197370146936
+    },
+    "high": {
+      "rate": 0.05,
+      "pv_returns": 21301.569266952913,
+      "pv_book": 671783.3719943328,
+      "price": 326.2313716562906
+    }
+  },
+  "inputs": {
+    "annual": {
+      "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526083899/brka-20251231.htm",
+      "sha256": "7dc1620e5a7652ccc62a8e18b3f59a037eec854a6422b6278d2d9706622d964d",
+      "retrieved_at": "2026-12-13",
+      "period": "2025-12-31",
+      "currency": "USD",
+      "investment_gains_after_tax": 30737,
+      "adjusted_profit": 36231,
+      "returns": [
+        {
+          "year": 2023,
+          "dividend": 0,
+          "repurchase": 9171,
+          "cash_issuance": 0,
+          "noncash_issuance": 0
+        },
+        {
+          "year": 2024,
+          "dividend": 0,
+          "repurchase": 2918,
+          "cash_issuance": 0,
+          "noncash_issuance": 1045
+        },
+        {
+          "year": 2025,
+          "dividend": 0,
+          "repurchase": 0,
+          "cash_issuance": 0,
+          "noncash_issuance": 0
+        }
+      ]
+    },
+    "cover": {
+      "field": "dei:EntityCommonStockSharesOutstanding",
+      "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+      "authority": "reported_input",
+      "cik": "0001067983",
+      "share_class": "B",
+      "quote_date": "2026-12-11",
+      "companyfacts": {
+        "cik": 1067983,
+        "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json",
+        "authority": "cross_check_only",
+        "sha256": "ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c",
+        "weighted_average": [
+          {
+            "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+            "observation": {
+              "start": "2015-01-01",
+              "end": "2015-09-30",
+              "val": 1643118,
+              "accn": "0001193125-15-370187",
+              "fy": 2015,
+              "fp": "Q3",
+              "form": "10-Q",
+              "filed": "2015-11-06"
+            }
+          },
+          {
+            "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+            "observation": {
+              "start": "2015-07-01",
+              "end": "2015-09-30",
+              "val": 1643316,
+              "accn": "0001193125-15-370187",
+              "fy": 2015,
+              "fp": "Q3",
+              "form": "10-Q",
+              "filed": "2015-11-06",
+              "frame": "CY2015Q3"
+            }
+          }
+        ],
+        "comparison": "期间加权平均未拆股类，不能与时点 Class B 等同或代替该分母",
+        "stale": false,
+        "refresh_failed": false
+      },
+      "submissions": {
+        "url": "https://data.sec.gov/submissions/CIK0001067983.json",
+        "retrieved_at": "2026-12-13T11:56:53+00:00",
+        "from_cache": true,
+        "cache_sha256": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
+        "stale": false,
+        "refresh_failed": false
+      },
+      "form": "10-Q",
+      "filed": "2026-11-09",
+      "accession": "0001193125-26-452412",
+      "period": "2026-09-30",
+      "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+      "retrieved_at": "2026-12-13T11:56:56+00:00",
+      "from_cache": true,
+      "cache_sha256": "55f02612be405dcc5eaa135a4576cedfcbe0f47b68183fb8099f844f10bb5c93",
+      "stale": false,
+      "refresh_failed": false,
+      "sha256": "12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9",
+      "classes": {
+        "A": 480476,
+        "B": 1403805594
+      },
+      "raw_lines": {
+        "A": "Class A — 480,476 shares",
+        "B": "Class B — 1,403,805,594 shares"
+      },
+      "record_period": "2026-10-28",
+      "ratio": {
+        "conversion_b_per_a": 1500,
+        "distribution_b_per_a": 1500,
+        "note": 18,
+        "field": "brka:NumberOfSharesObtainableFromConvertingOneShareFromOneClassToAnotherClass",
+        "split": {
+          "effective_from": "2010-01-21",
+          "b_per_a": 1500,
+          "url": "https://www.sec.gov/Archives/edgar/data/1067983/000115752310000241/a6150737ex99_1.htm",
+          "sha256": "164966cc4a48a65164ac993a6148f7ac4b6fbe2427a77c60fc2a52b50c48a01e"
+        },
+        "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+        "effective_from": "2010-01-21"
+      },
+      "age_days": 44,
+      "max_age_days": 45,
+      "value": 2124519594,
+      "status": "ok",
+      "per_share_factor": 0.660763778298201,
+      "equivalent_b": 2124519594,
+      "disclosure": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。"
+    },
+    "book": 717419.0,
+    "profit": 66968.0,
+    "adjusted_profit": 36231.0,
+    "dividend": 0.0,
+    "net_repurchase": 3681.3333333333335,
+    "annual_return": 3681.3333333333335,
+    "fixed_shares": 2124519594,
+    "terminal_book": 945266.6666666667,
+    "years": 7,
+    "quote_date": "2026-12-11",
+    "quote": 560.72
+  },
+  "details": [
+    "百万美元。FY2025 归母 66968 − 税后投资损益 30737 = 36231，保留减值。",
+    "现金回购/现金发行/非现金发行为 2023 年 9171/0/0、2024 年 2918/0/1045、2025 年 0/0/0。三年平均现金股息 0 + 平均净回购 3681.3333。",
+    "固定分母 2,124,519,594 股。第 7 年末权益 = 717419 + 7 × (36231 − 3681.3333) = 945266.6667。逐年回报与年末权益分别折现后相加，再除以等价股数，不再缩股或另加现金。"
+  ],
+  "caveats": [
+    {
+      "code": "A02",
+      "severity": "warning",
+      "action": "use_disclosed_shares",
+      "status": "selected",
+      "trigger": "authority_priority",
+      "user_text": "固定等价股本，未核实至报价日。SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。",
+      "reason": "同日 SEC 封面按经济分配权折算，年度股数仅供核查",
+      "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+      "source_detail": {
+        "field": "dei:EntityCommonStockSharesOutstanding",
+        "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+        "authority": "reported_input",
+        "cik": "0001067983",
+        "share_class": "B",
+        "quote_date": "2026-12-11",
+        "companyfacts": {
+          "cik": 1067983,
+          "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json",
+          "authority": "cross_check_only",
+          "sha256": "ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c",
+          "weighted_average": [
+            {
+              "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+              "observation": {
+                "start": "2015-01-01",
+                "end": "2015-09-30",
+                "val": 1643118,
+                "accn": "0001193125-15-370187",
+                "fy": 2015,
+                "fp": "Q3",
+                "form": "10-Q",
+                "filed": "2015-11-06"
+              }
+            },
+            {
+              "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+              "observation": {
+                "start": "2015-07-01",
+                "end": "2015-09-30",
+                "val": 1643316,
+                "accn": "0001193125-15-370187",
+                "fy": 2015,
+                "fp": "Q3",
+                "form": "10-Q",
+                "filed": "2015-11-06",
+                "frame": "CY2015Q3"
+              }
+            }
+          ],
+          "comparison": "期间加权平均未拆股类，不能与时点 Class B 等同或代替该分母",
+          "stale": false,
+          "refresh_failed": false
+        },
+        "submissions": {
+          "url": "https://data.sec.gov/submissions/CIK0001067983.json",
+          "retrieved_at": "2026-12-13T11:56:53+00:00",
+          "from_cache": true,
+          "cache_sha256": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
+          "stale": false,
+          "refresh_failed": false
+        },
+        "form": "10-Q",
+        "filed": "2026-11-09",
+        "accession": "0001193125-26-452412",
+        "period": "2026-09-30",
+        "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+        "retrieved_at": "2026-12-13T11:56:56+00:00",
+        "from_cache": true,
+        "cache_sha256": "55f02612be405dcc5eaa135a4576cedfcbe0f47b68183fb8099f844f10bb5c93",
+        "stale": false,
+        "refresh_failed": false,
+        "sha256": "12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9",
+        "classes": {
+          "A": 480476,
+          "B": 1403805594
+        },
+        "raw_lines": {
+          "A": "Class A — 480,476 shares",
+          "B": "Class B — 1,403,805,594 shares"
+        },
+        "record_period": "2026-10-28",
+        "ratio": {
+          "conversion_b_per_a": 1500,
+          "distribution_b_per_a": 1500,
+          "note": 18,
+          "field": "brka:NumberOfSharesObtainableFromConvertingOneShareFromOneClassToAnotherClass",
+          "split": {
+            "effective_from": "2010-01-21",
+            "b_per_a": 1500,
+            "url": "https://www.sec.gov/Archives/edgar/data/1067983/000115752310000241/a6150737ex99_1.htm",
+            "sha256": "164966cc4a48a65164ac993a6148f7ac4b6fbe2427a77c60fc2a52b50c48a01e"
+          },
+          "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+          "effective_from": "2010-01-21"
+        },
+        "age_days": 44,
+        "max_age_days": 45,
+        "value": 2124519594,
+        "status": "ok",
+        "per_share_factor": 0.660763778298201,
+        "equivalent_b": 2124519594,
+        "disclosure": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。",
+        "display_text": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。 {\"field\": \"dei:EntityCommonStockSharesOutstanding\", \"source\": \"SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm\", \"authority\": \"reported_input\", \"cik\": \"0001067983\", \"share_class\": \"B\", \"quote_date\": \"2026-12-11\", \"companyfacts\": {\"cik\": 1067983, \"source\": \"https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json\", \"authority\": \"cross_check_only\", \"sha256\": \"ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c\", \"weighted_average\": [{\"concept\": \"WeightedAverageNumberOfSharesOutstandingBasic\", \"observation\": {\"start\": \"2015-01-01\", \"end\": \"2015-09-30\", \"val\": 1643118, \"accn\": \"0001193125-15-370187\", \"fy\": 2015, \"fp\": \"Q3\", \"form\": \"10-Q\", \"filed\": \"2015-11-06\"}}, {\"concept\": \"WeightedAverageNumberOfSharesOutstandingBasic\", \"observation\": {\"start\": \"2015-07-01\", \"end\": \"2015-09-30\", \"val\": 1643316, \"accn\": \"0001193125-15-370187\", \"fy\": 2015, \"fp\": \"Q3\", \"form\": \"10-Q\", \"filed\": \"2015-11-06\", \"frame\": \"CY2015Q3\"}}], \"comparison\": \"期间加权平均未拆股类，不能与时点 Class B 等同或代替该分母\", \"stale\": false, \"refresh_failed\": false}, \"submissions\": {\"url\": \"https://data.sec.gov/submissions/CIK0001067983.json\", \"retrieved_at\": \"2026-12-13T11:56:53+00:00\", \"from_cache\": true, \"cache_sha256\": \"a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e\", \"stale\": false, \"refresh_failed\": false}, \"form\": \"10-Q\", \"filed\": \"2026-11-09\", \"accession\": \"0001193125-26-452412\", \"period\": \"2026-09-30\", \"url\": \"https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm\", \"retrieved_at\": \"2026-12-13T11:56:56+00:00\", \"from_cache\": true, \"cache_sha256\": \"55f02612be405dcc5eaa135a4576cedfcbe0f47b68183fb8099f844f10bb5c93\", \"stale\": false, \"refresh_failed\": false, \"sha256\": \"12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9\", \"classes\": {\"A\": 480476, \"B\": 1403805594}, \"raw_lines\": {\"A\": \"Class A — 480,476 shares\", \"B\": \"Class B — 1,403,805,594 shares\"}, \"record_period\": \"2026-10-28\", \"ratio\": {\"conversion_b_per_a\": 1500, \"distribution_b_per_a\": 1500, \"note\": 18, \"field\": \"brka:NumberOfSharesObtainableFromConvertingOneShareFromOneClassToAnotherClass\", \"split\": {\"effective_from\": \"2010-01-21\", \"b_per_a\": 1500, \"url\": \"https://www.sec.gov/Archives/edgar/data/1067983/000115752310000241/a6150737ex99_1.htm\", \"sha256\": \"164966cc4a48a65164ac993a6148f7ac4b6fbe2427a77c60fc2a52b50c48a01e\"}, \"source\": \"https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm\", \"effective_from\": \"2010-01-21\"}, \"age_days\": 44, \"max_age_days\": 45, \"value\": 2124519594, \"status\": \"ok\", \"per_share_factor\": 0.660763778298201, \"equivalent_b\": 2124519594, \"disclosure\": \"SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。\"}"
+      },
+      "as_of": "年度 2025-12-31；直接披露报告期 2026-10-28",
+      "original_input": {
+        "period_end": {
+          "value": null,
+          "source": "SEC companyfacts 缺 Class B 年度股数，加权平均仅供核查",
+          "as_of": "2025-12-31",
+          "kind": "未知",
+          "authority": "cross_check_only",
+          "evidence": {}
+        },
+        "current": {
+          "value": 2124519594,
+          "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+          "as_of": "2026-10-28",
+          "record_period": "2026-10-28",
+          "kind": "SEC 双类股折算",
+          "authority": "reported_input",
+          "evidence": {
+            "field": "dei:EntityCommonStockSharesOutstanding",
+            "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+            "authority": "reported_input",
+            "cik": "0001067983",
+            "share_class": "B",
+            "quote_date": "2026-12-11",
+            "companyfacts": {
+              "cik": 1067983,
+              "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json",
+              "authority": "cross_check_only",
+              "sha256": "ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c",
+              "weighted_average": [
+                {
+                  "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+                  "observation": {
+                    "start": "2015-01-01",
+                    "end": "2015-09-30",
+                    "val": 1643118,
+                    "accn": "0001193125-15-370187",
+                    "fy": 2015,
+                    "fp": "Q3",
+                    "form": "10-Q",
+                    "filed": "2015-11-06"
+                  }
+                },
+                {
+                  "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+                  "observation": {
+                    "start": "2015-07-01",
+                    "end": "2015-09-30",
+                    "val": 1643316,
+                    "accn": "0001193125-15-370187",
+                    "fy": 2015,
+                    "fp": "Q3",
+                    "form": "10-Q",
+                    "filed": "2015-11-06",
+                    "frame": "CY2015Q3"
+                  }
+                }
+              ],
+              "comparison": "期间加权平均未拆股类，不能与时点 Class B 等同或代替该分母",
+              "stale": false,
+              "refresh_failed": false
+            },
+            "submissions": {
+              "url": "https://data.sec.gov/submissions/CIK0001067983.json",
+              "retrieved_at": "2026-12-13T11:56:53+00:00",
+              "from_cache": true,
+              "cache_sha256": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
+              "stale": false,
+              "refresh_failed": false
+            },
+            "form": "10-Q",
+            "filed": "2026-11-09",
+            "accession": "0001193125-26-452412",
+            "period": "2026-09-30",
+            "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+            "retrieved_at": "2026-12-13T11:56:56+00:00",
+            "from_cache": true,
+            "cache_sha256": "55f02612be405dcc5eaa135a4576cedfcbe0f47b68183fb8099f844f10bb5c93",
+            "stale": false,
+            "refresh_failed": false,
+            "sha256": "12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9",
+            "classes": {
+              "A": 480476,
+              "B": 1403805594
+            },
+            "raw_lines": {
+              "A": "Class A — 480,476 shares",
+              "B": "Class B — 1,403,805,594 shares"
+            },
+            "record_period": "2026-10-28",
+            "ratio": {
+              "conversion_b_per_a": 1500,
+              "distribution_b_per_a": 1500,
+              "note": 18,
+              "field": "brka:NumberOfSharesObtainableFromConvertingOneShareFromOneClassToAnotherClass",
+              "split": {
+                "effective_from": "2010-01-21",
+                "b_per_a": 1500,
+                "url": "https://www.sec.gov/Archives/edgar/data/1067983/000115752310000241/a6150737ex99_1.htm",
+                "sha256": "164966cc4a48a65164ac993a6148f7ac4b6fbe2427a77c60fc2a52b50c48a01e"
+              },
+              "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+              "effective_from": "2010-01-21"
+            },
+            "age_days": 44,
+            "max_age_days": 45,
+            "value": 2124519594,
+            "status": "ok",
+            "per_share_factor": 0.660763778298201,
+            "equivalent_b": 2124519594,
+            "disclosure": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。"
+          }
+        }
+      },
+      "replacement_input": 2124519594,
+      "affected": [
+        "参考估值分母"
+      ],
+      "share_basis": {
+        "annual": {
+          "value": null,
+          "source": "SEC companyfacts 缺 Class B 年度股数，加权平均仅供核查",
+          "as_of": "2025-12-31",
+          "kind": "未知",
+          "authority": "cross_check_only",
+          "evidence": {}
+        },
+        "current": {
+          "value": 2124519594,
+          "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+          "as_of": "2026-10-28",
+          "record_period": "2026-10-28",
+          "kind": "SEC 双类股折算",
+          "authority": "reported_input",
+          "evidence": {
+            "field": "dei:EntityCommonStockSharesOutstanding",
+            "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+            "authority": "reported_input",
+            "cik": "0001067983",
+            "share_class": "B",
+            "quote_date": "2026-12-11",
+            "companyfacts": {
+              "cik": 1067983,
+              "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json",
+              "authority": "cross_check_only",
+              "sha256": "ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c",
+              "weighted_average": [
+                {
+                  "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+                  "observation": {
+                    "start": "2015-01-01",
+                    "end": "2015-09-30",
+                    "val": 1643118,
+                    "accn": "0001193125-15-370187",
+                    "fy": 2015,
+                    "fp": "Q3",
+                    "form": "10-Q",
+                    "filed": "2015-11-06"
+                  }
+                },
+                {
+                  "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+                  "observation": {
+                    "start": "2015-07-01",
+                    "end": "2015-09-30",
+                    "val": 1643316,
+                    "accn": "0001193125-15-370187",
+                    "fy": 2015,
+                    "fp": "Q3",
+                    "form": "10-Q",
+                    "filed": "2015-11-06",
+                    "frame": "CY2015Q3"
+                  }
+                }
+              ],
+              "comparison": "期间加权平均未拆股类，不能与时点 Class B 等同或代替该分母",
+              "stale": false,
+              "refresh_failed": false
+            },
+            "submissions": {
+              "url": "https://data.sec.gov/submissions/CIK0001067983.json",
+              "retrieved_at": "2026-12-13T11:56:53+00:00",
+              "from_cache": true,
+              "cache_sha256": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
+              "stale": false,
+              "refresh_failed": false
+            },
+            "form": "10-Q",
+            "filed": "2026-11-09",
+            "accession": "0001193125-26-452412",
+            "period": "2026-09-30",
+            "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+            "retrieved_at": "2026-12-13T11:56:56+00:00",
+            "from_cache": true,
+            "cache_sha256": "55f02612be405dcc5eaa135a4576cedfcbe0f47b68183fb8099f844f10bb5c93",
+            "stale": false,
+            "refresh_failed": false,
+            "sha256": "12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9",
+            "classes": {
+              "A": 480476,
+              "B": 1403805594
+            },
+            "raw_lines": {
+              "A": "Class A — 480,476 shares",
+              "B": "Class B — 1,403,805,594 shares"
+            },
+            "record_period": "2026-10-28",
+            "ratio": {
+              "conversion_b_per_a": 1500,
+              "distribution_b_per_a": 1500,
+              "note": 18,
+              "field": "brka:NumberOfSharesObtainableFromConvertingOneShareFromOneClassToAnotherClass",
+              "split": {
+                "effective_from": "2010-01-21",
+                "b_per_a": 1500,
+                "url": "https://www.sec.gov/Archives/edgar/data/1067983/000115752310000241/a6150737ex99_1.htm",
+                "sha256": "164966cc4a48a65164ac993a6148f7ac4b6fbe2427a77c60fc2a52b50c48a01e"
+              },
+              "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+              "effective_from": "2010-01-21"
+            },
+            "age_days": 44,
+            "max_age_days": 45,
+            "value": 2124519594,
+            "status": "ok",
+            "per_share_factor": 0.660763778298201,
+            "equivalent_b": 2124519594,
+            "disclosure": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。"
+          }
+        },
+        "relative_difference": null,
+        "difference_basis": "年度校验值/Class B 等价股本-1",
+        "threshold": 0.1,
+        "authoritative_conflicts": [],
+        "share_source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+        "as_of": "2026-10-28",
+        "disclosure": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。",
+        "bridge": null,
+        "status": "selected",
+        "selected_value": 2124519594,
+        "selected_observation": {
+          "value": 2124519594,
+          "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+          "as_of": "2026-10-28",
+          "record_period": "2026-10-28",
+          "kind": "SEC 双类股折算",
+          "authority": "reported_input",
+          "evidence": {
+            "field": "dei:EntityCommonStockSharesOutstanding",
+            "source": "SEC EDGAR BRK-B 双类股封面与权利附注 10-Q 0001193125-26-452412 https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+            "authority": "reported_input",
+            "cik": "0001067983",
+            "share_class": "B",
+            "quote_date": "2026-12-11",
+            "companyfacts": {
+              "cik": 1067983,
+              "source": "https://data.sec.gov/api/xbrl/companyfacts/CIK0001067983.json",
+              "authority": "cross_check_only",
+              "sha256": "ecdd61c2ed055d8c38a9ba64cd3135a27f94580d3a35eba1aad6bd8352f7896c",
+              "weighted_average": [
+                {
+                  "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+                  "observation": {
+                    "start": "2015-01-01",
+                    "end": "2015-09-30",
+                    "val": 1643118,
+                    "accn": "0001193125-15-370187",
+                    "fy": 2015,
+                    "fp": "Q3",
+                    "form": "10-Q",
+                    "filed": "2015-11-06"
+                  }
+                },
+                {
+                  "concept": "WeightedAverageNumberOfSharesOutstandingBasic",
+                  "observation": {
+                    "start": "2015-07-01",
+                    "end": "2015-09-30",
+                    "val": 1643316,
+                    "accn": "0001193125-15-370187",
+                    "fy": 2015,
+                    "fp": "Q3",
+                    "form": "10-Q",
+                    "filed": "2015-11-06",
+                    "frame": "CY2015Q3"
+                  }
+                }
+              ],
+              "comparison": "期间加权平均未拆股类，不能与时点 Class B 等同或代替该分母",
+              "stale": false,
+              "refresh_failed": false
+            },
+            "submissions": {
+              "url": "https://data.sec.gov/submissions/CIK0001067983.json",
+              "retrieved_at": "2026-12-13T11:56:53+00:00",
+              "from_cache": true,
+              "cache_sha256": "a606a971fbcf45df3afa5175e865b09e375adb7bd3d1b39997b34aca05f0891e",
+              "stale": false,
+              "refresh_failed": false
+            },
+            "form": "10-Q",
+            "filed": "2026-11-09",
+            "accession": "0001193125-26-452412",
+            "period": "2026-09-30",
+            "url": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+            "retrieved_at": "2026-12-13T11:56:56+00:00",
+            "from_cache": true,
+            "cache_sha256": "55f02612be405dcc5eaa135a4576cedfcbe0f47b68183fb8099f844f10bb5c93",
+            "stale": false,
+            "refresh_failed": false,
+            "sha256": "12e6dcafe5ea450d62fdc93087f1fa00f52357dc9ad12996b76bc9ac931e4ff9",
+            "classes": {
+              "A": 480476,
+              "B": 1403805594
+            },
+            "raw_lines": {
+              "A": "Class A — 480,476 shares",
+              "B": "Class B — 1,403,805,594 shares"
+            },
+            "record_period": "2026-10-28",
+            "ratio": {
+              "conversion_b_per_a": 1500,
+              "distribution_b_per_a": 1500,
+              "note": 18,
+              "field": "brka:NumberOfSharesObtainableFromConvertingOneShareFromOneClassToAnotherClass",
+              "split": {
+                "effective_from": "2010-01-21",
+                "b_per_a": 1500,
+                "url": "https://www.sec.gov/Archives/edgar/data/1067983/000115752310000241/a6150737ex99_1.htm",
+                "sha256": "164966cc4a48a65164ac993a6148f7ac4b6fbe2427a77c60fc2a52b50c48a01e"
+              },
+              "source": "https://www.sec.gov/Archives/edgar/data/1067983/000119312526452412/brka-20260930.htm",
+              "effective_from": "2010-01-21"
+            },
+            "age_days": 44,
+            "max_age_days": 45,
+            "value": 2124519594,
+            "status": "ok",
+            "per_share_factor": 0.660763778298201,
+            "equivalent_b": 2124519594,
+            "disclosure": "SEC 10-Q（2026-11-09 申报）封面 2026-10-28 Class A 480,476 股、Class B 1,403,805,594 股，按附注 18 的 1 A = 1,500 B（2010-01-21 起）折算为 Class B 等价权益 2,124,519,594 股。投票权比例不用于估值。观察日距报价日 2026-12-11 共 44 天，上限 45 天。集团价值不变时，相对折算前分母，每股值下降 33.92%（分母敏感性）。"
+          }
+        },
+        "reason": "同日 SEC 封面按经济分配权折算，年度股数仅供核查",
+        "uses": {
+          "historical": "历史EPS/BVPS保留各期披露值，不用当前股数回填；基本EPS可能为加权平均口径",
+          "current": "市值、当前PE/PB、TTM EPS、当前中枢价与估值起始分母采用 Class B 等价股本"
+        }
+      },
+      "policy": "XBorder 股数权威分级 v2 / 2026-12-02（用户指定；10%仅为推算校验降级门槛）"
+    },
+    {
+      "code": "R15",
+      "severity": "warning",
+      "action": "reference_only",
+      "status": "reference",
+      "user_text": "参考估值 B。仅供参考估值，适用以下限制。参考估值 R15 v1（2026-12-13 研究假设），核对日 2026-12-13。调整后集团盈利与账面权益，股息加净回购，固定 Class B 等价股本。母公司现金依赖子公司上划，上划可持续性未证，保险资本留存未核。 回购自主非承诺，可能停止或减少，不等同股息。未验证未来回购资金上限。 用 FY2025 期末权益代理起始账面值，调整后盈利与三年平均回报持平，期末按账面回收。 参考估值非完整内在价值或交易保证。",
+      "affected": [
+        "参考区间"
+      ],
+      "as_of": "2026-12-13",
+      "reason": "仅供参考估值，适用以下限制",
+      "source": "参考估值 R15 v1（2026-12-13 研究假设）"
+    }
+  ],
+  "status": "reference",
+  "target": {
+    "company": "BRK-B",
+    "name": "BERKSHIRE HATHAWAY INC",
+    "price_currency": "USD",
+    "financial_currency": "USD",
+    "current_price": 560.72,
+    "current_price_date": "2026-12-11"
+  },
+  "valuations": {}
+}
