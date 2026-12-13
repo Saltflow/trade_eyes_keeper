@@ -1,8 +1,8 @@
 # Pi Agent 按需调用 XBorder
 
-2026-12-13 · 首版设计 · Q1–Q28 已采纳 · **P1–P5 与 P7 已在本地和仓库实现，未生产部署、未实投**
+2026-12-13 · 首版设计 · Q1–Q28 已采纳 · **P1–P5、P7、P8 已在本地和仓库实现，未生产部署、未实投**
 
-当前实施基线为 TEK P7 `30e55a67` 和 XBorder 1.7.1（`8d93324`，标签 `v1.7.1`）。本机 DSH 已安装 1.7.1。下文保留首版设计与验收条件，原设计基线为 TEK `22a39bcc` 和 XBorder 1.5.1。
+当前实施基线为 TEK P8 `fb82ea10` 和 XBorder 1.7.2（`be2fe58`，标签 `v1.7.2`）。本机 DSH 已安装 1.7.2。下文保留首版设计与验收条件，原设计基线为 TEK `22a39bcc` 和 XBorder 1.5.1。
 
 **首版须通过 P1–P5 全部验收。** 用户可以查询估值、挂静态价格线、取得专业报告、按指定假设试算，也可以在原油行情满足条件时才启动估值。P1–P5 表示依赖顺序。未打通正式配方导出或真实油价来源时，首版仍未完成。
 
@@ -16,10 +16,13 @@
 | P4b `bc71f3aa` | `valuation_assumption` 保存固定实现油价配方或立即试算，核对 1.6.0 的逐期生效证据 |
 | P5 `97495a31` | 复用 P2 两个工具管理 Brent/WTI 条件，首次有效命中后才为 00883 提交一次估值 |
 | P7 `30e55a67` | 接入 [xborder.reference/1](xborder_reference_v1.schema.json)，支持 BRK.B 参考估值查询、原版报告和逐档静态价格线 |
+| P8 `fb82ea10` | 12 只基金通过 `valuation_get` 估值查询、缓存复读和 `valuation_report` 报告验收。8 只使用 [xborder.export/3](xborder_export_v3.schema.json)，4 只境内 ETF 沿用 [xborder.export/1](xborder_export_v1.schema.json) |
 
 **BRK.B（BRK-B）** 在 P7 快照中已从 `unvalued` 变为 B 级参考估值（reference B），非完整内在价值。悲观、基准、乐观分别为 252.114038、286.419737、326.231372 USD/股，对应折现率 9%、7%、5%。只有基准档对应 7%，不能按统一的 7% `hurdle` 读取三档。
 
-**覆盖范围。** 监控池有 26 个标的。TEK 估值入口仅接入普通股票估值、BRK.B 参考估值、股票静态价格线和 00883 油价条件。ETF、REIT、黄金尚未接入，不能据监控池行数推断全部可触发。
+**基金估值。** 508091 REIT 的 B 级参考估值为悲观 2.308552、基准 2.663208、乐观 3.119601 CNY/份。黄金 ETF 518660 仅有净值参考，返回 `not_valued`。历史不足或无估值时明确拒绝，不补价。
+
+**触发范围。** 监控池有 26 个标的，估值触发器仅支持股票静态价格线和 00883 油价条件。ETF、REIT 均未接入触发器。基金查询和报告标明 `trigger_supported=false`，不显示可挂线选项。挂线预览返回 `unsupported`（`fund_trigger_unsupported`），不生成提案或确认令牌。
 
 **生产状态。** TEK 未生产部署，`valuation` 默认关闭，生产未启用。XBorder 未部署到 Linux `/opt`。飞书、邮件和 Telegram 均未实投。P5 已回放，尚未观察到油价自然命中。各阶段证据与未完成项见[实施记录](../development/pi_xborder_implementation_20261213.md)。
 
@@ -29,12 +32,12 @@
 
 | 入口 | 允许的动作 | 明确禁止 |
 |---|---|---|
-| 主动询问、生成报告、请求挂估值线、明确刷新 | 按用户点名的股票查合格快照，必要时逐只调用 export | 扫描全池、自动递归估值同行、添加监控标的 |
+| 主动询问、生成报告、明确刷新，或请求挂股票估值线 | 按用户点名的股票、ETF 或 REIT 查合格快照，必要时逐只调用 export | 基金挂线、扫描全池、自动递归估值同行、添加监控标的 |
 | 已确认静态价格线 | TEK 采行情并比较，命中后取冻结证据生成完整报告 | 轮询、命中、过期、模型升级时重算估值 |
 | 已确认的油价条件 | TEK 仅采约定原油序列，首次有效命中后启动一次指定估值 | 挂规则时试算、每天估值、重复命中重新计算 |
 | 定时任务、日报、简报、启动、缓存失效 | 正常执行原有工作，可读取已绑定的命中证据 | 创建每日估值批次、预热、静默刷新或全池估值附页 |
 
-首版产品为**股票**。不做交易、策略调整、持仓写入、动态估值线，亦不恢复独立提醒。已有 ETF、REIT 导出能力不等于本入口接受它们。[日级整合草案](xborder_integration.md)中的三产品、日级消费和全池展示属于另一范围。此处按最新决策限定 Pi 入口，沿用[导出字段字典](xborder_export_v1.md)及 [v1 Schema](xborder_export_v1.schema.json) 的数据含义。24 小时复用、数据准入、90 天规则有效期是三项独立判断。
+首版仅支持股票，P8 将按需查询和报告扩展至 ETF、REIT。不做交易、策略调整、持仓写入、动态估值线，亦不恢复独立提醒。[日级整合草案](xborder_integration.md)中的日级消费和全池展示属于另一范围。v1 数据含义见[导出字段字典](xborder_export_v1.md)及 [v1 Schema](xborder_export_v1.schema.json)。24 小时复用、数据准入、90 天规则有效期是三项独立判断。
 
 ### 1.2 三方职责
 
@@ -70,7 +73,7 @@
   "properties": {
     "op": {"enum": ["get", "status", "cancel"]},
     "symbols": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "maxItems": 5, "uniqueItems": true},
-    "product": {"const": "stock"},
+    "product": {"enum": ["stock", "etf", "reit"], "default": "stock"},
     "scenarios": {"type": "array", "items": {"enum": ["low", "base", "high"]}, "minItems": 1, "uniqueItems": true},
     "hurdles": {"type": "array", "items": {"type": "number"}, "minItems": 1, "uniqueItems": true},
     "refresh": {"type": "boolean", "default": false},
@@ -84,6 +87,8 @@
 ```
 
 `get` 默认请求股票全部可用情景和原件利率档。年率 7% 传 0.07。选择器只过滤已有输出，不能改变估值或临时加入门槛。显式刷新才传 `--refresh`。返回逐标的身份、快照、价格矩阵及缺口，或异步任务。只读查询和用户撤销自己的未完成手动任务无需二次确认。取消不撤回已送达消息，不删除规则，不取消他人共享计算。受管命中任务不可由此取消。
+
+基金查询每次指定一种产品，例如 `{"op":"get","product":"reit","symbols":["508091"]}` 或 `{"op":"get","product":"etf","symbols":["159655","510300","515180"]}`。结果读取 `data.items[].fund`。`scenarios` 和 `hurdles` 分别筛选已发布的情景和门槛，未发布的门槛率返回 `fund_rate_unsupported`。
 
 错误包括 `identity_ambiguous`、`product_unsupported`、`hurdle_missing`、`stale_source`、`job_not_found` 和 `not_cancellable`。
 
@@ -112,7 +117,9 @@
 }
 ```
 
-先由 get 或 assumption 取得快照。prepare 仅生成草稿，预览显示内容摘要、缩略图、数据时点、附件清单、原会话和一次性令牌。find 只列当前授权范围的历史记录。resend_preview 绑定原文件和原日期，不重算。confirm_send 必须经过 §2.6 原文校验。每次正式发送含摘要、关键图和 PDF，明确要求时附 HTML。
+先由 get 或 assumption 取得快照。prepare 仅生成草稿。普通股票报告预览显示内容摘要、缩略图、数据时点、附件清单、原会话和一次性令牌，正式发送含摘要、关键图和 PDF，明确要求时附 HTML。find 只列当前授权范围的历史记录。resend_preview 绑定原文件和原日期，不重算。confirm_send 必须经过 §2.6 原文校验。
+
+基金报告用查询返回的 `snapshot_id` 读取完整快照，预览列出三档、门槛口径和限制。附件仅为同一快照中经 SHA-256 核验的 XBorder 原版 `report.md`，不重算。
 
 错误包括 `snapshot_invalid`、`render_failed`、`artifact_missing`、`confirmation_expired`、`delivery_unknown`。PDF 失败保留计算结果，不伪报完整报告已生成。
 

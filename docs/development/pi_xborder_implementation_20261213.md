@@ -1,8 +1,8 @@
-# Pi/XBorder P1–P5 与 P7 实施记录
+# Pi/XBorder P1–P5、P7 与 P8 实施记录
 
 2026-12-13 · [首版设计与验收条件](../design/pi_xborder_agent.md) · [分阶段开发记录](../llm/proj4llm.md)
 
-**TEK P7 `30e55a67` 已在本地和仓库接入 XBorder 1.7.1 的 BRK.B 参考估值。** 本机 DSH 已安装 1.7.1。TEK 未生产部署，生产未启用估值，XBorder 未部署到 Linux `/opt`。飞书、邮件和 Telegram 均未真实投递。P5 已做受控回放，尚未观察到油价自然命中。
+**TEK P8 `fb82ea10` 已接入 XBorder 1.7.2 的基金估值查询和报告，基金触发器尚未接入。** 本机 DSH 已安装 1.7.2。TEK 未生产部署，生产未启用估值，XBorder 未部署到 Linux `/opt`。飞书、邮件和 Telegram 均未真实投递。P5 已做受控回放，尚未观察到油价自然命中。
 
 ## 1. 交付清单
 
@@ -16,6 +16,7 @@ P1–P5 交付时核对的 TEK 远端 `master` 为 `97495a31`。P7 沿用原有�
 | P4b `bc71f3aa` | `valuation_assumption` 的 `prepare_profile` 只查能力并保存配方，`evaluate` 才发起试算。默认任务与配方任务隔离，核验失败不回退默认模型 | `valuation/profiles.py`、`valuation/profile_audit.py`、`valuation/runner.py`、`valuation/contracts.py` |
 | P5 `97495a31` | 复用 P2 工具创建 `oil_price` 条件，仅支持 00883。首次有效命中才按事件提交一次刷新估值。外部油价只作触发条件，固定公司实现油价须另选配方 | `data/oil_prices.py`、`triggers/runtime.py`、`triggers/store.py`、`valuation/oil_events.py` |
 | P7 `30e55a67` | 接收 [xborder.reference/1](../design/xborder_reference_v1.schema.json)，支持 BRK.B 参考估值查询、原版报告、逐档价格线与命中摘要 | `valuation/` 下的 contracts、reference、snapshots、reports、triggers，`notification/valuation_context.py` |
+| P8 `fb82ea10` | `valuation_get` 支持 ETF、REIT 查询和缓存复读，`valuation_report` 按完整快照预览并附原版 Markdown。基金挂线返回 `unsupported` | `valuation/` 下的 funds、contracts、identity、snapshots、reports、triggers |
 
 ### P4a · XBorder 独立版本
 
@@ -25,9 +26,14 @@ P1–P5 交付时核对的 TEK 远端 `master` 为 `97495a31`。P7 沿用原有�
 
 ### P7 · XBorder 1.7.1 与 TEK 兼容范围
 
-- XBorder `8d93324` 对应标签 `v1.7.1`。发布包 `dist/dsh-xborder-1.7.1.tgz` 的 SHA-256 为 `63c2bf1d9a1c0a4dd511f6b287c6555edd765516f11723631571c68591db4289`。本机 DSH `desktop` profile 已安装 `dsh-xborder` 1.7.1。TEK 另行指定解释器和引擎目录。
-- TEK 普通股票导出接受 1.5.1、1.6.0、1.7.1。独立参考契约仅接入 1.7.1 的 BRK.B。油价配方仍按 P4 的 1.6.0 能力与模型指纹核验。
+- XBorder `8d93324` 对应标签 `v1.7.1`。发布包 `dist/dsh-xborder-1.7.1.tgz` 的 SHA-256 为 `63c2bf1d9a1c0a4dd511f6b287c6555edd765516f11723631571c68591db4289`。P7 验收时本机 DSH `desktop` profile 使用 `dsh-xborder` 1.7.1。
+- P7 时普通股票导出接受 1.5.1、1.6.0、1.7.1。独立参考契约仅接入 1.7.1 的 BRK.B。油价配方仍按 P4 的 1.6.0 能力与模型指纹核验。
 - `valuation_get` 返回 `value_kind=reference`、质量说明及每档的 `price/rate/basis`。`valuation_report` 展示限制和拒算条件，仅附校验过摘要的原版 [report.md](../../tests/valuation/reference/report.md)，不生成普通股票图表、HTML 或 PDF。
+
+### P8 · XBorder 1.7.2 与基金导出契约
+
+- XBorder `be2fe58` 对应标签 `v1.7.2`。本机 DSH 已安装 `dsh-xborder` 1.7.2，安装包 SHA-256 为 `2276a19d6a118f4d1ecee9008b30b410128b04ca1e50046b2b5a3790d5185328`。TEK 运行时另行指定 Python 解释器和引擎目录。
+- TEK 从两种导出契约读取基金估值，查询结果写入 `data.items[].fund`。普通股票继续使用 `export/1`，BRK.B 的 `reference/1` 接受 1.7.1 和 1.7.2，油价配方版本约束不变。
 
 ## 2. 验收证据
 
@@ -35,6 +41,7 @@ P1–P5 交付时核对的 TEK 远端 `master` 为 `97495a31`。P7 沿用原有�
 
 | 范围 | 结果 |
 |---|---|
+| TEK P8 [tests/valuation](../../tests/valuation/) | 312 passed |
 | TEK P7 [tests/valuation](../../tests/valuation/) | 264 passed |
 | TEK P1–P5 [tests/valuation](../../tests/valuation/) | 230 passed |
 | TEK P1–P5 联合回归（Node 24） | 1159 passed, 1 skipped |
@@ -54,6 +61,20 @@ P4a/P4b 使用 1.6.0 和港股 `0883.HK` 的真实资料，报价日为 2026-12-
 | 乐观 | 37.2875 | 19.8187 | 37.2875 |
 
 三个情景各 7 期，共 21 条实现油价均为 50 USD/bbl。引擎按披露锚 66.47 换算系数 `50 / 66.47`，残余储量期继承末年影响。独立复核三次计算的 5%、7%、9% 共 27 个价格，最大相对误差小于 `5e-16`。
+
+### P8 · 12 只基金的查询、报告与拒绝边界
+
+下表中的 12 只基金均通过估值查询、缓存复读和报告预览，附件 `report.md` 与同一快照的 XBorder 原件逐字节一致。P8 还验证了 601318 和 BRK.B 的查询结果。见[封存导出](../../tests/valuation/funds/)和[基金回放测试](../../tests/valuation/test_funds.py)。
+
+| 导出契约 | 数量 | 标的 |
+|---|---:|---|
+| [xborder.export/3](../design/xborder_export_v3.schema.json) | 8 | REIT 为 508091、C38U.SI。ETF 为 159655.SZ、520550.SS、520650.SS、588510.SS、G3B.SI、VOO |
+| [xborder.export/1](../design/xborder_export_v1.schema.json) 的 ETF 分支 | 4 | 境内 ETF 为 510300.SS、510500.SS、512810.SS、515180.SS |
+
+508091 REIT 的 B 级参考估值按原始折现率列示，单位为 CNY/份。悲观档（9%）为 **2.308552**，基准档（7%）为 **2.663208**，乐观档（5%）为 **3.119601**。
+
+- **拒估。** 黄金 ETF 518660 仅有净值参考，返回 `unsupported`（`not_valued`），不生成估值快照，不计入上述 12 只。指数历史不足、无法核验或上游无估值时明确拒绝，不补价。
+- **拒绝挂线。** ETF、REIT 查询和报告均标明 `trigger_supported=false`，不显示可挂线选项。即使套用股票规则，预览也返回 `unsupported`（`fund_trigger_unsupported`），生成 0 个提案，不签发挂线确认令牌。
 
 ### P7 · BRK.B 参考估值与 601318 标准估值
 
@@ -89,7 +110,7 @@ BRK.B（规范代码 `BRK-B`）的[参考快照](../../tests/valuation/reference
 - **部署和投递**仍需在目标 Linux 环境验证独立引擎、中文字体、Chromium、完整报告质量检查与各渠道回执。手动报告仅发原飞书会话，受管规则使用全部已启用渠道。离线完成状态无法证明送达。
 - **油价源**使用 Yahoo 自行换月的近月连续期货，不能当作现货或指定交割月。上线前需核实使用与分发许可、持续可用性、延迟、时段和换月行为。缺失、陈旧、未来或换月不明的样本不能触发。P5 仍待观察自然命中。
 - **BRK-B** 仍需核实同股类实时行情。设计 §9.2 要求悲观、基准两档均按 7% 取价，P7 的 9% 与 7% 双线回放不能满足该条件。不得插值补档。
-- **监控池**有 26 个标的，不能据此认定全部可触发。TEK 估值入口仅支持普通股票估值、BRK.B 参考估值、股票静态价格线和 00883 油价条件。ETF、REIT、黄金尚未接入。
+- **监控池**有 26 个标的，不能据此认定全部可触发。估值触发范围仍限股票静态价格线和 00883 油价条件。P8 的 ETF、REIT 验收仅覆盖查询、报告及拒绝挂线等边界。
 
 ## 4. 启用与回滚方式（本次未执行）
 
