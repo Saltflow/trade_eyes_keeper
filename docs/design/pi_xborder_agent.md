@@ -1,8 +1,8 @@
 # Pi Agent 按需调用 XBorder
 
-2026-12-13 · 首版设计 · Q1–Q28 已采纳 · **P1–P5 已实现（本地/仓库），未生产部署、未实投**
+2026-12-13 · 首版设计 · Q1–Q28 已采纳 · **P1–P5 与 P7 已在本地和仓库实现，未生产部署、未实投**
 
-实施基线为 TEK `master@97495a31`（已推送）和独立包 `dsh-plugins/packages/xborder` 1.6.0（P4a `f6767c6`，标签 `v1.6.0`）。下文保留首版设计与验收条件，原设计基线为 TEK `22a39bcc` 和 XBorder 1.5.1。
+当前实施基线为 TEK P7 `30e55a67` 和 XBorder 1.7.1（`8d93324`，标签 `v1.7.1`）。本机 DSH 已安装 1.7.1。下文保留首版设计与验收条件，原设计基线为 TEK `22a39bcc` 和 XBorder 1.5.1。
 
 **首版须通过 P1–P5 全部验收。** 用户可以查询估值、挂静态价格线、取得专业报告、按指定假设试算，也可以在原油行情满足条件时才启动估值。P1–P5 表示依赖顺序。未打通正式配方导出或真实油价来源时，首版仍未完成。
 
@@ -15,8 +15,13 @@
 | P3 `c433d661` | `valuation_report` 生成专业报告草稿、查找归档、确认发送或重发 |
 | P4b `bc71f3aa` | `valuation_assumption` 保存固定实现油价配方或立即试算，核对 1.6.0 的逐期生效证据 |
 | P5 `97495a31` | 复用 P2 两个工具管理 Brent/WTI 条件，首次有效命中后才为 00883 提交一次估值 |
+| P7 `30e55a67` | 接入 [xborder.reference/1](xborder_reference_v1.schema.json)，支持 BRK.B 参考估值查询、原版报告和逐档静态价格线 |
 
-TEK 生产未部署，`valuation` 默认关闭，生产未启用。XBorder 未部署到 Linux `/opt`。飞书、邮件和 Telegram 均未实投。BRK-B 仍为 `unvalued`，P5 已回放，尚未观察到自然命中。各阶段证据与未完成项见[实施记录](../development/pi_xborder_implementation_20261213.md)。
+**BRK.B（BRK-B）** 在 P7 快照中已从 `unvalued` 变为 B 级参考估值（reference B），非完整内在价值。悲观、基准、乐观分别为 252.114038、286.419737、326.231372 USD/股，对应折现率 9%、7%、5%。只有基准档对应 7%，不能按统一的 7% `hurdle` 读取三档。
+
+**覆盖范围。** 监控池有 26 个标的。TEK 估值入口仅接入普通股票估值、BRK.B 参考估值、股票静态价格线和 00883 油价条件。ETF、REIT、黄金尚未接入，不能据监控池行数推断全部可触发。
+
+**生产状态。** TEK 未生产部署，`valuation` 默认关闭，生产未启用。XBorder 未部署到 Linux `/opt`。飞书、邮件和 Telegram 均未实投。P5 已回放，尚未观察到油价自然命中。各阶段证据与未完成项见[实施记录](../development/pi_xborder_implementation_20261213.md)。
 
 ## 1. 已定决策与适用边界
 
@@ -127,11 +132,13 @@ TEK 生产未部署，`valuation` 默认关闭，生产未启用。XBorder 未�
       "type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true,
       "items": {
         "type": "object", "additionalProperties": false,
-        "required": ["snapshot_id", "scenarios", "hurdle"],
+        "required": ["snapshot_id", "scenarios"],
+        "oneOf": [{"required": ["hurdle"]}, {"required": ["rate"]}],
         "properties": {
           "snapshot_id": {"type": "string", "minLength": 1},
           "scenarios": {"type": "array", "items": {"enum": ["low", "base", "high"]}, "minItems": 1, "uniqueItems": true},
-          "hurdle": {"type": "number"}
+          "hurdle": {"type": "number"},
+          "rate": {"type": "number", "description": "仅限参考估值，每行一个情景及对应的原始折现率。"}
         }
       }
     },
@@ -180,7 +187,9 @@ TEK 生产未部署，`valuation` 默认关闭，生产未启用。XBorder 未�
 }
 ```
 
-lines 每项为一个标的快照与一个利率，展开情景形成子规则。股价阈值没有可填字段，必须由 TEK 从快照取。油价条件来自用户，series_id 必须匹配授权数据目录。默认 once。edge 默认冷却 86400 秒，范围沿用 TEK 现行规则校验。修改和续期显示完整新旧差异，暂停、恢复、删除显示影响范围。已过期或不可比规则禁止直接恢复。
+`lines` 中普通股票按 `hurdle` 展开情景形成子规则。P7 参考估值每行只传一个情景及其原始折现率 `rate`，阈值取自 `scenarios.<情景>.price`。两种路径均由 TEK 从快照取价，不能手填股价阈值。
+
+油价条件来自用户，series_id 必须匹配授权数据目录。默认 once。edge 默认冷却 86400 秒，范围沿用 TEK 现行规则校验。修改和续期显示完整新旧差异，暂停、恢复、删除显示影响范围。已过期或不可比规则禁止直接恢复。
 
 返回预览、令牌、失效时刻及拟建子规则，不返回虚构规则编号。任一必选项失败整组不提交，可由用户主动缩小后重览。错误包括 `scenario_missing`、`threshold_unusable`、`quote_unavailable`、`series_unavailable`、`profile_mismatch`、`rule_conflict`。
 
@@ -282,13 +291,15 @@ lines 每项为一个标的快照与一个利率，展开情景形成子规则�
 
 ### 2.7 对话示例
 
-- **估值线**　用户“BRKB 悲观和基准 7% 到了告诉我。” → Pi 调 get、trigger_preview → “候选为伯克希尔 B 股 BRK-B，美元。下面是本次快照的两条价格线、采样频率和全渠道简报范围。每条一次，有效 90 天。请核对股类和价格后单独确认。” → 用户“确认估值规则 <令牌>” → trigger_confirm 返回真实规则编号。候选不唯一时停在澄清。
+- **估值线**　用户“BRKB 悲观和基准 7% 到了告诉我。” → Pi 先澄清股类，再说明“BRK.B 只有 B 级参考估值，悲观档折现率为 9%，基准档为 7%。是否按这两档挂线？” → 用户明确接受后才预览两条线，展示价格、采样频率和渠道范围 → 用户“确认估值规则 <令牌>” → trigger_confirm 返回规则编号。
 - **报告**　用户“对 601318 估值，给我专业图文报告。” → Pi 调 get、report.prepare → “已生成中国平安 A 股报告预览。确认后将摘要、关键图和 PDF 发到本会话。” → 用户“确认发送估值报告 <令牌>” → report.confirm_send → 按回执说明发送结果。
 - **假设**　用户“油价 50 的时候告诉我 00883 的估价。” → Pi“现在按假设试算，还是等市场油价到 50 再算？公司实现油价和 Brent、WTI 口径不同。” → 用户“现在按公司实现油价每桶 50 美元算。” → assumption.evaluate。若答“等 Brent 跌到 50”，先确认具体序列及届时用默认模型还是另外固定实现油价，再预览规则。
 
 示例中的令牌、价格和编号均由实际回执填充，未执行时不得编写示例估值作为结果。
 
 ## 3. 场景一 · BRKB 悲观与基准 7%
+
+**以下为首版同率验收场景，P7 尚不满足该条件。** 当前 BRK.B 参考快照收到两档同为 7% 的请求时返回 `needs_clarification`，不生成预览令牌。用户坚持同率则返回 `unsupported`，需其他模型。§3.2 第 2 项的价格矩阵仅适用于普通股票估值。
 
 ### 3.1 端到端时序
 
@@ -570,7 +581,7 @@ sequenceDiagram
 | Pi 工具和上下文预算 | `tools/feishu-pi/shared-runtime.mjs` 限定最多 64 个注册工具，逐个执行，要求 Node ≥22.19.0。助手设置默认 6 轮、48 次、会话 300 秒，实际生产配置有待核查 | 在支持版本下枚举各权限组合加五个工具后的数量、上下文和轮次，实测跨轮确认、错误及异步恢复。若超限按能力筛选工具，禁止静默漏注册或取消限制 |
 | 渲染与交付时延 | 取数、复杂图、中文字体、PDF 分页和飞书上传均可能超预算 | 以真实 601318 冷缓存、热缓存和两任务并发记录分段耗时、峰值资源、附件大小和失败回执。未实测前不承诺达标 |
 | 油价来源 | 已接入 Yahoo Finance 近月连续期货 BZ=F、CL=F。许可、持续供数、采样频率、延迟、日历、换月与停报行为待在目标环境核实，未观察自然命中 | 核实授权与真实样本，登记数据契约，验证有效、陈旧和切换样本。源未就绪即阻断 P5，不能删减首版范围 |
-| BRKB 身份 | 裸代码须澄清，BRK.B 可归一为 BRK-B。B 股行情覆盖仍需核实，实测股本证据不足，结果为 `unvalued` | 候选解析、XBorder、TEK 行情和用户预览均指向同一市场、股类及 USD。任一环节不明先澄清 |
+| BRKB 身份 | 裸代码须澄清，BRK.B 可归一为 BRK-B。P7 已取得 B 级参考快照，同股类实时行情覆盖仍需核实 | 候选解析、XBorder、TEK 行情和用户预览均指向同一市场、股类及 USD。任一环节不明先澄清 |
 | XBorder profile | 1.5.1 未开放配方。1.6.0 已提供 v2、profile_audit 和能力清单，TEK 已用 00883 本地核验，Linux 目标环境仍待验证 | XBorder 先正式发布并验证，TEK 再核对生效值和版本。未通过则 P4 和 P5 的首版验收不成立 |
 | 跨进程一致性 | 现有 edge 冷却、投递合并、任务重启与渠道未知结果无法只靠提示词保障 | 通过事务中断、重复确认、相同事件并发、投递超时及恢复回放，证明无重复估值和静默漏报 |
 
