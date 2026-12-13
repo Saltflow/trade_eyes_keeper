@@ -174,6 +174,11 @@ def build_view(
         "HK": "港股",
     }.get(e["symbol"].split(".")[-1], "美股")
     title = f"{e['name']}  {e['symbol']} · {venue}"
+    profile = e.get("profile_audit")
+    if profile:
+        override = profile["requested"]["overrides"][0]
+        title += f" · 实现油价 {override['value']} USD/bbl（用户假设）"
+        risks.extend(profile["warnings"])
     valuation_date = (charts.get("windows") or {}).get("valuation_date")
     stamp = f"报价 {quote}（{zone}） · 估值基准 {valuation_date or '未披露'} · 生成 {generated}"
     panel(
@@ -263,6 +268,15 @@ def build_view(
         for t in markdown.splitlines()
         if not refused and t.startswith(("**价格纪律的解释**", "**业务**"))
     )
+    if profile:
+        effective = profile["effective_overrides"]
+        first = effective[0]
+        notes.insert(
+            0,
+            f"三情景 {first['period_start']} 至 {effective[-1]['period_end']}，"
+            f"实现油价 {first['requested_value']} USD/bbl，披露锚 {first['anchor_value']}，"
+            f"换算系数 {first['conversion_factor']}。" + profile["warnings"][0],
+        )
     notes.append("明确覆盖项 · " + (str(driver.get("overrides") or "未列出")))
     panel(
         "drivers",
@@ -439,6 +453,10 @@ def build_view(
         ["envelope.json", item["envelope_sha256"]],
         *[[a["path"], a["sha256"]] for a in e["artifacts"].values()],
     ]
+    if profile:
+        audit.extend(
+            [["配方编号", item["profile_id"]], ["配方摘要", profile["profile_hash"]]]
+        )
     audit.append(
         [
             "北京时间",

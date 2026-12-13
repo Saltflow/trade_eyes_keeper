@@ -1,0 +1,27 @@
+{
+  "capability_version": 1,
+  "producer_version": "1.6.0",
+  "profile_schema": "xborder.profile/1",
+  "export_schema": "xborder.export/2",
+  "product": "stock",
+  "model_profile": "oil_gas",
+  "model_version": "f4b0c06a44113ed7",
+  "field": "realized_oil_price_usd_bbl",
+  "unit": "USD/bbl",
+  "scenarios": [
+    "low",
+    "base",
+    "high"
+  ],
+  "mode": "absolute",
+  "period": "explicit_forecast",
+  "source": "user_explicit",
+  "tail_policy": "model_default",
+  "minimum": 0,
+  "finite": true,
+  "constraint_source": "oil_reserves.project_oil + xborder.profile/1",
+  "schema_sha256": {
+    "xborder.profile/1": "9e0134c6a5028121c30f589ab351a076efea81541a4e06f877e8b9c2de8b47c9",
+    "xborder.export/2": "7114e3aeffdffc1c2cee7199dfd761d63767c4b25e76e887f29cef6fecc6af8f"
+  }
+}

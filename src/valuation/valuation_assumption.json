@@ -1,0 +1,66 @@
+{
+  "title": "valuation_assumption",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "op",
+    "symbol",
+    "overrides"
+  ],
+  "properties": {
+    "op": {
+      "enum": [
+        "evaluate",
+        "prepare_profile"
+      ]
+    },
+    "symbol": {
+      "type": "string",
+      "minLength": 1
+    },
+    "overrides": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "field": {
+            "const": "realized_oil_price_usd_bbl"
+          },
+          "value": {
+            "type": "number",
+            "minimum": 0
+          },
+          "unit": {
+            "const": "USD/bbl"
+          },
+          "period": {
+            "const": "explicit_forecast"
+          },
+          "scenarios": {
+            "type": "array",
+            "minItems": 3,
+            "maxItems": 3,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "low",
+                "base",
+                "high"
+              ]
+            }
+          }
+        },
+        "required": [
+          "field",
+          "value",
+          "unit",
+          "period",
+          "scenarios"
+        ],
+        "additionalProperties": false
+      }
+    }
+  }
+}

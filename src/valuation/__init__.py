@@ -3,6 +3,7 @@
 from datetime import timedelta
 
 VERSION = "1.5.1"
+PROFILE_VERSION = "1.6.0"
 MAX_SYMBOLS = 5
 CONCURRENCY = 2
 ADMISSION_SECONDS = 3
@@ -30,6 +31,9 @@ class Rejected(ValueError):
             },
         }
         self.state = {
+            "assumption_ambiguous": "needs_clarification",
+            "profile_unsupported": "unsupported",
+            "driver_unsupported": "unsupported",
             "identity_ambiguous": "needs_clarification",
             "product_unsupported": "unsupported",
             "denied": "denied",

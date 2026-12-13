@@ -132,6 +132,19 @@ class DeepSeekAssistantClient:
                 calls = message.get("tool_calls") or []
                 if not isinstance(calls, list) or len(calls) > 8:
                     raise ValueError("invalid tool call list")
+                for call in calls:
+                    fn = call.get("function") if isinstance(call, dict) else None
+                    if (
+                        isinstance(fn, dict)
+                        and fn.get("name") == "valuation_assumption"
+                    ):
+                        # Pi's JSON.parse discards duplicate keys. Check the original
+                        # provider string here before forwarding it to the bridge.
+                        from ...valuation.contracts import decode_object
+
+                        if not isinstance(fn.get("arguments"), str):
+                            raise ValueError("invalid assumption arguments")
+                        decode_object(fn["arguments"].encode())
                 if message.get("content") is not None and not isinstance(
                     message["content"], str
                 ):

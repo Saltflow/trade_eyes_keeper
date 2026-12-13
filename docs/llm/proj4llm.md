@@ -1,3 +1,12 @@
+### Pi 固定实现油价 P4b（2026-12-13，本地未发布）
+
+- `valuation_assumption` 继承 P1 开关、研究权限和本条飞书原文校验。参数见 `src/valuation/valuation_assumption.json`。例如“现在按公司实现油价 50 USD/bbl 试算 00883 估值”。只接受一个 `realized_oil_price_usd_bbl` 绝对价格，覆盖显式预测期 low/base/high。含糊的油价、外部基准、部分情景和未来触发不执行试算。原文和认证会话由宿主提供。
+- `prepare_profile` 只运行已安装引擎的 `export-capabilities` 并保存配方。新表 `valuation_profiles` 按 scope 和 message 唯一，保留原文、请求编号、配方原件与摘要、能力和模型版本。返回的 profile_id 不代表已适用或生效。宿主只在 `evaluate` 中提交估值任务，轮到执行时再次核验能力，生成包外临时文件，调用 `python -m xborder export <symbol> --json … --out … --profile …`。任务状态和取消沿用 `valuation_get`。配方与默认任务分开，默认 latest 排除配方快照。
+- 1.5.1、1.6.0 无配方继续消费 v1。带配方仅接收 1.6.0、能力版本 1、模型 oil_gas / f4b0c06a44113ed7。两份官方 Schema 见 `docs/design/xborder_profile_v1.schema.json` 和 `docs/design/xborder_export_v2.schema.json`，规范化与摘要见 `src/valuation/profiles.py`。升级先复核官方 export-profile-v2.md、能力清单与下列等式，再更改允许版本。
+- `profile_audit.py` 按 1.6.0 的 export_profile、drivers、oil_reserves 和 workbench 只读验算。默认价格取披露样本 P20、中位数、P80。逐期从目标价除以最新披露锚核对系数，按特别收益金原表（65 美元/桶起点及各档速算扣除数）、收入敞口、税后利润、补库支出对照现金流。价格相对误差上限 1e-14 与生产端一致，逐期每股现值加总与总额折现后除股数按 P4a 的 1e-12 核对。等式只决定证据能否通过，不修改生产端的价格、现金流或参数。失败不发布快照、不回退默认。模型拒估保留 unvalued。核验后的逐期记录、profile_id/hash、模型版本及回执随快照保留。报告标题、假设、残余期说明和审计页标示配方。
+- 离线回归 `tests/valuation/test_profiles.py` 使用官方 P4a 的 00883 默认与 50 缩减样本，删去无关资料和本机路径后重算受影响的摘要。真实验收另设 `TEK_P4B_PACKAGE`、`TEK_P4B_PYTHON`、`TEK_P4B_CACHE` 为官方包、解释器和有效同源缓存的绝对路径，运行 `tests/interactive/test_assistant_valuation.py::test_official_00883`。测试复制缓存并使用真实 Pi 桥、队列和引擎，模型回复与会话为测试输入。核对默认、50、默认缓存命中及独立会话重算默认，保留三套原件和 evidence.json。无油价规则、对外投递或自动部署。
+- 2026-12-13 本机实测，报价日 2026-12-11。默认、50、再次默认的 18 条来源 URL 和内容摘要一致。2026-12-12 至 2032-12-31 每个情景 7 期，50 / 66.47 = 0.7522190461862495，现金桥比较价 86.32 USD/bbl。按 7% 档，悲观、基准、乐观的默认值依次为 20.5597、30.7071、37.2875 HKD/股，固定 50 后为 13.7937、18.7588、19.8187 HKD/股。再次默认恢复原路径。按各期现金流、剩余储量逐年开采、净现金、股数与汇率独立核对三次计算的 5%、7%、9% 共 27 个价格，最大相对误差小于 5e-16。以上仅为输入与输出对照。
+
 ### Pi 单股估值报告 P3（2026-12-13，本地未发布）
 
 - 沿用 P1 开关、研究权限和原飞书会话。工具参数见 `src/valuation/valuation_report.json`。用 `prepare(snapshot_id, include_html=false)` 生成草稿，`find(symbol)` 查本会话本人历史，`resend_preview(report_id, include_html=false)` 绑定原日期和原附件。异步任务用 `valuation_get` 的 status 查询，渲染可 cancel。确认后的投递不允许用 cancel 撤回。

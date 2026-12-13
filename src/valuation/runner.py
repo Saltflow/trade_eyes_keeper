@@ -3,19 +3,22 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import re
 import signal
 import subprocess
 import time
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Callable
 
 import psutil
 
-from . import VERSION, Rejected
-from .contracts import read_receipt
+from . import ADMISSION_SECONDS, PROFILE_VERSION, VERSION, Rejected
+from .contracts import decode_object, read_receipt
 from .identity import resolve
+from .profiles import digest, validate_profile, verify_capabilities
 
 
 def check_budget(deadline: float, cancelled: Callable[[], bool]) -> None:
@@ -50,7 +53,7 @@ class ExportRunner:
     def __init__(self, python: Path, engine: Path, root: Path):
         self.python, self.engine, self.root = python, engine, root.resolve()
 
-    def _verify_installation(self) -> Path:
+    def _verify_installation(self) -> str:
         source = self.engine / "xborder"
         if not (
             self.engine.is_absolute()
@@ -63,17 +66,31 @@ class ExportRunner:
             version = (source / "__init__.py").read_text(encoding="utf-8")
         except (OSError, UnicodeError):
             raise Rejected("engine_unavailable", "calculation") from None
-        if not re.search(
-            rf'^__version__\s*=\s*["\']{re.escape(VERSION)}["\']\s*$',
-            version,
-            re.MULTILINE,
-        ):
+        match = re.search(
+            r"""^__version__\s*=\s*["']([^"']+)["']\s*$""", version, re.MULTILINE
+        )
+        if not match or match[1] not in (VERSION, PROFILE_VERSION):
             raise Rejected("version_mismatch")
-        return source
+        return match[1]
+
+    def check_capabilities(self) -> None:
+        if self._verify_installation() != PROFILE_VERSION:
+            raise Rejected("profile_unsupported")
+        self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        rc, stdout = self._run(
+            ["export-capabilities"], time.monotonic() + ADMISSION_SECONDS, lambda: False
+        )
+        try:
+            if rc or len(stdout.splitlines()) != 1:
+                raise ValueError
+            verify_capabilities(decode_object(stdout))
+        except (ValueError, RecursionError):
+            raise Rejected("profile_unsupported") from None
 
     def fingerprint(self) -> str:
         """Include packaged models/data, interpreter and installed dependency versions."""
-        source = self._verify_installation()
+        version = self._verify_installation()
+        source = self.engine / "xborder"
         try:
             digest = hashlib.sha256(self.python.read_bytes())
             files = [*source.rglob("*.py"), self.engine / "requirements.txt"]
@@ -91,7 +108,7 @@ class ExportRunner:
             for pattern in ("Lib/site-packages", "lib/python*/site-packages"):
                 for meta in sorted(prefix.glob(pattern + "/*.dist-info/METADATA")):
                     digest.update(meta.parent.name.encode())
-            return VERSION + ":" + digest.hexdigest()
+            return version + ":" + digest.hexdigest()
         except OSError:
             raise Rejected("engine_unavailable", "calculation") from None
 
@@ -102,6 +119,8 @@ class ExportRunner:
         refresh: bool,
         deadline: float,
         cancelled: Callable[[], bool],
+        *,
+        profile: dict | None = None,
     ) -> dict:
         if (
             resolve(symbol)["symbol"] != symbol
@@ -109,16 +128,16 @@ class ExportRunner:
             or not re.fullmatch("[0-9a-f]{32}", snapshot_id)
         ):
             raise Rejected("invalid_request", "parse")
-        self._verify_installation()
+        version = self._verify_installation()
+        if profile is not None:
+            validate_profile(profile, symbol)
+            self.check_capabilities()
         out = self.root / snapshot_id
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         if os.path.lexists(out):
             raise Rejected("output_exists")
         # export_publish creates the previously absent package atomically.
         command = [
-            str(self.python),
-            "-m",
-            "xborder",
             "export",
             symbol,
             "--json",
@@ -128,6 +147,29 @@ class ExportRunner:
         ]
         if refresh:
             command.append("--refresh")
+        if profile is None:
+            rc, stdout = self._run(command, deadline, cancelled)
+        else:
+            # Private sibling, never an input path supplied by the caller or part of the export.
+            with TemporaryDirectory(dir=self.root) as directory:
+                path = Path(directory) / "profile.json"
+                with path.open("x", encoding="utf-8") as stream:
+                    json.dump(profile, stream, allow_nan=False)
+                rc, stdout = self._run(
+                    [*command, "--profile", str(path)], deadline, cancelled
+                )
+        return read_receipt(
+            rc,
+            stdout,
+            symbol,
+            version=version,
+            profile_hash=digest(profile) if profile is not None else None,
+        )
+
+    def _run(
+        self, args: list[str], deadline: float, cancelled: Callable[[], bool]
+    ) -> tuple[int, bytes]:
+        command = [str(self.python), "-m", "xborder", *args]
         env = {k: os.environ[k] for k in ("SYSTEMROOT", "WINDIR") if k in os.environ}
         env.update(
             PYTHONNOUSERSITE="1",
@@ -167,4 +209,4 @@ class ExportRunner:
                 if child.returncode is None:
                     _terminate_tree(child)
             check_budget(deadline, cancelled)
-            return read_receipt(child.returncode, stdout, symbol)
+            return child.returncode, stdout

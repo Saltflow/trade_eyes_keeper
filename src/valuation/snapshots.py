@@ -11,6 +11,7 @@ from ..core.execution import ExecutionStore
 from . import REUSE, Rejected
 from .contracts import read_package, read_receipt
 from .identity import resolve
+from .profiles import Profiles
 
 
 def utcnow() -> datetime:
@@ -20,6 +21,7 @@ def utcnow() -> datetime:
 class Snapshots:
     def __init__(self, store: ExecutionStore, root: Path):
         self.store, self.root = store, root
+        self.profiles = Profiles(store)
         with store.connection() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS valuation_snapshots(
@@ -37,6 +39,7 @@ class Snapshots:
         with self.store.connection() as db:
             row = db.execute(
                 "SELECT * FROM valuation_snapshots WHERE scope=? AND symbol=? "
+                "AND json_extract(evidence,'$.profile_id') IS NULL "
                 "ORDER BY published_at DESC,rowid DESC LIMIT 1",
                 (scope, symbol),
             ).fetchone()
@@ -76,6 +79,22 @@ class Snapshots:
             view["job_id"] = job["id"]
         return view
 
+    def _inputs(self, row) -> tuple[dict, dict | None]:
+        evidence = json.loads(row["evidence"])
+        profile = None
+        if "profile_id" in evidence:
+            saved = self.profiles.load(row["scope"], evidence["profile_id"])
+            if saved["profile_hash"] != evidence["profile_hash"]:
+                raise Rejected("profile_mismatch")
+            profile = saved["requested"]
+        receipt = read_receipt(
+            0,
+            row["receipt"].encode(),
+            row["symbol"],
+            profile_hash=evidence.get("profile_hash"),
+        )
+        return receipt, profile
+
     def _admitted(
         self, row, fingerprint: str, now: datetime, report_inputs: dict | None = None
     ) -> dict | None:
@@ -87,7 +106,7 @@ class Snapshots:
             < REUSE
         ):
             return None
-        receipt = read_receipt(0, row["receipt"].encode(), row["symbol"])
+        receipt, profile = self._inputs(row)
         try:
             env, _, gaps = read_package(
                 self.root / row["id"],
@@ -96,6 +115,7 @@ class Snapshots:
                 row["digest"],
                 cache=self.root / "cache",
                 report_inputs=report_inputs,
+                profile=profile,
             )
         except Rejected as exc:
             if str(exc) == "stale_source":
@@ -112,19 +132,33 @@ class Snapshots:
             ).fetchone()
         if row is None:
             return None
-        receipt = read_receipt(0, row["receipt"].encode(), row["symbol"])
+        receipt, profile = self._inputs(row)
         env, _, gaps = read_package(
             self.root / row["id"],
             receipt,
             datetime.fromisoformat(row["published_at"]),
             row["digest"],
+            profile=profile,
         )
         return self._view(env, dict(row), gaps, False)
 
     @staticmethod
     def _view(env: dict, row: dict, gaps: list, hit: bool) -> dict:
         stock = env["stock"]
+        extra = {}
+        if audit := env.get("profile_audit"):
+            evidence = json.loads(row["evidence"])
+            if evidence["effective_overrides"] != audit["effective_overrides"]:
+                raise Rejected("profile_mismatch")
+            extra = {
+                "profile_id": evidence["profile_id"],
+                "profile_hash": audit["profile_hash"],
+                "effective_overrides": audit["effective_overrides"],
+                "evidence_ref": row["id"] + "#/profile_audit",
+            }
         return {
+            **extra,
+            "schema": env["schema"],
             "identity": {**resolve(env["symbol"]), "name": env["name"]},
             "snapshot_id": row["id"],
             "published_at": row["published_at"],
@@ -153,8 +187,21 @@ class Snapshots:
         fingerprint: str,
         receipt: dict,
         check,
+        *,
+        profile_id: str | None = None,
     ) -> dict:
-        env, digest, gaps = read_package(self.root / snapshot_id, receipt, utcnow())
+        saved = self.profiles.load(scope, profile_id) if profile_id is not None else {}
+        env, digest, gaps = read_package(
+            self.root / snapshot_id, receipt, utcnow(), profile=saved.get("requested")
+        )
+        extra = {}
+        if saved:
+            extra = {
+                "profile_id": profile_id,
+                "profile_hash": saved["profile_hash"],
+                "model_id": saved["model_id"],
+                "effective_overrides": env["profile_audit"]["effective_overrides"],
+            }
         row = {
             "id": snapshot_id,
             "scope": scope,
@@ -165,6 +212,7 @@ class Snapshots:
             "receipt": json.dumps(receipt),
             "evidence": json.dumps(
                 {
+                    **extra,
                     "sources": env["sources"],
                     "gaps": gaps,
                     "model_version": env["stock"].get("model_version"),

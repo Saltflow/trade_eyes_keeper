@@ -819,6 +819,7 @@ class FeishuAssistant:
             if self._triggers_enabled() else ""
         )
         if self.valuation:
+            prompt += "\n公司实现油价仅用 valuation_assumption，须明确代码、USD/bbl 绝对价格和当前试算或只保存配方。油价 50 含义不清先问，不支持 Brent/WTI 换算或油价触发。试算失败不可退回默认估值。说明逐期生效、残余期和快照证据，异步用 valuation_get status。"
             prompt += "\n单股估值报告只用 valuation_report。先 valuation_get 获取快照，再 prepare。历史用 find、resend_preview。只有明确要求才附 HTML。宿主展示预览并核验独立确认，禁止代确认。任务用 valuation_get status 查回执，未知不得重发。"
         if self.valuation_triggers:
             from .valuation_trigger_tools import PROMPT
@@ -1910,9 +1911,9 @@ class FeishuAssistant:
         personal.extend(research_tool_schema())
         if self.valuation:
             from .valuation_report_tools import schema as report_schema
-            from .valuation_tools import schema
+            from .valuation_tools import assumption_schema, schema
 
-            personal.extend([schema(), report_schema()])
+            personal.extend([schema(), report_schema(), assumption_schema()])
             if self.valuation_triggers:
                 from .valuation_trigger_tools import schemas
 
@@ -2302,6 +2303,8 @@ class FeishuAssistant:
                 from .valuation_report_tools import invoke as report_invoke
 
                 return report_invoke(self, chat, sender, arguments)
+            if name == "valuation_assumption":
+                return invoke(self, chat, sender, arguments, assumption=True)
             if name == "valuation_get":
                 return invoke(self, chat, sender, arguments)
             if name in {

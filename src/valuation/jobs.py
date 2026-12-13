@@ -98,7 +98,11 @@ class ValuationJobs:
             check()
             context.progress("validation")
             fingerprint = self.runner.fingerprint()
-            if not payload["refresh"]:
+            profile_id = payload.get("profile_id")
+            profile = None
+            if profile_id is not None:
+                profile = self.snapshots.profiles.load(scope, profile_id)["requested"]
+            elif not payload["refresh"]:
                 cached = self.snapshots.latest(scope, symbol, fingerprint, utcnow())
                 if cached:
                     check()
@@ -108,14 +112,19 @@ class ValuationJobs:
             if not context.mark_side_effect("calculation"):
                 raise Rejected("cancelled", "calculation")
             receipt = self.runner.export(
-                symbol, snapshot, payload["refresh"], deadline, cancelled
+                symbol,
+                snapshot,
+                payload["refresh"],
+                deadline,
+                cancelled,
+                profile=profile,
             )
             context.progress("validation")
             check()
             if self.runner.fingerprint() != fingerprint:
                 raise Rejected("version_mismatch")
             view = self.snapshots.publish(
-                scope, run, snapshot, fingerprint, receipt, check
+                scope, run, snapshot, fingerprint, receipt, check, profile_id=profile_id
             )
             return RunResult(artifacts=view)
         except Rejected as exc:
@@ -123,7 +132,9 @@ class ValuationJobs:
                 "failed", str(exc), {"state": exc.state, "error": exc.error}
             )
 
-    def submit(self, scope: str, message: str, args: dict) -> str:
+    def submit(
+        self, scope: str, message: str, args: dict, *, profile_id: str | None = None
+    ) -> str:
         """The admission transaction only links authenticated requests to runs."""
         deadline = time.monotonic() + ADMISSION_SECONDS
         args = validate_request(args)
@@ -135,6 +146,11 @@ class ValuationJobs:
         ]
         if len(set(symbols)) != len(symbols):
             raise Rejected("duplicate_symbol", "parse")
+        if profile_id is not None:
+            saved = self.snapshots.profiles.load(scope, profile_id)
+            if symbols != [saved["identity"]["symbol"]] or args["refresh"]:
+                raise Rejected("profile_mismatch")
+            args["profile_id"] = profile_id
         encoded = json.dumps(args, sort_keys=True)
         with self.store.connection() as db:
             # The shared store normally waits up to 10s for a writer. Restore
@@ -177,16 +193,22 @@ class ValuationJobs:
                        SELECT i.run FROM valuation_items i JOIN valuation_jobs j ON i.job=j.id
                        JOIN execution_runs r ON r.id=i.run
                        WHERE j.scope=? AND i.symbol=? AND i.refresh=? AND
+                         json_extract(j.args,'$.profile_id') IS ? AND
                          (j.message=? OR (j.cancelled=0 AND r.status IN ('queued','running')))
                        ORDER BY (j.message=?) DESC LIMIT 1""",
-                        (scope, symbol, refresh, message, message),
+                        (scope, symbol, refresh, profile_id, message, message),
                     ).fetchone()
                     run = (
                         row[0]
                         if row
                         else self.store.submit(
                             JOB,
-                            {"scope": scope, "symbol": symbol, "refresh": refresh},
+                            {
+                                "scope": scope,
+                                "symbol": symbol,
+                                "refresh": refresh,
+                                "profile_id": profile_id,
+                            },
                             source="feishu",
                             db=db,
                         )
@@ -200,12 +222,20 @@ class ValuationJobs:
         self.runtime.wake()
         return job
 
-    def query(self, scope: str, request_id: str, args: dict, message: str) -> dict:
+    def query(
+        self,
+        scope: str,
+        request_id: str,
+        args: dict,
+        message: str,
+        *,
+        profile_id: str | None = None,
+    ) -> dict:
         args = validate_request(args)
         if args["op"] == "get":
             until = time.monotonic() + FOREGROUND_SECONDS
             try:
-                job = self.submit(scope, message, args)
+                job = self.submit(scope, message, args, profile_id=profile_id)
             except ModuleDisabled:
                 raise Rejected("denied", "permission", "估值任务入口已停用。") from None
             for run in self._runs(scope, job)[1]:
@@ -225,10 +255,15 @@ class ValuationJobs:
         options = json.loads(record["args"])
         if record["cancelled"]:
             return result(request_id, "cancelled", {}, job_id=job)
+        saved = {}
+        if "profile_id" in options:
+            saved = self.snapshots.profiles.load(scope, options["profile_id"])
+            options["op"] = "evaluate"
         active = [r for r in runs if r["status"] in ("queued", "running")]
         if active:
             running = next((r for r in active if r["status"] == "running"), None)
             data = {
+                **saved,
                 "stage": running["stage"] if running else "queued",
                 "submitted_at": record["submitted"],
                 "elapsed_seconds": (
@@ -273,7 +308,15 @@ class ValuationJobs:
             items.append(item)
         states = {i["state"] for i in items}
         state = items[0]["state"] if len(states) == 1 else "partial"
-        data = {"items": items, "request": options}
+        data = {"items": items, "request": options, **saved}
+        if saved and "snapshot_id" in items[0]:
+            if (
+                items[0].get("profile_id") != saved["profile_id"]
+                or items[0].get("profile_hash") != saved["profile_hash"]
+            ):
+                raise Rejected("profile_mismatch")
+            data["effective_overrides"] = items[0].pop("effective_overrides")
+            data["evidence_ref"] = items[0]["evidence_ref"]
         if "needs_clarification" in states:
             data.update(
                 question="请确认股票代码和股类。",

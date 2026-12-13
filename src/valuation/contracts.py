@@ -14,8 +14,9 @@ from jsonschema import Draft202012Validator, FormatChecker
 from zoneinfo import ZoneInfo
 
 from ..data.market_calendar import resolve_market_data_cutoff
-from . import MAX_SYMBOLS, VERSION, Rejected
+from . import MAX_SYMBOLS, PROFILE_VERSION, VERSION, Rejected, profiles
 from .identity import resolve
+from .profile_audit import verify_audit
 
 HERE = Path(__file__).parent
 PARAMETERS = json.loads((HERE / "valuation_get.json").read_bytes())
@@ -85,7 +86,20 @@ def result(
             <= data.keys()
         )
     if state in ("ready", "partial", "unvalued") and not (
-        (state == "ready" and isinstance(data.get("reports"), list))
+        (
+            state == "ready"
+            and (
+                isinstance(data.get("reports"), list)
+                or (
+                    data.get("profile_id")
+                    and data.get("profile_hash")
+                    and data.get("overrides")
+                    and data.get("identity")
+                    and data.get("capability_version")
+                    and "items" not in data
+                )
+            )
+        )
         or (state == "partial" and data.get("run_id") and data.get("receipts"))
     ):
         _require(bool(data.get("items")))
@@ -127,7 +141,7 @@ def _number(value: str) -> float:
     return number
 
 
-def _decode(data: bytes) -> dict:
+def decode_object(data: bytes) -> dict:
     value = json.loads(
         data.decode("utf-8"),
         object_pairs_hook=_object,
@@ -138,10 +152,19 @@ def _decode(data: bytes) -> dict:
     return value
 
 
-def read_receipt(exit_code: int, stdout: bytes, symbol: str) -> dict:
+def read_receipt(
+    exit_code: int,
+    stdout: bytes,
+    symbol: str,
+    *,
+    version: str | None = None,
+    profile_hash: str | None = None,
+) -> dict:
     try:
         _require(len(stdout.splitlines()) == 1)
-        receipt = _decode(stdout)
+        receipt = decode_object(stdout)
+        if profile_hash is not None and not exit_code:
+            _require(receipt.get("profile_hash") == profile_hash, "profile_mismatch")
         _require(
             set(receipt)
             == {
@@ -155,8 +178,19 @@ def read_receipt(exit_code: int, stdout: bytes, symbol: str) -> dict:
                 "error_code",
                 "message",
             }
+            | (
+                {"profile_hash"}
+                if profile_hash is not None and not exit_code
+                else set()
+            )
         )
-        _require(receipt["producer_version"] == VERSION)
+        producer = receipt["producer_version"]
+        _require(
+            producer in (VERSION, PROFILE_VERSION)
+            and (version is None or version == producer)
+            and (profile_hash is None or producer == PROFILE_VERSION),
+            "version_mismatch",
+        )
         _require(
             isinstance(receipt["warnings"], list)
             and all(isinstance(w, str) for w in receipt["warnings"])
@@ -177,6 +211,7 @@ def read_receipt(exit_code: int, stdout: bytes, symbol: str) -> dict:
                 "invalid_request",
                 "invalid_profile",
                 "invalid_path",
+                "unit_mismatch",
             )
             _require(exit_code == (2 if usage else 1))
             raise Rejected(code, "calculation")
@@ -206,7 +241,7 @@ def _verify_raw(env: dict, raw: dict) -> None:
     stock, target = env["stock"], raw["target"]
     identity = resolve(env["symbol"])
     metrics = raw["target_metrics"]
-    _require(raw["engine_version"] == VERSION, "version_mismatch")
+    _require(raw["engine_version"] == env["producer_version"], "version_mismatch")
     _require(
         not raw.get("etf_metrics")
         and raw["driver_model"]["profile"] not in ("etf", "reit"),
@@ -408,11 +443,17 @@ def read_package(
     *,
     cache: Path | None = None,
     report_inputs: dict | None = None,
+    profile: dict | None = None,
 ) -> tuple[dict, str, list]:
     try:
         _require(now.utcoffset() is not None, "stale_source")
+        if profile is not None:
+            profiles.validate_profile(profile, receipt["symbol"])
         read_receipt(
-            0, json.dumps(receipt, allow_nan=False).encode(), receipt["symbol"]
+            0,
+            json.dumps(receipt, allow_nan=False).encode(),
+            receipt["symbol"],
+            profile_hash=profiles.digest(profile) if profile is not None else None,
         )
         _require(not folder.is_symlink() and folder.resolve() == folder.absolute())
         _require({p.name for p in folder.iterdir()} == set(ARTIFACTS.values()))
@@ -425,14 +466,19 @@ def read_package(
             files[key] = path.read_bytes()
         actual = hashlib.sha256(files["envelope"]).hexdigest()
         _require(digest is None or digest == actual, "hash_mismatch")
-        env = _decode(files["envelope"])
+        env = decode_object(files["envelope"])
         _require(env["product"] == "stock", "product_unsupported")
         _require(
-            env["schema"] == "xborder.export/1" and env["producer_version"] == VERSION,
+            env["schema"]
+            == (profiles.EXPORT if profile is not None else "xborder.export/1")
+            and env["producer_version"] == receipt["producer_version"],
             "version_mismatch",
         )
         _require(env["symbol"] == receipt["symbol"], "identity_mismatch")
-        _require(_EXPORT.is_valid(env))
+        if profile is not None:
+            _require(profiles.EXPORT_VALIDATOR.is_valid(env), "override_not_applied")
+        else:
+            _require(_EXPORT.is_valid(env))
         _require(
             receipt["status"]
             == ("ok" if "base" in env["stock"]["scenarios"] else "unvalued")
@@ -445,8 +491,12 @@ def read_package(
                 "hash_mismatch",
             )
         _require(bool(files["markdown"].decode("utf-8").strip()))
-        raw = _decode(files["raw"])
+        raw = decode_object(files["raw"])
         _verify_raw(env, raw)
+        if profile is not None:
+            verify_audit(profile, receipt, env, raw, files["markdown"].decode("utf-8"))
+        else:
+            _require("profile_audit" not in raw, "profile_mismatch")
         if cache is not None:
             _check_known_versions(cache, raw["cache_manifest"])
         gaps = _admit(env, raw, now)

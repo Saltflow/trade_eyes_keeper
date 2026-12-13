@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+import os
 import shutil
 import sys
 from datetime import datetime, timezone
@@ -93,6 +94,12 @@ def test_discovery(make_bot, enabled, capabilities, available):
     else:
         with pytest.raises(ValueError):
             bot.call_tool("chat", "sender", "valuation_get", {})
+    assert ("valuation_assumption" in names) == available
+    if available:
+        assert (
+            bot.call_tool("chat", "sender", "valuation_assumption", {})["state"]
+            == "denied"
+        )
     assert ("valuation_report" in names) == available
     if available:
         assert (
@@ -489,3 +496,169 @@ def test_pi_report_confirmation_and_immutable_history(valuation_bot, monkeypatch
         bot.valuation.runner.export.assert_not_called()
     finally:
         bot.execution_runtime.stop(timeout=4)
+
+
+OIL = {
+    "op": "evaluate",
+    "symbol": "00883",
+    "overrides": [
+        {
+            "field": "realized_oil_price_usd_bbl",
+            "value": 50,
+            "unit": "USD/bbl",
+            "period": "explicit_forecast",
+            "scenarios": ["low", "base", "high"],
+        }
+    ],
+}
+
+
+def _oil_turn(bot, message, text, args, sender="sender"):
+    name = "valuation_assumption" if "overrides" in args else "valuation_get"
+    bot.client.complete.side_effect = [
+        {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "type": "function",
+                    "id": message,
+                    "function": {"name": name, "arguments": json.dumps(args)},
+                }
+            ],
+        },
+        {"role": "assistant", "content": "按工具回执说明状态。"},
+    ]
+    bot.handle("chat", sender, text, message)
+    messages = bot.client.complete.call_args.args[0]
+    return json.loads(
+        next(m["content"] for m in messages if m.get("tool_call_id") == message)
+    )
+
+
+def test_assumption_bridge(make_bot, real_pi_bridge, monkeypatch):
+    bot = make_bot()
+    check = Mock()
+    monkeypatch.setattr(bot.valuation.runner, "check_capabilities", check)
+    ambiguous = _oil_turn(bot, "oil-a", "油价50的时候告诉我00883的估值", OIL)
+    assert ambiguous["state"] == "needs_clarification"
+    check.assert_not_called()
+    prepared = _oil_turn(
+        bot,
+        "oil-b",
+        "00883 只保存配方，公司实现油价 50 美元/桶",
+        dict(OIL, op="prepare_profile"),
+    )
+    assert prepared["state"] == "ready"
+    assert "effective_overrides" not in prepared["data"]
+    assert not bot.execution_runtime.store.list()
+    queued = _oil_turn(
+        bot, "oil-c", "现在按公司实现油价 50 USD/bbl 试算 00883 估值", OIL
+    )
+    assert queued["state"] == "queued"
+    assert prepared["data"]["profile_hash"] == queued["data"]["profile_hash"]
+    assert len(bot.execution_runtime.store.list()) == 1
+
+
+def test_duplicate_assumption_key_before_pi(monkeypatch):
+    from contextlib import nullcontext
+
+    from src.interactive.assistant.client import (
+        AssistantAPIError,
+        DeepSeekAssistantClient,
+    )
+
+    client = DeepSeekAssistantClient({"llm": {"api_key": "test"}}, AssistantSettings())
+    response = Mock(status_code=200)
+    monkeypatch.setattr(client, "_model_response", lambda *_: nullcontext(response))
+    fn = {"name": "valuation_assumption", "arguments": json.dumps(OIL)}
+    calls = [{"function": fn, "type": "function", "id": "case"}]
+    response.json.return_value = {
+        "choices": [{"finish_reason": "tool_calls", "message": {"tool_calls": calls}}]
+    }
+    assert client.complete([], [])["tool_calls"] == calls
+    fn["arguments"] = json.dumps(OIL).replace('"value": 50', '"value": 40, "value": 50')
+    with pytest.raises(AssistantAPIError):
+        client.complete([], [])
+
+
+@pytest.mark.skipif(
+    not os.getenv("TEK_P4B_PACKAGE"),
+    reason="opt-in XBorder 1.6.0 engine and real source cache",
+)
+def test_official_00883(make_bot, real_pi_bridge):
+    """Run unmodified export three times. Second owner avoids a hit without --refresh."""
+    root = Path(os.environ["TEK_P4B_PACKAGE"])
+    bot = make_bot()
+    jobs = bot.valuation
+    jobs.runner.python = Path(os.environ["TEK_P4B_PYTHON"])
+    jobs.runner.engine = root / "engine"
+    shutil.copytree(os.environ["TEK_P4B_CACHE"], jobs.runner.root / "cache")
+    bot.execution_runtime.start()
+    default = {"op": "get", "symbols": ["00883"]}
+    evidence = {}
+    bundles = []
+    for label, text, args, sender in [
+        ("default", "查询00883估值", default, "sender"),
+        ("fixed", "现在按实现油价50 USD/bbl 试算00883估值", OIL, "sender"),
+        ("cached", "查询00883估值", default, "sender"),
+        ("again", "查询00883估值", default, "second"),
+    ]:
+        response = _oil_turn(bot, label, text, args, sender)
+        if response["state"] in ("queued", "running"):
+            for run in jobs.store.list():
+                if run["status"] in ("queued", "running"):
+                    jobs.runtime.wait(run["id"], timeout=300)
+            response = _oil_turn(
+                bot,
+                label + "-status",
+                "估值任务状态 " + response["job_id"],
+                {"op": "status", "job_id": response["job_id"]},
+                sender,
+            )
+        assert response["state"] == "ready", response
+        item = response["data"]["items"][0]
+        evidence[label] = response
+        assert item["cache_hit"] == (label == "cached")
+        if label == "cached":
+            assert (
+                item["snapshot_id"]
+                == evidence["default"]["data"]["items"][0]["snapshot_id"]
+            )
+            continue
+        folder = jobs.runner.root / item["snapshot_id"]
+        bundles.append(json.loads((folder / "bundle.json").read_bytes()))
+        print(
+            label,
+            item["snapshot_id"],
+            item["envelope_sha256"],
+            [s["hurdle_prices_quote"]["0.07"] for s in item["scenarios"].values()],
+        )
+    (jobs.runner.root / "evidence.json").write_text(
+        json.dumps(evidence, ensure_ascii=False, indent=2), encoding="utf8"
+    )
+    original, fixed, again = bundles
+    assert original["valuations"] == again["valuations"]
+    assert (
+        len({tuple(sorted(s["sha256"] for s in b["cache_manifest"])) for b in bundles})
+        == 1
+    )
+    assert (
+        len(fixed["profile_audit"]["effective_overrides"])
+        == 3 * fixed["forecast_years"]
+    )
+    for record in fixed["profile_audit"]["effective_overrides"]:
+        name = record["scenario"]
+        i = int(record["raw_ref"].split("/")[-1])
+        paths = [
+            b["driver_model"]["projections"][name]["bridge"]["operating_path"][i]
+            for b in bundles
+        ]
+        assert paths[0] == paths[2]
+        assert paths[0]["price"] == record["original_value"]
+        assert paths[1]["price"] == record["effective_value"] == 50
+        assert paths[0]["fcf"] != paths[1]["fcf"]
+        assert (
+            original["workbench"]["traces"][name]["terminal_pv"]
+            != fixed["workbench"]["traces"][name]["terminal_pv"]
+        )
