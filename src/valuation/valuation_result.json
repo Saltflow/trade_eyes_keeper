@@ -1,0 +1,25 @@
+{
+  "title": "valuation_result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["request_id", "state", "data", "warnings", "error"],
+  "properties": {
+    "request_id": {"type": "string", "minLength": 1},
+    "state": {"enum": ["queued", "running", "ready", "partial", "unvalued", "needs_clarification", "requires_confirmation", "committed", "delivered", "delivery_unknown", "denied", "unsupported", "expired", "cancelled", "timed_out", "failed"]},
+    "job_id": {"type": "string", "minLength": 1},
+    "data": {"type": "object"},
+    "warnings": {"type": "array", "items": {"type": "string"}},
+    "error": {
+      "type": ["object", "null"], "additionalProperties": false,
+      "required": ["code", "stage", "message", "retryable"],
+      "properties": {
+        "code": {"type": "string"}, "stage": {"type": "string"},
+        "message": {"type": "string"}, "retryable": {"type": "boolean"}
+      }
+    }
+  },
+  "allOf": [
+    {"if": {"properties": {"state": {"enum": ["queued", "running"]}}}, "then": {"required": ["job_id"]}},
+    {"if": {"properties": {"state": {"enum": ["denied", "unsupported", "expired", "timed_out", "failed", "delivery_unknown"]}}}, "then": {"properties": {"error": {"type": "object"}}}}
+  ]
+}

@@ -1,0 +1,133 @@
+{
+  "artifacts": {
+    "markdown": {
+      "path": "report.md",
+      "sections": {},
+      "sha256": "4a58ecb127c4e1653dfcb2d494476333bbb6f9b00f08948597e9b2fa165f2967"
+    },
+    "raw": {
+      "path": "bundle.json",
+      "sha256": "c01eb7950e95e1b77c3f37a2b31dc03fdfa2ffb3404a08493db9cabc7fbaa724"
+    }
+  },
+  "caveats": [],
+  "currency": "CNY",
+  "hurdles": {
+    "buy": 0.07,
+    "grid": [
+      0.05,
+      0.07,
+      0.09
+    ],
+    "sell": 0.05,
+    "sensitivity": 0.09
+  },
+  "name": "中国平安",
+  "price": 54.98,
+  "producer_version": "1.5.1",
+  "product": "stock",
+  "quote_as_of": "2026-12-11",
+  "schema": "xborder.export/1",
+  "sources": [
+    {
+      "retrieved_at": "2026-12-13T00:46:18+00:00",
+      "sha256": "846d4bf42aa62c87013059cab000876464fd0b9c4256d4e251e4a9e04f06a97b",
+      "stale": false,
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get"
+    }
+  ],
+  "stock": {
+    "dividend_contribution": 0.045408845944259646,
+    "financial_currency": "CNY",
+    "forecast_years": 7,
+    "fx_current": 1.0,
+    "generated_at": "2026-12-13",
+    "model_failure": [
+      "现金流路径及期后价值取决于模型假设，敏感程度应按当前模型逐项计算；不能反推参数拟合当前价。",
+      "历史利润率及 ROE 的参考价值取决于期间、经营范围和会计口径的可比性。各参数的取值依据见本次模型。",
+      "商品价格、油价、利率和信用成本是外生变量；本模型不预测这些变量，只用情景区间表达不确定性。",
+      "不同上市地的报价币种、资产注入及股数变化会影响每股估值，交易调整的范围见所选模型。",
+      "数据缺失时不强行给目标价；若关键字段（收入、归母净利、BVPS、股本）缺失，估值结果应视为不可用。"
+    ],
+    "model_version": "5ee31be4ef5ed60f",
+    "price_return": -0.03642420698726234,
+    "profile": "insurance",
+    "risks": [
+      "**行业周期**：中国平安 的盈利与估值受行业景气影响。",
+      "**资本配置**：分红、回购、资本开支与并购的优先级会影响股东回报。",
+      "**估值假设**：现金路径、折现率与市场风险偏好变化可能显著影响估值。"
+    ],
+    "scenarios": {
+      "base": {
+        "buy_price_quote": 154.5181729824904,
+        "cash_flow_basis": "dps",
+        "current_irr": 0.12872017049152362,
+        "distance": 0.6441842474656351,
+        "distance_kind": "margin",
+        "hurdle_prices_quote": {
+          "0.05": 300.5518541427759,
+          "0.07": 154.5181729824904,
+          "0.09": 99.5111524076916
+        },
+        "implied_discount_rate": 0.12872017049152362,
+        "label": "基准",
+        "perpetual_growth": 0.025,
+        "sell_price_quote": 300.5518541427759,
+        "sensitivity_price_quote": 99.5111524076916,
+        "terminal_mode": "equity_reinvestment",
+        "warnings": [
+          "保险集团ROE/分红代理：归母利润=期初归母权益×ROE，留存利润进入次年权益；未逐项建立投资资产/偿付能力模型，不把子公司财险COR用于集团。终值分配能力=利润×(1−g/ROE)，不在派息后无成本永续增长。"
+        ],
+        "zone": "buy"
+      },
+      "high": {
+        "buy_price_quote": 188.5238288411449,
+        "cash_flow_basis": "dps",
+        "current_irr": 0.14957231649424224,
+        "distance": 0.7083657788091733,
+        "distance_kind": "margin",
+        "hurdle_prices_quote": {
+          "0.05": 362.3301020543075,
+          "0.07": 188.5238288411449,
+          "0.09": 122.84873019267782
+        },
+        "implied_discount_rate": 0.14957231649424224,
+        "label": "乐观",
+        "perpetual_growth": 0.025,
+        "sell_price_quote": 362.3301020543075,
+        "sensitivity_price_quote": 122.84873019267782,
+        "terminal_mode": "equity_reinvestment",
+        "warnings": [
+          "保险集团ROE/分红代理：归母利润=期初归母权益×ROE，留存利润进入次年权益；未逐项建立投资资产/偿付能力模型，不把子公司财险COR用于集团。终值分配能力=利润×(1−g/ROE)，不在派息后无成本永续增长。"
+        ],
+        "zone": "buy"
+      },
+      "low": {
+        "buy_price_quote": 81.61820130527218,
+        "cash_flow_basis": "dps",
+        "current_irr": 0.08736917815847418,
+        "distance": 0.32637574559672966,
+        "distance_kind": "margin",
+        "hurdle_prices_quote": {
+          "0.05": 159.7933760784562,
+          "0.07": 81.61820130527218,
+          "0.09": 52.226734223415214
+        },
+        "implied_discount_rate": 0.08736917815847418,
+        "label": "悲观",
+        "perpetual_growth": 0.025,
+        "sell_price_quote": 159.7933760784562,
+        "sensitivity_price_quote": 52.226734223415214,
+        "terminal_mode": "equity_reinvestment",
+        "warnings": [
+          "保险集团ROE/分红代理：归母利润=期初归母权益×ROE，留存利润进入次年权益；未逐项建立投资资产/偿付能力模型，不把子公司财险COR用于集团。终值分配能力=利润×(1−g/ROE)，不在派息后无成本永续增长。"
+        ],
+        "zone": "buy"
+      }
+    },
+    "tsr": 0.007330657753270797,
+    "valuation_basis": "model",
+    "value_kind": "dividend_pv"
+  },
+  "symbol": "601318.SS"
+}

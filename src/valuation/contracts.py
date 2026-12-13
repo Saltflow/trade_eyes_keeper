@@ -1,0 +1,460 @@
+"""Strict Pi and producer boundaries. Never import or execute the engine here."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import math
+import re
+from datetime import date, datetime
+from decimal import Decimal
+from pathlib import Path
+
+from jsonschema import Draft202012Validator, FormatChecker
+from zoneinfo import ZoneInfo
+
+from ..data.market_calendar import resolve_market_data_cutoff
+from . import MAX_SYMBOLS, VERSION, Rejected
+from .identity import resolve
+
+HERE = Path(__file__).parent
+PARAMETERS = json.loads((HERE / "valuation_get.json").read_bytes())
+PARAMETERS["properties"]["symbols"]["maxItems"] = MAX_SYMBOLS
+_REQUEST = Draft202012Validator(PARAMETERS)
+_RESULT = Draft202012Validator(
+    json.loads((HERE / "valuation_result.json").read_bytes())
+)
+_SCHEMA = (
+    (HERE.parents[1] / "docs/design/xborder_export_v1.schema.json")
+    .read_bytes()
+    .replace(b"\r\n", b"\n")
+)
+if (
+    hashlib.sha256(_SCHEMA).hexdigest()
+    != "e16a0cfc6a4dcb18cbab14880ab515281609d20d3a887be3e5c711316810faae"
+):
+    raise RuntimeError("XBorder v1 schema digest mismatch")
+_EXPORT = Draft202012Validator(json.loads(_SCHEMA), format_checker=FormatChecker())
+ARTIFACTS = {"envelope": "envelope.json", "markdown": "report.md", "raw": "bundle.json"}
+
+
+def validate_request(args: dict) -> dict:
+    if (
+        isinstance(args, dict)
+        and "product" in args
+        and args["product"] in ("etf", "reit")
+    ):
+        raise Rejected("product_unsupported", "parse")
+    if not _REQUEST.is_valid(args) or any(
+        type(x) not in (int, float) or (type(x) is float and not math.isfinite(x))
+        for x in args.get("hurdles", [])
+    ):
+        raise Rejected("invalid_request", "parse", "请核对操作、标的数量和参数类型。")
+    if args["op"] == "get":
+        return {"product": "stock", "refresh": False, **args}
+    return args.copy()
+
+
+def result(
+    request_id: str,
+    state: str,
+    data: dict,
+    error: dict | None = None,
+    job_id: str | None = None,
+    warnings: list | None = None,
+) -> dict:
+    obj = {
+        "request_id": request_id,
+        "state": state,
+        "data": data,
+        "error": error,
+        "warnings": warnings or [],
+    }
+    if job_id:
+        obj["job_id"] = job_id
+    _RESULT.validate(obj)
+    if state in ("queued", "running"):
+        _require(
+            {
+                "stage",
+                "submitted_at",
+                "elapsed_seconds",
+                "completed_symbols",
+                "total_symbols",
+            }
+            <= data.keys()
+        )
+    if state in ("ready", "partial", "unvalued"):
+        _require(bool(data.get("items")))
+        for item in data["items"]:
+            if item["state"] in ("ready", "partial", "unvalued"):
+                _require(
+                    {
+                        "identity",
+                        "snapshot_id",
+                        "currency",
+                        "quote_as_of",
+                        "generated_at",
+                        "producer_version",
+                        "model_version",
+                        "valuation_basis",
+                        "scenarios",
+                        "gaps",
+                        "cache_hit",
+                    }
+                    <= item.keys()
+                )
+    return obj
+
+
+def _require(valid: bool, code: str = "invalid_package") -> None:
+    if not valid:
+        raise Rejected(code)
+
+
+def _object(pairs: list) -> dict:
+    value = dict(pairs)
+    _require(len(value) == len(pairs))
+    return value
+
+
+def _number(value: str) -> float:
+    number = float(value)
+    _require(math.isfinite(number))
+    return number
+
+
+def _decode(data: bytes) -> dict:
+    value = json.loads(
+        data.decode("utf-8"),
+        object_pairs_hook=_object,
+        parse_float=_number,
+        parse_constant=_number,
+    )
+    _require(isinstance(value, dict))
+    return value
+
+
+def read_receipt(exit_code: int, stdout: bytes, symbol: str) -> dict:
+    try:
+        _require(len(stdout.splitlines()) == 1)
+        receipt = _decode(stdout)
+        _require(
+            set(receipt)
+            == {
+                "status",
+                "published",
+                "product",
+                "symbol",
+                "producer_version",
+                "artifacts",
+                "warnings",
+                "error_code",
+                "message",
+            }
+        )
+        _require(receipt["producer_version"] == VERSION)
+        _require(
+            isinstance(receipt["warnings"], list)
+            and all(isinstance(w, str) for w in receipt["warnings"])
+        )
+        if exit_code:
+            code = receipt["error_code"]
+            _require(
+                receipt["published"] is False
+                and receipt["artifacts"] is None
+                and isinstance(code, str)
+                and re.fullmatch("[a-z_]+", code)
+                and isinstance(receipt["message"], str)
+                and receipt["status"] in ("unsupported", "error")
+                and receipt["symbol"] in (None, symbol)
+                and receipt["product"] in (None, "stock", "etf", "reit")
+            )
+            usage = receipt["status"] == "unsupported" or code in (
+                "invalid_request",
+                "invalid_profile",
+                "invalid_path",
+            )
+            _require(exit_code == (2 if usage else 1))
+            raise Rejected(code, "calculation")
+        _require(
+            receipt["published"] is True
+            and receipt["artifacts"] == ARTIFACTS
+            and receipt["error_code"] is None
+            and receipt["message"] is None
+        )
+        _require(receipt["product"] == "stock", "product_unsupported")
+        _require(receipt["symbol"] == symbol, "identity_mismatch")
+        _require(receipt["status"] in ("ok", "unvalued"))
+        return receipt
+    except Rejected as exc:
+        if str(exc) != "invalid_package":
+            raise
+    except (TypeError, ValueError, RecursionError):
+        pass
+    raise Rejected("invalid_receipt", "calculation")
+
+
+def _positive(value: object) -> bool:
+    return type(value) in (int, float) and value > 0 and math.isfinite(value)
+
+
+def _verify_raw(env: dict, raw: dict) -> None:
+    stock, target = env["stock"], raw["target"]
+    identity = resolve(env["symbol"])
+    metrics = raw["target_metrics"]
+    _require(raw["engine_version"] == VERSION, "version_mismatch")
+    _require(
+        not raw.get("etf_metrics")
+        and raw["driver_model"]["profile"] not in ("etf", "reit"),
+        "product_unsupported",
+    )
+    _require(
+        env["symbol"] == target["company"] == metrics["key"]
+        and env["name"] == target["name"]
+        and metrics["market"] == identity["market"]
+        and env["currency"]
+        == target["price_currency"]
+        == identity["currency"]
+        == metrics["price_currency"]
+        and stock["financial_currency"]
+        == target["financial_currency"]
+        == metrics["currency"],
+        "identity_mismatch",
+    )
+    _require(
+        env["quote_as_of"] == target["current_price_date"]
+        and env["price"] == target["current_price"]
+    )
+    _require(env["hurdles"] == raw["hurdles"])
+    _require(
+        all(
+            stock[k] == raw[k]
+            for k in (
+                "generated_at",
+                "forecast_years",
+                "valuation_basis",
+                "risks",
+                "model_failure",
+            )
+        )
+    )
+    _require(
+        stock["value_kind"] == raw["charts"]["semantics"]["value_kind"]
+        and stock["profile"] == raw["driver_model"]["profile"]
+        and stock.get("model_version")
+        == raw.get("workbench", {}).get("recipe", {}).get("model_version")
+    )
+    for key in ("tsr", "price_return", "dividend_contribution"):
+        _require(stock.get(key) == metrics.get(key))
+    for key, original, fields in (
+        (
+            "sources",
+            "cache_manifest",
+            ("url", "retrieved_at", "sha256", "stale", "refresh_failed"),
+        ),
+        ("caveats", "caveats", ("code", "severity", "user_text")),
+    ):
+        _require(
+            env[key]
+            == [{k: row[k] for k in fields if k in row} for row in raw[original]]
+        )
+    grid = {Decimal(str(x)) for x in env["hurdles"]["grid"]}
+    _require(len(grid) == len(env["hurdles"]["grid"]))
+    _require(stock["scenarios"].keys() == raw["valuations"].keys())
+    fx = stock["fx_current"]
+    _require(fx == target["fx_current"])
+    for name, row in stock["scenarios"].items():
+        original = raw["valuations"][name]
+        _require(all(original[k] == v for k, v in row.items()))
+        _require(
+            all(
+                original[k] == target[k]
+                for k in (
+                    "price_currency",
+                    "financial_currency",
+                    "fx_current",
+                    "current_price",
+                    "current_price_fin",
+                )
+            )
+        )
+        rates = raw["currency_basis"]["cny_per_unit"]
+        _require(
+            _positive(fx)
+            and _positive(rates[env["currency"]])
+            and _positive(rates[stock["financial_currency"]])
+            and fx == rates[env["currency"]] / rates[stock["financial_currency"]]
+            and (
+                env["price"] is None or target["current_price_fin"] == env["price"] * fx
+            )
+        )
+        quoted = {Decimal(k): v for k, v in row["hurdle_prices_quote"].items()}
+        fin = {Decimal(k): v for k, v in original["hurdle_prices"].items()}
+        _require(
+            len(quoted) == len(row["hurdle_prices_quote"])
+            and len(fin) == len(original["hurdle_prices"])
+            and quoted.keys() <= grid
+            and fin.keys() <= grid,
+            "invalid_hurdles",
+        )
+        for rate, value in quoted.items():
+            if value is not None:
+                _require(value == fin[rate] / fx)
+        for role in ("buy", "sell", "sensitivity"):
+            rate = Decimal(str(env["hurdles"][role]))
+            _require(rate in grid and row[role + "_price_quote"] == quoted.get(rate))
+
+
+def _admit(env: dict, raw: dict, now: datetime) -> list[str]:
+    """Keep published refusals inspectable. Never reuse stale or unverifiable inputs."""
+    stock, target = env["stock"], raw["target"]
+    today = now.astimezone(ZoneInfo("Asia/Shanghai")).date()
+    _require(date.fromisoformat(stock["generated_at"]) <= today, "stale_source")
+    refused = "base" not in stock["scenarios"]
+    code = resolve(env["symbol"])["quote_code"]
+    try:
+        session = resolve_market_data_cutoff(code, date.max, as_of=now)
+        if not refused or env["quote_as_of"] is not None:
+            _require(
+                env["quote_as_of"] == session.effective_end.isoformat()
+                and _positive(env["price"])
+                and env["quote_as_of"] <= stock["generated_at"],
+                "stale_source",
+            )
+        _require(bool(env["sources"]), "stale_source")
+        for row in env["sources"]:
+            stamp = datetime.fromisoformat(row["retrieved_at"].replace("Z", "+00:00"))
+            _require(
+                stamp <= now
+                and row["sha256"]
+                and row["stale"] is False
+                and not row.get("refresh_failed"),
+                "stale_source",
+            )
+        if refused:
+            return ["unvalued", *stock["model_failure"]]
+        for rows, key in (
+            (target["years"], "filing_date"),
+            (target.get("interim_balances", []), "filed"),
+        ):
+            if not rows:
+                continue
+            latest = max(rows, key=lambda row: row["period_end"])
+            _require(bool(latest.get(key)), "stale_source")
+            for row in rows:
+                if row.get(key):
+                    _require(
+                        date.fromisoformat(row["period_end"])
+                        <= date.fromisoformat(row[key])
+                        <= today,
+                        "stale_source",
+                    )
+        _require(
+            bool(target["years"] or target.get("interim_balances")), "stale_source"
+        )
+        basis = target["share_basis"]
+        _require(
+            date.fromisoformat(basis["as_of"]) <= today
+            and _positive(target["valuation_shares"])
+            and basis["selected_value"] == target["valuation_shares"]
+            and target["share_source"],
+            "stale_source",
+        )
+    except Rejected:
+        raise
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise Rejected("stale_source") from None
+    gaps = []
+    if (
+        stock["valuation_basis"] in ("unavailable", "growth_unmodelled")
+        or stock["value_kind"] == "unavailable"
+        or raw["quality"]["status"] == "stopped"
+        or not raw["charts"]["semantics"].get("comparable")
+    ):
+        gaps.append("not_comparable")
+    for name, v in raw["valuations"].items():
+        if v.get("share_sensitivity", {}).get("status") in (
+            "sensitive",
+            "unavailable",
+        ) or (v["terminal_mode"] == "coal_finite" and v["cash_flow_basis"] == "dps"):
+            gaps.append(name + ":not_comparable")
+    return gaps
+
+
+def _check_known_versions(cache: Path, manifest: list) -> None:
+    """XBorder 1.5.1 cache.py keys. Never fetch or enumerate unrelated sources."""
+    for row in manifest:
+        key = (
+            row["url"]
+            + "?"
+            + json.dumps(row.get("params") or {}, sort_keys=True, ensure_ascii=False)
+        )
+        path = cache / (hashlib.sha256(key.encode()).hexdigest()[:24] + ".cache.json")
+        if path.is_file():
+            _require(not path.is_symlink(), "invalid_package")
+            meta = json.loads(path.read_bytes())["meta"]
+            _require(meta["sha256"] == row["sha256"], "stale_source")
+
+
+def read_package(
+    folder: Path,
+    receipt: dict,
+    now: datetime,
+    digest: str | None = None,
+    *,
+    cache: Path | None = None,
+) -> tuple[dict, str, list]:
+    try:
+        _require(now.utcoffset() is not None, "stale_source")
+        read_receipt(
+            0, json.dumps(receipt, allow_nan=False).encode(), receipt["symbol"]
+        )
+        _require(not folder.is_symlink() and folder.resolve() == folder.absolute())
+        _require({p.name for p in folder.iterdir()} == set(ARTIFACTS.values()))
+        files = {}
+        for key, name in ARTIFACTS.items():
+            path = folder / name
+            _require(
+                path.is_file() and not path.is_symlink() and path.stat().st_nlink == 1
+            )
+            files[key] = path.read_bytes()
+        actual = hashlib.sha256(files["envelope"]).hexdigest()
+        _require(digest is None or digest == actual, "hash_mismatch")
+        env = _decode(files["envelope"])
+        _require(env["product"] == "stock", "product_unsupported")
+        _require(
+            env["schema"] == "xborder.export/1" and env["producer_version"] == VERSION,
+            "version_mismatch",
+        )
+        _require(env["symbol"] == receipt["symbol"], "identity_mismatch")
+        _require(_EXPORT.is_valid(env))
+        _require(
+            receipt["status"]
+            == ("ok" if "base" in env["stock"]["scenarios"] else "unvalued")
+        )
+        for key in ("markdown", "raw"):
+            artifact = env["artifacts"][key]
+            _require(artifact["path"] == ARTIFACTS[key])
+            _require(
+                hashlib.sha256(files[key]).hexdigest() == artifact["sha256"],
+                "hash_mismatch",
+            )
+        _require(bool(files["markdown"].decode("utf-8").strip()))
+        raw = _decode(files["raw"])
+        _verify_raw(env, raw)
+        if cache is not None:
+            _check_known_versions(cache, raw["cache_manifest"])
+        return env, actual, _admit(env, raw, now)
+    except Rejected:
+        raise
+    except (
+        OSError,
+        ValueError,
+        ArithmeticError,
+        TypeError,
+        KeyError,
+        AttributeError,
+        RecursionError,
+    ):
+        raise Rejected("invalid_package") from None

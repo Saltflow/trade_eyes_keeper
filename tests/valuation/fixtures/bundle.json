@@ -1,0 +1,207 @@
+{
+  "engine_version": "1.5.1",
+  "hurdles": {
+    "buy": 0.07,
+    "sell": 0.05,
+    "sensitivity": 0.09,
+    "grid": [
+      0.05,
+      0.07,
+      0.09
+    ]
+  },
+  "forecast_years": 7,
+  "generated_at": "2026-12-13",
+  "risks": [
+    "**行业周期**：中国平安 的盈利与估值受行业景气影响。",
+    "**资本配置**：分红、回购、资本开支与并购的优先级会影响股东回报。",
+    "**估值假设**：现金路径、折现率与市场风险偏好变化可能显著影响估值。"
+  ],
+  "model_failure": [
+    "现金流路径及期后价值取决于模型假设，敏感程度应按当前模型逐项计算；不能反推参数拟合当前价。",
+    "历史利润率及 ROE 的参考价值取决于期间、经营范围和会计口径的可比性。各参数的取值依据见本次模型。",
+    "商品价格、油价、利率和信用成本是外生变量；本模型不预测这些变量，只用情景区间表达不确定性。",
+    "不同上市地的报价币种、资产注入及股数变化会影响每股估值，交易调整的范围见所选模型。",
+    "数据缺失时不强行给目标价；若关键字段（收入、归母净利、BVPS、股本）缺失，估值结果应视为不可用。"
+  ],
+  "valuation_basis": "model",
+  "currency_basis": {
+    "mode": "fixed",
+    "numeraire": "CNY",
+    "cny_per_unit": {
+      "CNY": 1,
+      "HKD": 0.85,
+      "USD": 6.67,
+      "SGD": 5.19,
+      "JPY": 0.0418,
+      "EUR": 7.4,
+      "GBP": 8.86,
+      "TWD": 0.203,
+      "KRW": 0.00499,
+      "AUD": 4.56
+    }
+  },
+  "etf_metrics": {},
+  "target": {
+    "company": "601318.SS",
+    "name": "中国平安",
+    "price_currency": "CNY",
+    "financial_currency": "CNY",
+    "current_price": 54.98,
+    "current_price_fin": 54.98,
+    "current_price_date": "2026-12-11",
+    "fx_current": 1.0,
+    "valuation_shares": 18107641995,
+    "share_source": "港交所官方股份证据与A侧TOTAL_SHARE核对后扣除库存股；https://www1.hkexnews.hk/listedco/listconews/sehk/2026/1203/2026120301657.pdf",
+    "share_basis": {
+      "as_of": "2026-11-30",
+      "selected_value": 18107641995
+    },
+    "years": [
+      {
+        "period_end": "2025-12-31",
+        "filing_date": "2026-03-27"
+      }
+    ],
+    "interim_balances": [
+      {
+        "period_end": "2026-09-30",
+        "filed": "2026-10-29"
+      }
+    ]
+  },
+  "target_metrics": {
+    "key": "601318.SS",
+    "market": "A",
+    "currency": "CNY",
+    "price_currency": "CNY",
+    "tsr": 0.007330657753270797,
+    "price_return": -0.03642420698726234,
+    "dividend_contribution": 0.045408845944259646
+  },
+  "workbench": {
+    "recipe": {
+      "model_version": "5ee31be4ef5ed60f"
+    }
+  },
+  "charts": {
+    "semantics": {
+      "value_kind": "dividend_pv",
+      "label": "每股分配现值",
+      "comparable": true
+    }
+  },
+  "driver_model": {
+    "profile": "insurance"
+  },
+  "quality": {
+    "status": "degraded"
+  },
+  "valuations": {
+    "base": {
+      "buy_price_quote": 154.5181729824904,
+      "cash_flow_basis": "dps",
+      "current_irr": 0.12872017049152362,
+      "distance": 0.6441842474656351,
+      "distance_kind": "margin",
+      "hurdle_prices_quote": {
+        "0.05": 300.5518541427759,
+        "0.07": 154.5181729824904,
+        "0.09": 99.5111524076916
+      },
+      "implied_discount_rate": 0.12872017049152362,
+      "label": "基准",
+      "perpetual_growth": 0.025,
+      "sell_price_quote": 300.5518541427759,
+      "sensitivity_price_quote": 99.5111524076916,
+      "terminal_mode": "equity_reinvestment",
+      "warnings": [
+        "保险集团ROE/分红代理：归母利润=期初归母权益×ROE，留存利润进入次年权益；未逐项建立投资资产/偿付能力模型，不把子公司财险COR用于集团。终值分配能力=利润×(1−g/ROE)，不在派息后无成本永续增长。"
+      ],
+      "zone": "buy",
+      "price_currency": "CNY",
+      "financial_currency": "CNY",
+      "current_price": 54.98,
+      "current_price_fin": 54.98,
+      "fx_current": 1.0,
+      "hurdle_prices": {
+        "0.05": 300.5518541427759,
+        "0.07": 154.5181729824904,
+        "0.09": 99.5111524076916
+      }
+    },
+    "high": {
+      "buy_price_quote": 188.5238288411449,
+      "cash_flow_basis": "dps",
+      "current_irr": 0.14957231649424224,
+      "distance": 0.7083657788091733,
+      "distance_kind": "margin",
+      "hurdle_prices_quote": {
+        "0.05": 362.3301020543075,
+        "0.07": 188.5238288411449,
+        "0.09": 122.84873019267782
+      },
+      "implied_discount_rate": 0.14957231649424224,
+      "label": "乐观",
+      "perpetual_growth": 0.025,
+      "sell_price_quote": 362.3301020543075,
+      "sensitivity_price_quote": 122.84873019267782,
+      "terminal_mode": "equity_reinvestment",
+      "warnings": [
+        "保险集团ROE/分红代理：归母利润=期初归母权益×ROE，留存利润进入次年权益；未逐项建立投资资产/偿付能力模型，不把子公司财险COR用于集团。终值分配能力=利润×(1−g/ROE)，不在派息后无成本永续增长。"
+      ],
+      "zone": "buy",
+      "price_currency": "CNY",
+      "financial_currency": "CNY",
+      "current_price": 54.98,
+      "current_price_fin": 54.98,
+      "fx_current": 1.0,
+      "hurdle_prices": {
+        "0.05": 362.3301020543075,
+        "0.07": 188.5238288411449,
+        "0.09": 122.84873019267782
+      }
+    },
+    "low": {
+      "buy_price_quote": 81.61820130527218,
+      "cash_flow_basis": "dps",
+      "current_irr": 0.08736917815847418,
+      "distance": 0.32637574559672966,
+      "distance_kind": "margin",
+      "hurdle_prices_quote": {
+        "0.05": 159.7933760784562,
+        "0.07": 81.61820130527218,
+        "0.09": 52.226734223415214
+      },
+      "implied_discount_rate": 0.08736917815847418,
+      "label": "悲观",
+      "perpetual_growth": 0.025,
+      "sell_price_quote": 159.7933760784562,
+      "sensitivity_price_quote": 52.226734223415214,
+      "terminal_mode": "equity_reinvestment",
+      "warnings": [
+        "保险集团ROE/分红代理：归母利润=期初归母权益×ROE，留存利润进入次年权益；未逐项建立投资资产/偿付能力模型，不把子公司财险COR用于集团。终值分配能力=利润×(1−g/ROE)，不在派息后无成本永续增长。"
+      ],
+      "zone": "buy",
+      "price_currency": "CNY",
+      "financial_currency": "CNY",
+      "current_price": 54.98,
+      "current_price_fin": 54.98,
+      "fx_current": 1.0,
+      "hurdle_prices": {
+        "0.05": 159.7933760784562,
+        "0.07": 81.61820130527218,
+        "0.09": 52.226734223415214
+      }
+    }
+  },
+  "caveats": [],
+  "cache_manifest": [
+    {
+      "retrieved_at": "2026-12-13T00:46:18+00:00",
+      "sha256": "846d4bf42aa62c87013059cab000876464fd0b9c4256d4e251e4a9e04f06a97b",
+      "stale": false,
+      "url": "https://datacenter.eastmoney.com/securities/api/data/v1/get"
+    }
+  ]
+}

@@ -176,6 +176,9 @@ def _tool(name: str, description: str, properties: dict, required=()) -> dict:
 
 
 class FeishuAssistant:
+    # Schema-only discovery can run before a host has registered any workers.
+    valuation = None
+
     @property
     def client(self):
         context = getattr(getattr(self, "_turn_context", None), "current", None)
@@ -338,6 +341,12 @@ class FeishuAssistant:
         self.execution_runtime.bind_lifecycle(
             "conversation", self._conversation_lifecycle
         )
+        if self.settings.enabled and self.settings.valuation.enabled and (
+            self.capabilities is None or "research" in self.capabilities
+        ):
+            from .valuation_tools import create_jobs
+
+            self.valuation = create_jobs(self)
         if start_workers:
             if self._owns_execution:
                 self.execution_runtime.start()
@@ -1792,6 +1801,10 @@ class FeishuAssistant:
             + announcement_tool_schema()
         )
         personal.extend(research_tool_schema())
+        if self.valuation:
+            from .valuation_tools import schema
+
+            personal.append(schema())
         return personal + [
             _tool("report_request", "申请完整日报/简报，预览确认后进入既有报告队列并联发全部启用渠道",
                   {"kind": {"enum": ["daily", "brief"]},
@@ -2168,6 +2181,18 @@ class FeishuAssistant:
     def _call_tool(self, chat: str, sender: str, name: str, arguments: dict):
         if self._stop.is_set():
             raise ValueError("助手正在停止")
+        if self.valuation:
+            from .valuation_tools import INTENT, invoke
+
+            if name == "valuation_get":
+                return invoke(self, chat, sender, arguments)
+            context = getattr(self._turn_context, "current", None) or {}
+            if (context.get("valuation_submitted") or INTENT.search(context.get("original_text", ""))) and (
+                name == "report_request"
+                or name.startswith("bot_command")
+                or (name == "trigger_manage" and arguments.get("action") not in {"list", "get"})
+            ):
+                raise ValueError("估值查询不授权创建规则、申请报告或执行命令。")
         if name == "report_request":
             from .command_tools import prepare_report
 

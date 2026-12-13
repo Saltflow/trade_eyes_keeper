@@ -1,0 +1,19 @@
+{
+  "title": "valuation_get",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["op"],
+  "properties": {
+    "op": {"enum": ["get", "status", "cancel"]},
+    "symbols": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "maxItems": 5, "uniqueItems": true},
+    "product": {"const": "stock"},
+    "scenarios": {"type": "array", "items": {"enum": ["low", "base", "high"]}, "minItems": 1, "uniqueItems": true},
+    "hurdles": {"type": "array", "items": {"type": "number"}, "minItems": 1, "uniqueItems": true},
+    "refresh": {"type": "boolean", "default": false},
+    "job_id": {"type": "string", "minLength": 1}
+  },
+  "oneOf": [
+    {"properties": {"op": {"const": "get"}, "job_id": false}, "required": ["symbols"]},
+    {"properties": {"op": {"enum": ["status", "cancel"]}, "symbols": false, "product": false, "scenarios": false, "hurdles": false, "refresh": false}, "required": ["job_id"]}
+  ]
+}

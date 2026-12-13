@@ -8,7 +8,23 @@ from typing import Literal
 from pydantic import BaseModel, Field, StrictBool, constr, validator
 
 
+class ValuationSettings(BaseModel):
+    enabled: StrictBool = False
+    python: Path | None = None
+    engine: Path | None = None
+
+    @validator("python", "engine", always=True)
+    def require_fixed_path(cls, value, values):
+        if values.get("enabled") and (value is None or not value.is_absolute()):
+            raise ValueError("valuation requires absolute host paths")
+        return value
+
+    class Config:
+        extra = "forbid"
+
+
 class AssistantSettings(BaseModel):
+    valuation: ValuationSettings = Field(default_factory=ValuationSettings)
     enabled: StrictBool = False
     model: constr(strip_whitespace=True, min_length=1, max_length=128) = (
         "deepseek-flash"

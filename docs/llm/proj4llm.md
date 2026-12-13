@@ -1,3 +1,11 @@
+### Pi 按需股票估值 P1（2026-12-13，本地未发布）
+
+- `interactive.feishu.assistant.valuation` 默认关闭。启用需同时开启助手，在该项下由宿主配置 `enabled: true`、固定解释器绝对路径 `python`、含 `xborder/` 和 `requirements.txt` 的绝对目录 `engine`。引擎环境须独立满足 1.5.1 依赖。宿主须保留 `docs/design/xborder_export_v1.schema.json` 和 `src/valuation/*.json`。不在生产配置中写入开发机路径。
+- 现有研究权限或全权限助手注册 `valuation_get`。只接受认证消息中的明确代码，`BRKB` 须澄清。主体和原会话共同限定查询、状态、取消以及快照复用。情景和十进制年率仅筛选原件，明确刷新才传 `--refresh`。该入口无触发器创建、渠道发送、假设或商品任务。
+- 依据设计 §6（Q16、Q24），宿主受理预算 3 秒，工具前台最多等 10 秒，单标的执行预算 300 秒。原消息累计最多 5 只，独立 valuation 队列共享现有 SQLite 租约，最多并行 2 个。受理从工具调用计时，模型、Pi 冷启动和渠道延迟另计。取消解除本请求的订阅，最后一位订阅者撤销才终止计算。
+- `valuation_jobs → valuation_items → execution_runs → valuation_snapshots` 关联消息、任务和发布证据。包位于助手库同级 `valuation/<snapshot_id>/`，来源缓存独立。摘要、股类、币种、交易日、来源、股数依据和情景核验通过后登记收包时刻。复用区间为 UTC 的 [收包时刻, 收包时刻 + 24 小时)，命中不续期。重启未知状态只核验已登记的快照，不自动重算。
+- Windows 实测指定安装包 1.5.1 与 Node 24 Pi 桥。模型回复使用固定输入，未接生产渠道。601318.SS 通过快照读取，BRK-B 因股本证据不足返回 `unvalued`。回归样本 `tests/valuation/fixtures` 从 601318 本机原件裁剪，保留报价精度，来源和报告节选后重算摘要。未验证 Linux 生产运行。
+
 ### 分红生命周期触发器（2026-12-11，本地未发布）
 
 - 新增 `dividend.lifecycle`，与旧 `dividend.next_payment` 分离。默认 `stages=[ex_date,payment_date]`、`notify_at=09:50`、`timezone=Asia/Shanghai`、`match_policy=edge`、单个完整 daily 动作；支持 brief，once 仅首个日期。拒绝其他阶段、offset、level、额外条件和多个报告动作。省略 symbols 为当前动态监控池，显式 symbols 为指定范围。
