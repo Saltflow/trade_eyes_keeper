@@ -170,7 +170,7 @@ class ValuationJobs:
         args = validate_request(args)
         if not scope or not message or args["op"] != "get":
             raise Rejected("denied", "permission")
-        entries = [identify(s) for s in args["symbols"]]
+        entries = [identify(s, args["product"]) for s in args["symbols"]]
         symbols = [
             e.get("identity", {}).get("symbol", e["requested"].upper()) for e in entries
         ]
@@ -318,7 +318,8 @@ class ValuationJobs:
             )
         items = []
         for raw in options["symbols"]:
-            item = identify(raw)
+            # Oil-triggered and pre-product jobs store stock symbols without product.
+            item = identify(raw, options.get("product", "stock"))
             if "identity" in item:
                 run = next(r for r in runs if r["symbol"] == item["identity"]["symbol"])
                 artifacts = (json.loads(run["result"]) if run["result"] else {}).get(

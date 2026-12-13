@@ -6,7 +6,7 @@
   "properties": {
     "op": {"enum": ["get", "status", "cancel"]},
     "symbols": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1, "maxItems": 5, "uniqueItems": true},
-    "product": {"const": "stock"},
+    "product": {"enum": ["stock", "etf", "reit"], "default": "stock"},
     "scenarios": {"type": "array", "items": {"enum": ["low", "base", "high"]}, "minItems": 1, "uniqueItems": true},
     "hurdles": {"type": "array", "items": {"type": "number"}, "minItems": 1, "uniqueItems": true},
     "refresh": {"type": "boolean", "default": false},

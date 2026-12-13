@@ -16,14 +16,16 @@ from zoneinfo import ZoneInfo
 from ..data.market_calendar import resolve_market_data_cutoff
 from . import (
     EXPORT_VERSIONS,
+    FUND_VERSION,
     MAX_SYMBOLS,
     PROFILE_VERSION,
     REFERENCE_VERSION,
     Rejected,
+    funds,
     profiles,
     reference,
 )
-from .identity import resolve
+from .identity import fund_product, resolve
 from .profile_audit import verify_audit
 
 HERE = Path(__file__).parent
@@ -48,18 +50,18 @@ ARTIFACTS = {"envelope": "envelope.json", "markdown": "report.md", "raw": "bundl
 
 
 def validate_request(args: dict) -> dict:
-    if (
-        isinstance(args, dict)
-        and "product" in args
-        and args["product"] in ("etf", "reit")
-    ):
-        raise Rejected("product_unsupported", "parse")
     if not _REQUEST.is_valid(args) or any(
         type(x) not in (int, float) or (type(x) is float and not math.isfinite(x))
         for x in args.get("hurdles", [])
     ):
         raise Rejected("invalid_request", "parse", "请核对操作、标的数量和参数类型。")
     if args["op"] == "get":
+        if args.get("product") in funds.PRODUCTS and any(
+            fund_product(s) != args["product"] for s in args["symbols"]
+        ):
+            raise Rejected(
+                "product_unsupported", "parse", "请按 ETF、REIT 或股票分别查询。"
+            )
         return {"product": "stock", "refresh": False, **args}
     return args.copy()
 
@@ -113,6 +115,16 @@ def result(
         _require(bool(data.get("items")))
         for item in data["items"]:
             if item["state"] in ("ready", "partial", "unvalued"):
+                if item.get("product") in funds.PRODUCTS:
+                    _require(
+                        item["state"] == "ready"
+                        and item.get("snapshot_id")
+                        and item.get("fund", {}).get("scenarios")
+                        and item["fund"].get("hurdles")
+                        and item["fund"].get("quality")
+                        and item.get("trigger_supported") is False
+                    )
+                    continue
                 _require(
                     {
                         "identity",
@@ -171,13 +183,21 @@ def read_receipt(
     try:
         _require(len(stdout.splitlines()) == 1)
         receipt = decode_object(stdout)
-        is_reference = receipt.get("reference") is True
-        if is_reference:
+        v3 = receipt.get("schema") == funds.SCHEMA
+        is_reference = receipt.get("reference") is True and not v3
+        if v3:
+            _require(
+                not exit_code
+                and receipt.get("status") == "ok"
+                and type(receipt.get("reference")) is bool
+                and receipt.get("product") in funds.PRODUCTS
+            )
+        elif is_reference:
             _require(
                 not exit_code
                 and receipt.get("schema") == reference.SCHEMA
                 and receipt.get("status") == "ok"
-                and receipt.get("producer_version") == REFERENCE_VERSION
+                and receipt.get("producer_version") in (REFERENCE_VERSION, FUND_VERSION)
                 and profile_hash is None
             )
         if profile_hash is not None and not exit_code:
@@ -195,7 +215,7 @@ def read_receipt(
                 "error_code",
                 "message",
             }
-            | ({"reference", "schema"} if is_reference else set())
+            | ({"reference", "schema"} if is_reference or v3 else set())
             | (
                 {"profile_hash"}
                 if profile_hash is not None and not exit_code
@@ -232,6 +252,8 @@ def read_receipt(
                 "unit_mismatch",
             )
             _require(exit_code == (2 if usage else 1))
+            if fund_product(symbol) and code in ("validation_error", "not_valued"):
+                raise funds.refusal([receipt["message"]])
             raise Rejected(code, "calculation")
         _require(
             receipt["published"] is True
@@ -239,14 +261,32 @@ def read_receipt(
             and receipt["error_code"] is None
             and receipt["message"] is None
         )
-        _require(receipt["product"] == "stock", "product_unsupported")
         _require(receipt["symbol"] == symbol, "identity_mismatch")
+        product = fund_product(symbol) or "stock"
+        _require(receipt["product"] == product, "product_unsupported")
+        if product in funds.PRODUCTS:
+            _require(resolve(symbol, product)["symbol"] == symbol, "identity_mismatch")
+            _require(
+                producer == FUND_VERSION and profile_hash is None, "version_mismatch"
+            )
+            if receipt["status"] == "unvalued":
+                raise funds.refusal(receipt["warnings"])
+            _require(
+                (v3 and symbol in funds.V3_SYMBOLS)
+                or (
+                    not v3
+                    and not is_reference
+                    and product == "etf"
+                    and symbol not in funds.V3_SYMBOLS
+                ),
+                "product_unsupported",
+            )
         _require(receipt["status"] in ("ok", "unvalued"))
         return receipt
     except Rejected as exc:
         if str(exc) != "invalid_package":
             raise
-    except (TypeError, ValueError, RecursionError):
+    except (TypeError, ValueError, KeyError, RecursionError):
         pass
     raise Rejected("invalid_receipt", "calculation")
 
@@ -485,16 +525,22 @@ def read_package(
         actual = hashlib.sha256(files["envelope"]).hexdigest()
         _require(digest is None or digest == actual, "hash_mismatch")
         env = decode_object(files["envelope"])
-        _require(env["product"] == "stock", "product_unsupported")
-        is_reference = receipt.get("reference") is True
+        _require(env["product"] == receipt["product"], "product_unsupported")
+        is_fund = env["product"] in funds.PRODUCTS
+        is_reference = not is_fund and receipt.get("reference") is True
         expected = profiles.EXPORT if profile is not None else "xborder.export/1"
+        if is_fund:
+            expected = receipt.get("schema", expected)
         _require(
             env["schema"] == (reference.SCHEMA if is_reference else expected)
             and env["producer_version"] == receipt["producer_version"],
             "version_mismatch",
         )
         _require(env["symbol"] == receipt["symbol"], "identity_mismatch")
-        if is_reference:
+        if expected == funds.SCHEMA:
+            _require(funds.VALIDATOR.is_valid(env))
+            _require(receipt["reference"] is env["reference"])
+        elif is_reference:
             _require(reference.VALIDATOR.is_valid(env))
         elif profile is not None:
             _require(profiles.EXPORT_VALIDATOR.is_valid(env), "override_not_applied")
@@ -502,6 +548,7 @@ def read_package(
             _require(_EXPORT.is_valid(env))
         _require(
             is_reference
+            or is_fund
             or receipt["status"]
             == ("ok" if "base" in env["stock"]["scenarios"] else "unvalued")
         )
@@ -515,7 +562,14 @@ def read_package(
         markdown = files["markdown"].decode("utf-8")
         _require(bool(markdown.strip()))
         raw = decode_object(files["raw"])
-        if is_reference:
+        if is_fund:
+            fund = funds.verify(env, raw, markdown, now)
+            if cache is not None:
+                _check_known_versions(cache, raw.get("cache_manifest", []))
+            if report_inputs is not None:
+                report_inputs["fund"] = fund
+            gaps = []
+        elif is_reference:
             reference.verify(env, raw, markdown, now)
             gaps = []
         else:
@@ -539,6 +593,7 @@ def read_package(
         ArithmeticError,
         TypeError,
         KeyError,
+        IndexError,
         AttributeError,
         RecursionError,
     ):

@@ -8,7 +8,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from ..core.execution import ExecutionStore
-from . import REUSE, Rejected, reference
+from . import REUSE, Rejected, funds, reference
 from .contracts import read_package, read_receipt
 from .identity import resolve
 from .profiles import Profiles
@@ -111,6 +111,8 @@ class Snapshots:
         ):
             return None
         receipt, profile = self._inputs(row)
+        if report_inputs is None:
+            report_inputs = {}
         try:
             env, _, gaps = read_package(
                 self.root / row["id"],
@@ -125,7 +127,7 @@ class Snapshots:
             if str(exc) == "stale_source":
                 return None
             raise
-        return self._view(env, dict(row), gaps, True)
+        return self._view(env, dict(row), gaps, True, report_inputs.get("fund"))
 
     def recover(self, scope: str, run: str) -> dict | None:
         """A worker may die between the immutable insert and runtime.finish."""
@@ -137,20 +139,24 @@ class Snapshots:
         if row is None:
             return None
         receipt, profile = self._inputs(row)
+        inputs = {}
         env, _, gaps = read_package(
             self.root / row["id"],
             receipt,
             datetime.fromisoformat(row["published_at"]),
             row["digest"],
             profile=profile,
+            report_inputs=inputs,
         )
-        return self._view(env, dict(row), gaps, False)
+        return self._view(env, dict(row), gaps, False, inputs.get("fund"))
 
     @staticmethod
-    def _view(env: dict, row: dict, gaps: list, hit: bool) -> dict:
+    def _view(
+        env: dict, row: dict, gaps: list, hit: bool, fund: dict | None = None
+    ) -> dict:
         common = {
             "schema": env["schema"],
-            "identity": {**resolve(env["symbol"]), "name": env["name"]},
+            "identity": {**resolve(env["symbol"], env["product"]), "name": env["name"]},
             "snapshot_id": row["id"],
             "published_at": row["published_at"],
             "envelope_sha256": row["digest"],
@@ -162,6 +168,15 @@ class Snapshots:
             "gaps": gaps,
             "warnings": json.loads(row["receipt"])["warnings"],
         }
+        if fund is not None:
+            common["warnings"].append(funds.UNSUPPORTED)
+            return dict(
+                common,
+                product=env["product"],
+                fund=fund,
+                source_count=len(fund["quality"]["sources"]),
+                trigger_supported=False,
+            )
         if env["schema"] == reference.SCHEMA:
             return dict(
                 common,
@@ -226,7 +241,7 @@ class Snapshots:
             if profile_id is not None
             else {}
         )
-        inputs = {} if occurrence_id else None
+        inputs = {}
         env, digest, gaps = read_package(
             self.root / snapshot_id,
             receipt,
@@ -234,7 +249,17 @@ class Snapshots:
             profile=saved.get("requested"),
             report_inputs=inputs,
         )
-        if env["schema"] == reference.SCHEMA:
+        if fund := inputs.get("fund"):
+            if occurrence_id:
+                raise Rejected("fund_trigger_unsupported", message=funds.UNSUPPORTED)
+            extra = {
+                "product": env["product"],
+                "schema": env["schema"],
+                "quality": fund["quality"],
+                "sources": fund["quality"]["sources"],
+                "as_of": fund["as_of"],
+            }
+        elif env["schema"] == reference.SCHEMA:
             if occurrence_id:
                 raise Rejected("profile_mismatch")
             extra = {
@@ -294,7 +319,7 @@ class Snapshots:
                 "(:id,:scope,:symbol,:fingerprint,:published_at,:digest,:receipt,:run,:evidence)",
                 row,
             )
-        view = self._view(env, row, gaps, False)
+        view = self._view(env, row, gaps, False, inputs.get("fund"))
         if occurrence_id:
             view["realized_prices"] = extra["realized_prices"]
         return view
@@ -303,6 +328,8 @@ class Snapshots:
 def select(view: dict, args: dict) -> dict:
     """Only filter published quote-currency values, preserving the original rate keys."""
     item = view.copy()
+    if "fund" in view:
+        return funds.select(view, args)
     if view.get("reference"):
         rows = view["scenarios"]
         names = args.get("scenarios", reference.LABELS)

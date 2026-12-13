@@ -15,9 +15,15 @@ from typing import Callable
 
 import psutil
 
-from . import ADMISSION_SECONDS, EXPORT_VERSIONS, PROFILE_VERSION, Rejected
+from . import (
+    ADMISSION_SECONDS,
+    EXPORT_VERSIONS,
+    FUND_VERSION,
+    PROFILE_VERSION,
+    Rejected,
+)
 from .contracts import decode_object, read_receipt
-from .identity import resolve
+from .identity import fund_product, resolve
 from .profiles import digest, validate_profile, verify_capabilities
 
 
@@ -122,13 +128,18 @@ class ExportRunner:
         *,
         profile: dict | None = None,
     ) -> dict:
+        product = fund_product(symbol) or "stock"
         if (
-            resolve(symbol)["symbol"] != symbol
+            resolve(symbol, product)["symbol"] != symbol
             or type(refresh) is not bool
             or not re.fullmatch("[0-9a-f]{32}", snapshot_id)
         ):
             raise Rejected("invalid_request", "parse")
         version = self._verify_installation()
+        if product != "stock" and version != FUND_VERSION:
+            raise Rejected(
+                "product_unsupported", message="基金估值需要 XBorder 1.7.2。"
+            )
         if profile is not None:
             validate_profile(profile, symbol)
             self.check_capabilities()

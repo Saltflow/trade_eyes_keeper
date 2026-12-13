@@ -28,7 +28,7 @@ INTENT = re.compile(
 PROMPT = """
 估值价格线是普通触发器的例外。悲观/基准/乐观要求回报率触价通知使用 valuation_get，
 再按已核实快照调用 valuation_trigger_preview，禁止复制估值到普通规则或 report_request。
-参考估值使用 stock_price，每行一个 scenarios 项和原始 rate，禁止传 hurdle。
+ETF、REIT 暂不支持估值挂线，禁止建议可挂或用其他触发器替代。股票参考估值使用 stock_price，每行一个 scenarios 项和原始 rate，禁止传 hurdle。
 BRK.B 悲观 9%、基准 7%、乐观 5%。原文要求悲观与基准均为 7% 时必须澄清，不得擅改或只挂基准。
 每条线独立，默认 once、90 天、完整 brief，edge 默认冷却 86400 秒。
 等油价下跌再估 00883 仅用 kind=oil_price，默认建议 Brent / brent (BZ=F)，WTI / wti (CL=F) 可选。
@@ -93,7 +93,7 @@ def schemas() -> list[dict]:
                 PREVIEW_TOOL,
                 PREVIEW,
                 (
-                    "预览估值价格线，或油价下跌至阈值后估 00883。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。参考估值逐行传原档 rate，禁止传 hurdle。"
+                    "预览股票估值价格线，或油价下跌至阈值后估 00883。基金不支持挂线。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。参考估值逐行传原档 rate，禁止传 hurdle。"
                     "修改、续期、暂停、恢复、删除必须重新预览整组。不传股价、身份或投递地址。"
                 ),
             ),

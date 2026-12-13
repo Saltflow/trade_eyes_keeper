@@ -9,12 +9,13 @@ import shutil
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import Rejected, reference
+from . import Rejected, funds, reference
 from .contracts import ARTIFACTS
 from .snapshots import utcnow
 
 # Manual archive policy, Pi/XBorder §4.2, 2026-12-13. P2 evidence is independent.
 RETENTION = timedelta(days=90)
+MARKDOWN_TEMPLATES = (reference.SCHEMA, funds.TEMPLATE)
 FILES = {
     "report.md",
     "report.html",
@@ -47,9 +48,9 @@ def _directory(root: Path, key: str) -> Path:
 
 def attachments(manifest: dict, include_html: bool) -> list:
     images = [k for k in ("scenario.png", "hurdles.png") if k in manifest["files"]]
-    is_reference = manifest.get("template_version") == reference.SCHEMA
-    names = ["report.md"] if is_reference else [*images, "report.pdf"]
-    if include_html and not is_reference:
+    markdown = manifest.get("template_version") in MARKDOWN_TEMPLATES
+    names = ["report.md"] if markdown else [*images, "report.pdf"]
+    if include_html and not markdown:
         names.append("report.html")
     return [
         {k: v for k, v in manifest["files"][name].items() if k != "scope"}
@@ -101,9 +102,15 @@ class Archive:
                 sha256=sha(data),
                 **metadata,
             )
-        if view["template_version"] == reference.SCHEMA:
+        if view["template_version"] in MARKDOWN_TEMPLATES:
             if set(files) != {"report.md"}:
                 raise Rejected("render_failed", "render")
+            if (
+                "fund" in view
+                and files["report.md"]["sha256"]
+                != view["fund"]["artifacts"]["markdown"]["sha256"]
+            ):
+                raise Rejected("hash_mismatch", "render")
         elif not {"report.pdf", "report.html"} <= files.keys() or "report.md" in files:
             raise Rejected("render_failed", "render")
         view["artifacts"] = list(files.values())
@@ -113,7 +120,11 @@ class Archive:
             name="view.json", type="json", size=len(data), sha256=sha(data), **metadata
         )
         manifest = dict(
-            **{k: view[k] for k in ("reference", "quality") if view.get("reference")},
+            **{
+                k: view[k]
+                for k in ("reference", "quality", "product", "trigger_supported")
+                if k in view and view["template_version"] in MARKDOWN_TEMPLATES
+            },
             report_id=key,
             snapshot_id=view["snapshot_id"],
             symbol=view["identity"]["symbol"],

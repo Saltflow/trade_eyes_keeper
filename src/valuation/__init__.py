@@ -1,11 +1,12 @@
-"""Manual stock queries. Resource limits follow Pi/XBorder §6, Q16/Q24 (2026-12-13)."""
+"""Manual valuation queries. Resource limits follow Pi/XBorder §6, Q16/Q24 (2026-12-13)."""
 
 from datetime import timedelta
 
 VERSION = "1.5.1"
 PROFILE_VERSION = "1.6.0"
 REFERENCE_VERSION = "1.7.1"
-EXPORT_VERSIONS = (VERSION, PROFILE_VERSION, REFERENCE_VERSION)
+FUND_VERSION = "1.7.2"
+EXPORT_VERSIONS = (VERSION, PROFILE_VERSION, REFERENCE_VERSION, FUND_VERSION)
 MAX_SYMBOLS = 5
 CONCURRENCY = 2
 ADMISSION_SECONDS = 3
@@ -40,6 +41,9 @@ class Rejected(ValueError):
             "driver_unsupported": "unsupported",
             "identity_ambiguous": "needs_clarification",
             "product_unsupported": "unsupported",
+            "not_valued": "unsupported",
+            "fund_trigger_unsupported": "unsupported",
+            "fund_rate_unsupported": "unsupported",
             "denied": "denied",
             "cancelled": "cancelled",
             "timeout": "timed_out",

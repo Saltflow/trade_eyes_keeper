@@ -21,6 +21,7 @@ from src.interactive.valuation_confirmation import TOKEN
 from src.triggers.facts import FactSnapshot, FactValue
 from src.valuation import VERSION, Rejected
 from src.valuation.contracts import ARTIFACTS, validate_request
+from tests.valuation.fund_fixture import unpack
 from tests.valuation.reference_fixture import copy_reference, receipt_data
 
 
@@ -299,6 +300,84 @@ def _preview(bot, args=PREVIEW, text="601318 悲观和基准 7% 到了告诉我"
     assert bot.trigger_store.list("sender") == []
     with bot.store.connection() as db:
         return db.execute("SELECT * FROM valuation_proposals").fetchone()
+
+
+def test_fund_pi_cannot_offer_stock_trigger(valuation_bot, monkeypatch):
+    bot = valuation_bot
+    now = datetime(2026, 12, 13, 15, tzinfo=timezone.utc)
+    monkeypatch.setattr("src.valuation.snapshots.utcnow", lambda: now)
+    bot.valuation_triggers.clock = lambda: now
+    receipt = unpack(bot.valuation.snapshots.root / "fund", "508091")
+    scope = hashlib.sha256(
+        json.dumps(["feishu", "chat", "sender"]).encode()
+    ).hexdigest()
+    bot.valuation.snapshots.publish(
+        scope, "fund-run", "fund", "fixed", receipt, lambda: None
+    )
+    args = dict(
+        PREVIEW, lines=[{"snapshot_id": "fund", "scenarios": ["base"], "rate": 0.07}]
+    )
+    assert _preview(bot, args, "508091 REIT 估值基准 7% 到了告诉我") is None
+    answer = bot.send_message.call_args.args[1]
+    assert "基金估值不支持挂线" in answer and "模型虚构" not in answer
+    bot.valuation.runner.export.assert_not_called()
+
+
+def test_fund_pi_query_and_markdown_preview(valuation_bot, monkeypatch):
+    bot = valuation_bot
+    now = datetime(2026, 12, 13, 15, tzinfo=timezone.utc)
+    for module in ("jobs", "snapshots", "artifacts", "reports"):
+        monkeypatch.setattr(f"src.valuation.{module}.utcnow", lambda: now)
+    receipt = unpack(bot.valuation.snapshots.root / "etf", "159655.SZ")
+    scope = hashlib.sha256(
+        json.dumps(["feishu", "chat", "sender"]).encode()
+    ).hexdigest()
+    bot.valuation.snapshots.publish(
+        scope, "etf-run", "etf", "fixed", receipt, lambda: None
+    )
+    bot.valuation.reports.transport = Mock()
+
+    def call(name, **args):
+        return {
+            "role": "assistant",
+            "content": "",
+            "tool_calls": [
+                {
+                    "id": name,
+                    "type": "function",
+                    "function": {"name": name, "arguments": json.dumps(args)},
+                }
+            ],
+        }
+
+    bot.execution_runtime.start()
+    try:
+        bot.client.complete.side_effect = [
+            call("valuation_get", op="get", symbols=["159655"], product="etf"),
+            call("valuation_report", op="prepare", snapshot_id="etf"),
+            {"role": "assistant", "content": "模型虚构已发送。"},
+        ]
+        bot.handle("chat", "sender", "查询 159655 ETF 估值并生成报告", "fund-query")
+        messages = bot.client.complete.call_args_list[1].args[0]
+        reply = json.loads(
+            next(
+                m["content"]
+                for m in messages
+                if m.get("tool_call_id") == "valuation_get"
+            )
+        )
+        item = reply["data"]["items"][0]
+        assert item["cache_hit"] and item["fund"]["reference"] is False
+        assert item["snapshot_id"] == "etf" and item["trigger_supported"] is False
+        preview = bot.send_message.call_args_list[0].args[1]
+        assert (
+            "尚未发送" in preview and "report.md" in preview and "不支持挂线" in preview
+        )
+        assert "模型虚构" not in preview
+        bot.valuation.runner.export.assert_not_called()
+        bot.valuation.reports.transport.assert_not_called()
+    finally:
+        bot.execution_runtime.stop(timeout=4)
 
 
 @pytest.mark.parametrize("conflict", [True, False])

@@ -1,3 +1,13 @@
+### Pi 基金估值 P8（2026-12-13，本地未发布）
+
+- TEK 允许 XBorder 1.7.2（`be2fe58`）。股票仍用 `export/1`，BRK.B 接受 1.7.1 或 1.7.2 的 `reference/1`，油价配方版本约束不变。未安装新版引擎。实际运行取决于配置的 Python 和 engine，旧引擎收到基金查询会返回 `unsupported`。
+- `valuation_get` 示例为 `{"op":"get","product":"reit","symbols":["508091"]}` 和 `{"op":"get","product":"etf","symbols":["159655","510300","515180"]}`。一次请求只查同类，默认 stock。异步任务沿用 status/cancel。读取 `data.items[].fund`，保留快照的单位、报价时间、资料日期、模型、评级、参考标记、限制、来源及原件摘要。查询的 `scenarios` 和 `hurdles` 分别筛选情景名和已发布门槛率，未发布的利率返回 `fund_rate_unsupported`。两者不组合成新的估值，报告始终读取完整快照。
+- `docs/design/xborder_export_v3.schema.json` 固定上游 1.7.2 原版。其 8 条路由是 508091、C38U.SI、159655.SZ、VOO、520650.SS、520550.SS、588510.SS、G3B.SI。510300、510500、512810、515180 实际沿用 `xborder.export/1` 的 etf 分支，TEK 保留原 schema，并从已验证的原件提取质量和每档门槛。未生成股票字段或改写上游包。
+- `fund.scenarios` 和 `fund.hurdles` 均为 price/rate 点。`discount_only` 只改变折现率。`scenario_grid` 保留原始九点表，三档取各情景的 buy 点，门槛取基准行。`fixed_base` 的经营情景和固定基准门槛分别读取，TEK 不计算折现值。参考估值保留 reference=true 及原始拒算条件。报价按最近闭市交易日检查，资料日可早于报价日。
+- 518660 仅有官方净值参考，返回 `unsupported/not_valued`，无快照。指数模型按上游 `providers/etf.py` 和 `fund_coverage.py` 核验连续 7 个完整年度及每年最少 60 个交易日，缺年、样本不足、模型停算或无估值不补价。其他模型按各自的持仓、分派或生命周期契约核验。数值要求随引擎升级复核。
+- `valuation_report` 使用 `{"op":"prepare","snapshot_id":"…"}`。预览列出三档、门槛口径和限制，附件仅为同快照、同 SHA-256 的 XBorder Markdown，不重算。保留原会话确认、查找和历史重发流程。基金 `trigger_supported=false`，即使套用股票请求也返回 `unsupported/fund_trigger_unsupported`，不签发确认令牌。
+- `tests/valuation/funds/*.json.gz` 封存 2026-12-13 的 12 份真实估值导出与 1 份黄金参考导出。解压后为 receipt 和 files，后者按文件名保存 UTF-8 原文及原换行。回放见 `tests/valuation/test_funds.py`。实机验收覆盖 12 只基金的查询、缓存复读、预览、附件逐字节核对和挂线拒绝，以及黄金拒估、601318 和 BRK.B 股票查询。外发仅测模拟传输。
+
 ### Pi 参考估值 P7（2026-12-13，本地未发布）
 
 - TEK 的普通股票导出接受 1.5.1、1.6.0、1.7.1。独立参考契约仅接入 XBorder 1.7.1 的 BRK.B（规范代码 BRK-B，USD/股）。油价配方仍按 P4 原版能力与模型指纹核验。未更换已安装的引擎。

@@ -12,10 +12,10 @@ from uuid import uuid4
 from jsonschema import Draft202012Validator
 
 from ..core.execution import JobSpec, ModuleDisabled, RunResult
-from . import FOREGROUND_SECONDS, TIMEOUT_SECONDS, Rejected, reference
-from .artifacts import Archive, attachments, encode, sha
+from . import FOREGROUND_SECONDS, TIMEOUT_SECONDS, Rejected, funds, reference
+from .artifacts import MARKDOWN_TEMPLATES, Archive, attachments, encode, sha
 from .contracts import result
-from .identity import resolve
+from .identity import fund_product, resolve
 from .report_view import build_view
 from .runner import check_budget
 from .snapshots import utcnow
@@ -82,8 +82,9 @@ class Reports:
                 raise Rejected("render_failed", "render")
             with tempfile.TemporaryDirectory(dir=root) as temp:
                 folder = Path(temp)
-                if snapshot.get("reference"):
-                    view = reference.report_view(context.run_id, snapshot)
+                if "fund" in snapshot or snapshot.get("reference"):
+                    template = funds if "fund" in snapshot else reference
+                    view = template.report_view(context.run_id, snapshot)
                     (folder / "report.md").write_bytes(inputs["markdown"].encode())
                 else:
                     from .renderer import render
@@ -132,7 +133,10 @@ class Reports:
             return self.confirm(chat, sender, message, digest, request)
         if op == "find":
             self.archive.cleanup()
-            reports = self.archive.find(scope, resolve(args["symbol"])["symbol"])
+            symbol = args["symbol"]
+            reports = self.archive.find(
+                scope, resolve(symbol, fund_product(symbol) or "stock")["symbol"]
+            )
             return result(request, "ready", {"reports": reports})
         html = args.get("include_html", False)
         if op == "resend_preview":
@@ -240,7 +244,7 @@ class Reports:
 
     def preview(self, scope, message, key, html, action, request) -> dict:
         manifest, _, checksum = self.archive.read(scope, key)
-        if manifest["template_version"] == reference.SCHEMA:
+        if manifest["template_version"] in MARKDOWN_TEMPLATES:
             html = False
         token = "vr_" + uuid4().hex
         with self.store.connection() as db:
@@ -249,7 +253,11 @@ class Reports:
                 (sha(token.encode()), scope, message, key, checksum, html, action),
             )
         data = {
-            **{k: manifest[k] for k in ("reference", "quality") if k in manifest},
+            **{
+                k: manifest[k]
+                for k in ("reference", "quality", "product", "trigger_supported")
+                if k in manifest
+            },
             "report_id": key,
             "snapshot_id": manifest["snapshot_id"],
             "date": manifest["date"],

@@ -1,4 +1,6 @@
-"""Stock-only canonical listings, consistent with XBorder 1.5.1 normalize_listing."""
+"""Canonical listings. Fund and stock identities must never share a job key."""
+
+from __future__ import annotations
 
 import re
 
@@ -6,10 +8,54 @@ from ..instruments.classifier import InstrumentType, classify_instrument
 from . import Rejected
 
 
-def resolve(symbol: str) -> dict:
+def fund_product(symbol: str) -> str | None:
+    code = symbol.upper().split(".")[0]
+    if symbol.upper() == "C38U.SI":
+        return "reit"
+    if symbol.upper() == "G3B.SI":
+        return "etf"
+    if not re.fullmatch(r"\d{6}(?:\.(?:SH|SS|SZ))?|[A-Z]+", symbol.upper()):
+        return None
+    kind = classify_instrument(code)
+    if kind == InstrumentType.REIT:
+        return "reit"
+    return "etf" if kind != InstrumentType.EQUITY else None
+
+
+def _fund(symbol: str, product: str) -> dict:
+    code, _, suffix = symbol.partition(".")
+    if symbol.endswith(".SI"):
+        listing, market, currency = symbol, "SG", "SGD"
+    elif code.isdigit():
+        venue = "SS" if code.startswith("5") else "SZ"
+        if suffix and suffix.replace("SH", "SS") != venue:
+            raise Rejected("identity_mismatch", "parse")
+        listing = code if product == "reit" else f"{code}.{venue}"
+        market, currency = "A", "CNY"
+    else:
+        listing, market, currency = symbol, "US", "USD"
+    if listing == "518660.SS":
+        raise Rejected(
+            "not_valued", "parse", "黄金 ETF 仅有净值参考，不估值，不能挂线。"
+        )
+    return {
+        "symbol": listing,
+        "market": market,
+        "currency": currency,
+        "product": product,
+        "quote_code": code if market == "A" else listing,
+    }
+
+
+def resolve(symbol: str, product: str = "stock") -> dict:
     if not symbol.isascii() or symbol != symbol.strip():
         raise Rejected("invalid_symbol", "parse")
     code = symbol.upper()
+    kind = fund_product(code)
+    if kind or product != "stock":
+        if kind != product:
+            raise Rejected("product_unsupported", "parse", "代码与指定的产品类型不符。")
+        return _fund(code, product)
     if code == "BRKB":
         raise Rejected(
             "identity_ambiguous", "parse", "请确认是否指伯克希尔 B 股 BRK-B（USD）。"
@@ -45,11 +91,15 @@ def resolve(symbol: str) -> dict:
     }
 
 
-def identify(symbol: str) -> dict:
+def identify(symbol: str, product: str = "stock") -> dict:
     try:
-        return {"requested": symbol, "identity": resolve(symbol)}
+        return {"requested": symbol, "identity": resolve(symbol, product)}
     except Rejected as exc:
-        if exc.error["code"] not in {"identity_ambiguous", "product_unsupported"}:
+        if exc.error["code"] not in {
+            "identity_ambiguous",
+            "product_unsupported",
+            "not_valued",
+        }:
             raise
         return {
             "requested": symbol,

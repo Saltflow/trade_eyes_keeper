@@ -24,7 +24,7 @@ _NEGATED = re.compile(
     re.IGNORECASE,
 )
 _TICKER = re.compile(
-    r"(?<![A-Za-z0-9_.-])(?:[0-9]{4,6}(?:\.(?:SH|SS|SZ|BJ|HK))?|[0-9]{1,3}\.HK|[A-Za-z]{1,10}(?:[.-][A-Za-z])?)(?![A-Za-z0-9_.-])",
+    r"(?<![A-Za-z0-9_.-])(?:[A-Z][A-Z0-9]*\.SI|[0-9]{4,6}(?:\.(?:SH|SS|SZ|BJ|HK))?|[0-9]{1,3}\.HK|[A-Za-z]{1,10}(?:[.-][A-Za-z])?)(?![A-Za-z0-9_.-])",
     re.IGNORECASE,
 )
 
@@ -35,7 +35,7 @@ def schema() -> dict:
         "function": {
             "name": "valuation_get",
             "parameters": copy.deepcopy(PARAMETERS),
-            "description": "仅按本条消息点名的股票查询 XBorder。年率 7% 传 0.07。BRKB 须澄清。BRK.B 参考估值按原档 rate/price 展示，注明 B 级、非完整内在价值、限制及拒算条件，不套统一 hurdle。悲观 9%、基准 7%、乐观 5%，冲突先澄清。仅明确刷新传 refresh。排队或运行时告知 job_id，勿轮询。status/cancel 必须指定本人任务编号。逐项说明来源、日期、快照编号、缺口和拒估原因。不得代建规则或发送报告。",
+            "description": "仅按本条消息点名的代码查询 XBorder。股票默认 stock，ETF 和 REIT 分别传 product=etf 或 reit。基金按 fund 原始三档、门槛、单位、reference 及限制展示，不能挂线。年率 7% 传 0.07。BRKB 须澄清。BRK.B 参考估值按原档 rate/price 展示，注明 B 级、非完整内在价值、限制及拒算条件，不套统一 hurdle。悲观 9%、基准 7%、乐观 5%，冲突先澄清。仅明确刷新传 refresh。排队或运行时告知 job_id，勿轮询。status/cancel 必须指定本人任务编号。逐项说明来源、日期、快照编号、缺口和拒估原因。不得代建规则或发送报告。",
         },
     }
 
@@ -188,9 +188,16 @@ def _authorize(args: dict, text: str) -> None:
         "REFRESH",
     }
     listings = set()
+
+    def listing(value: str) -> str:
+        entry = identify(value, args["product"])
+        if entry.get("error", {}).get("code") == "not_valued":
+            return value.upper().partition(".")[0]
+        return entry.get("identity", {}).get("symbol", value.upper())
+
     for token in tokens:
         try:
-            listings.add(identify(token).get("identity", {}).get("symbol", token))
+            listings.add(listing(token))
         except Rejected:
             continue
     if len(listings) > MAX_SYMBOLS:
@@ -198,8 +205,7 @@ def _authorize(args: dict, text: str) -> None:
             "symbol_limit", "permission", "超过单次上限，请先核对完整清单和分批计划。"
         )
     for raw in args["symbols"]:
-        entry = identify(raw)
-        if entry.get("identity", {}).get("symbol", raw.upper()) not in listings:
+        if listing(raw) not in listings:
             raise Rejected("denied", "permission", "只能查询本条消息中明确指定的代码。")
 
 

@@ -18,7 +18,7 @@ from ..triggers.facts import load_trigger_facts, monitored_symbols
 from ..triggers.models import normalize_spec, now_utc, timestamp
 from ..triggers.store import TriggerStore
 from ..triggers.valuation_bindings import audience, evaluate_line, observe, satisfies
-from . import MAX_SYMBOLS, REUSE, Rejected, reference
+from . import MAX_SYMBOLS, REUSE, Rejected, funds, reference
 from .contracts import result
 from .identity import resolve
 from .snapshots import select
@@ -75,6 +75,8 @@ def _reference_warnings(rules: list[dict]) -> list[str]:
 
 
 def _expand(view: dict, line: dict) -> list[dict]:
+    if "fund" in view or view.get("product") in funds.PRODUCTS:
+        raise Rejected("fund_trigger_unsupported", message=funds.UNSUPPORTED)
     if view.get("reference"):
         if any(
             line.get("rate") != view["scenarios"][name]["rate"]
@@ -274,7 +276,7 @@ class ValuationTriggers:
         self.store, self.jobs, self.config = store, jobs, config_provider
         self.clock, self.load = clock, fact_loader
 
-    def _plan(self, owner, chat, scope, args, *, recheck=False):
+    def _plan(self, owner, chat, scope, args, *, recheck=False, original_text=""):
         config, now = self.config(), self.clock()
         action = args["action"]
         channels, route = audience(config, chat)
@@ -340,6 +342,11 @@ class ValuationTriggers:
                             status="consumed" if used else "active",
                         )
                     )
+            names = [
+                s for line in args["lines"] if "rate" in line for s in line["scenarios"]
+            ]
+            if names and not recheck:
+                reference.check_reference_request(original_text, names, preview=True)
         else:
             if action == "resume" and "series" in before[0]:
                 old = before[0]
@@ -457,6 +464,18 @@ class ValuationTriggers:
         request = uuid4().hex
         try:
             scope = _scope(owner, chat, message_id)
+            if isinstance(args, dict) and (
+                args.get("kind") in ("fund_price", "etf_price", "reit_price")
+                or args.get("product") in funds.PRODUCTS
+                or (
+                    isinstance(args.get("lines"), list)
+                    and any(
+                        isinstance(line, dict) and line.get("product") in funds.PRODUCTS
+                        for line in args["lines"]
+                    )
+                )
+            ):
+                raise Rejected("fund_trigger_unsupported", message=funds.UNSUPPORTED)
             if (
                 not Draft202012Validator(PREVIEW).is_valid(args)
                 or any(
@@ -471,15 +490,7 @@ class ValuationTriggers:
                 )
             ):
                 raise Rejected("invalid_request", "parse")
-            names = [
-                s
-                for line in args.get("lines", [])
-                if "rate" in line
-                for s in line["scenarios"]
-            ]
-            if names:
-                reference.check_reference_request(original_text, names, preview=True)
-            plan, _ = self._plan(owner, chat, scope, args)
+            plan, _ = self._plan(owner, chat, scope, args, original_text=original_text)
             body = json.dumps(plan, allow_nan=False, sort_keys=True)
             token = "vt_" + uuid4().hex
             with self.store.transaction() as db:

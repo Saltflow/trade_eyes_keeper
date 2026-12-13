@@ -1,0 +1,389 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "source": {
+      "type": "object",
+      "properties": {
+        "origin": {"type": "string", "pattern": "\\S"},
+        "url": {"type": "string", "pattern": "^https?://\\S+$"},
+        "source_date": {"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}]},
+        "date_basis": {"type": "string", "pattern": "\\S"},
+        "observed": {"anyOf": [{"type": "string", "format": "date"}, {"type": "null"}]},
+        "sha256": {"anyOf": [{"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64}, {"type": "null"}]}
+      },
+      "required": ["origin", "url", "source_date", "date_basis", "observed", "sha256"],
+      "additionalProperties": false
+    },
+    "point": {
+      "type": "object",
+      "properties": {"price": {"type": "number", "exclusiveMinimum": 0}, "rate": {"type": "number", "exclusiveMinimum": 0, "exclusiveMaximum": 1}},
+      "required": ["price", "rate"],
+      "additionalProperties": false
+    },
+    "scenarios": {
+      "type": "object",
+      "properties": {"low": {"$ref": "#/$defs/point"}, "base": {"$ref": "#/$defs/point"}, "high": {"$ref": "#/$defs/point"}},
+      "required": ["low", "base", "high"],
+      "additionalProperties": false
+    },
+    "thresholds": {
+      "type": "object",
+      "properties": {"sensitivity": {"$ref": "#/$defs/point"}, "buy": {"$ref": "#/$defs/point"}, "sell": {"$ref": "#/$defs/point"}},
+      "required": ["sensitivity", "buy", "sell"],
+      "additionalProperties": false
+    },
+    "holding": {
+      "type": "object",
+      "properties": {
+        "coverage": {"type": "number", "minimum": 0, "maximum": 1},
+        "verified_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "unpriced_weight": {"type": "number", "minimum": 0, "maximum": 1},
+        "residual_contribution": {"const": 0},
+        "growth": {"const": 0},
+        "annual_fee_cny": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "required": ["coverage", "verified_weight", "unpriced_weight", "residual_contribution", "growth", "annual_fee_cny"],
+      "additionalProperties": false
+    },
+    "etf_index": {
+      "type": "object",
+      "properties": {
+        "index_code": {"const": "SPX"},
+        "request_code": {"const": "SPX.GI"},
+        "index_currency": {"const": "USD"},
+        "grid": {
+          "type": "object",
+          "properties": {"low": {"$ref": "#/$defs/thresholds"}, "base": {"$ref": "#/$defs/thresholds"}, "high": {"$ref": "#/$defs/thresholds"}},
+          "required": ["low", "base", "high"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["index_code", "request_code", "index_currency", "grid"],
+      "additionalProperties": false
+    },
+    "sti_distribution": {
+      "type": "object",
+      "properties": {
+        "index_code": {"const": "STI"},
+        "ttm_sgd": {"type": "number", "exclusiveMinimum": 0},
+        "cap_sgd": {"type": "number", "exclusiveMinimum": 0},
+        "net_sgd": {"type": "number", "exclusiveMinimum": 0},
+        "drag": {"type": "number"},
+        "growth": {"const": 0}
+      },
+      "required": ["index_code", "ttm_sgd", "cap_sgd", "net_sgd", "drag", "growth"],
+      "additionalProperties": false
+    },
+    "lifecycle_distributions": {
+      "type": "object",
+      "properties": {
+        "horizon": {"type": "string", "format": "date"},
+        "periods": {"type": "integer", "minimum": 1},
+        "payout": {"type": "number", "minimum": 0, "maximum": 1},
+        "annual_per_unit": {"type": "number", "exclusiveMinimum": 0},
+        "growth": {"const": 0},
+        "residual": {"const": 0},
+        "retained_recovery": {"const": 0},
+        "fees_verified": {"const": false},
+        "liquidation_cost_verified": {"const": false},
+        "quote_use": {"const": "distribution_rates_only"}
+      },
+      "required": [
+        "horizon",
+        "periods",
+        "payout",
+        "annual_per_unit",
+        "growth",
+        "residual",
+        "retained_recovery",
+        "fees_verified",
+        "liquidation_cost_verified",
+        "quote_use"
+      ],
+      "additionalProperties": false
+    },
+    "trust_case": {
+      "type": "object",
+      "properties": {
+        "dpu": {"type": "number", "exclusiveMinimum": 0},
+        "distribution_yield": {"type": "number", "exclusiveMinimum": 0},
+        "rate_shock_bp": {"type": "number", "minimum": 0},
+        "net_exit_ratio": {"type": "number", "minimum": 0, "maximum": 1},
+        "exit_sgd": {"type": "number", "exclusiveMinimum": 0}
+      },
+      "required": ["dpu", "distribution_yield", "rate_shock_bp", "net_exit_ratio", "exit_sgd"],
+      "additionalProperties": false
+    },
+    "sg_reit_dpu_nav": {
+      "type": "object",
+      "properties": {
+        "horizon_years": {"const": 3},
+        "growth": {"const": 0},
+        "exit_anchor": {"type": "number", "exclusiveMinimum": 0},
+        "distributions": {
+          "type": "object",
+          "properties": {"low": {"$ref": "#/$defs/trust_case"}, "base": {"$ref": "#/$defs/trust_case"}, "high": {"$ref": "#/$defs/trust_case"}},
+          "required": ["low", "base", "high"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["horizon_years", "growth", "exit_anchor", "distributions"],
+      "additionalProperties": false
+    }
+  },
+  "type": "object",
+  "properties": {
+    "symbol": {},
+    "product": {},
+    "market": {},
+    "exchange": {},
+    "currency": {},
+    "unit": {},
+    "model": {},
+    "profile": {},
+    "valuation_basis": {},
+    "reference": {},
+    "hurdle_basis": {},
+    "schema": {"const": "xborder.export/3"},
+    "producer_version": {"type": "string", "pattern": "\\S"},
+    "name": {"type": "string", "pattern": "\\S"},
+    "price": {"type": "number", "exclusiveMinimum": 0},
+    "quote_as_of": {"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}]},
+    "as_of": {"type": "string", "format": "date"},
+    "meaning": {"const": "基金估值仅供研究，参考门槛不是交易建议，不提供交易区或目标价。"},
+    "quality": {
+      "type": "object",
+      "properties": {
+        "grade": {"const": "B"},
+        "reference": {"type": "boolean"},
+        "reference_basis": {},
+        "selected_route": {"type": "string", "pattern": "\\S"},
+        "as_of": {"type": "string", "format": "date"},
+        "limitations": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "minItems": 1},
+        "reject_if": {"type": "array", "items": {"type": "string", "pattern": "\\S"}, "minItems": 1},
+        "sources": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/source"}}
+      },
+      "required": ["grade", "reference", "reference_basis", "selected_route", "as_of", "limitations", "reject_if", "sources"],
+      "additionalProperties": false
+    },
+    "scenarios": {"$ref": "#/$defs/scenarios"},
+    "hurdles": {"$ref": "#/$defs/thresholds"},
+    "inputs": {},
+    "artifacts": {
+      "type": "object",
+      "properties": {
+        "raw": {
+          "type": "object",
+          "properties": {"path": {"const": "bundle.json"}, "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64}},
+          "required": ["path", "sha256"],
+          "additionalProperties": false
+        },
+        "markdown": {
+          "type": "object",
+          "properties": {
+            "path": {"const": "report.md"},
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$", "maxLength": 64},
+            "sections": {
+              "type": "object",
+              "minProperties": 1,
+              "additionalProperties": false,
+              "patternProperties": {"\\S": {"type": "integer", "minimum": 1}}
+            }
+          },
+          "required": ["path", "sha256", "sections"],
+          "additionalProperties": false
+        }
+      },
+      "required": ["raw", "markdown"],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "symbol",
+    "product",
+    "market",
+    "exchange",
+    "currency",
+    "unit",
+    "model",
+    "profile",
+    "valuation_basis",
+    "reference",
+    "hurdle_basis",
+    "schema",
+    "producer_version",
+    "name",
+    "price",
+    "quote_as_of",
+    "as_of",
+    "meaning",
+    "quality",
+    "scenarios",
+    "hurdles",
+    "inputs",
+    "artifacts"
+  ],
+  "additionalProperties": false,
+  "oneOf": [
+    {
+      "properties": {
+        "symbol": {"const": "159655.SZ"},
+        "product": {"const": "etf"},
+        "market": {"const": "A"},
+        "exchange": {"const": "SZSE"},
+        "currency": {"const": "CNY"},
+        "unit": {"const": "CNY/份"},
+        "model": {"const": "etf"},
+        "profile": {"const": "etf"},
+        "valuation_basis": {"const": "etf_index"},
+        "reference": {"const": false},
+        "hurdle_basis": {"const": "scenario_grid"},
+        "inputs": {"$ref": "#/$defs/etf_index"},
+        "quality": {"properties": {"reference": {"const": false}, "selected_route": {"const": "etf_index"}, "reference_basis": {"type": "null"}}}
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "VOO"},
+        "product": {"const": "etf"},
+        "market": {"const": "US"},
+        "exchange": {"const": "NYSE Arca"},
+        "currency": {"const": "USD"},
+        "unit": {"const": "USD/份"},
+        "model": {"const": "etf"},
+        "profile": {"const": "etf"},
+        "valuation_basis": {"const": "etf_index"},
+        "reference": {"const": false},
+        "hurdle_basis": {"const": "scenario_grid"},
+        "inputs": {"$ref": "#/$defs/etf_index"},
+        "quality": {"properties": {"reference": {"const": false}, "selected_route": {"const": "etf_index"}, "reference_basis": {"type": "null"}}}
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "520650.SS"},
+        "product": {"const": "etf"},
+        "market": {"const": "A"},
+        "exchange": {"const": "SSE"},
+        "currency": {"const": "CNY"},
+        "unit": {"const": "CNY/份"},
+        "model": {"const": "etf"},
+        "profile": {"const": "etf"},
+        "valuation_basis": {"const": "etf_holdings"},
+        "reference": {"const": false},
+        "hurdle_basis": {"const": "discount_only"},
+        "inputs": {"$ref": "#/$defs/holding"},
+        "quality": {"properties": {"reference": {"const": false}, "selected_route": {"const": "etf_holdings"}, "reference_basis": {"type": "null"}}}
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "520550.SS"},
+        "product": {"const": "etf"},
+        "market": {"const": "A"},
+        "exchange": {"const": "SSE"},
+        "currency": {"const": "CNY"},
+        "unit": {"const": "CNY/份"},
+        "model": {"const": "etf"},
+        "profile": {"const": "etf"},
+        "valuation_basis": {"const": "partial_holdings"},
+        "reference": {"const": true},
+        "hurdle_basis": {"const": "discount_only"},
+        "inputs": {"$ref": "#/$defs/holding"},
+        "quality": {
+          "properties": {
+            "reference": {"const": true},
+            "selected_route": {"const": "partial_holdings"},
+            "reference_basis": {"type": "string", "pattern": "\\S"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "588510.SS"},
+        "product": {"const": "etf"},
+        "market": {"const": "A"},
+        "exchange": {"const": "SSE"},
+        "currency": {"const": "CNY"},
+        "unit": {"const": "CNY/份"},
+        "model": {"const": "etf"},
+        "profile": {"const": "etf"},
+        "valuation_basis": {"const": "partial_holdings"},
+        "reference": {"const": true},
+        "hurdle_basis": {"const": "discount_only"},
+        "inputs": {"$ref": "#/$defs/holding"},
+        "quality": {
+          "properties": {
+            "reference": {"const": true},
+            "selected_route": {"const": "partial_holdings"},
+            "reference_basis": {"type": "string", "pattern": "\\S"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "G3B.SI"},
+        "product": {"const": "etf"},
+        "market": {"const": "SG"},
+        "exchange": {"const": "SGX"},
+        "currency": {"const": "SGD"},
+        "unit": {"const": "SGD/份"},
+        "model": {"const": "etf"},
+        "profile": {"const": "etf"},
+        "valuation_basis": {"const": "sti_distribution"},
+        "reference": {"const": true},
+        "hurdle_basis": {"const": "discount_only"},
+        "inputs": {"$ref": "#/$defs/sti_distribution"},
+        "quality": {
+          "properties": {
+            "reference": {"const": true},
+            "selected_route": {"const": "sti_distribution"},
+            "reference_basis": {"type": "string", "pattern": "\\S"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "508091"},
+        "product": {"const": "reit"},
+        "market": {"const": "A"},
+        "exchange": {"const": "SSE"},
+        "currency": {"const": "CNY"},
+        "unit": {"const": "CNY/份"},
+        "model": {"const": "reit"},
+        "profile": {"const": "reit"},
+        "valuation_basis": {"const": "lifecycle_distributions"},
+        "reference": {"const": true},
+        "hurdle_basis": {"const": "discount_only"},
+        "inputs": {"$ref": "#/$defs/lifecycle_distributions"},
+        "quality": {
+          "properties": {
+            "reference": {"const": true},
+            "selected_route": {"const": "lifecycle_distributions"},
+            "reference_basis": {"type": "string", "pattern": "\\S"}
+          }
+        }
+      }
+    },
+    {
+      "properties": {
+        "symbol": {"const": "C38U.SI"},
+        "product": {"const": "reit"},
+        "market": {"const": "SG"},
+        "exchange": {"const": "SGX"},
+        "currency": {"const": "SGD"},
+        "unit": {"const": "SGD/trust_unit"},
+        "model": {"const": "reit"},
+        "profile": {"const": "sg_reit"},
+        "valuation_basis": {"const": "sg_reit_dpu_nav"},
+        "reference": {"const": false},
+        "hurdle_basis": {"const": "fixed_base"},
+        "inputs": {"$ref": "#/$defs/sg_reit_dpu_nav"},
+        "quality": {"properties": {"reference": {"const": false}, "selected_route": {"const": "sg_reit_dpu_nav"}, "reference_basis": {"type": "null"}}}
+      }
+    }
+  ]
+}
