@@ -35,6 +35,15 @@ def test_titles(title, expected):
     assert report_kind({"title": title}, "hkex") == expected
 
 
+def test_rejected_quote_explains_cutoff_without_leaking_error():
+    from src.valuation.research_watch import _summary
+
+    event = {"symbol": "601318.SS", "day": "2026-10-29", "kind": "季报"}
+    item = {"error": {"code": "stale_source", "message": "provider secret"}}
+    body = _summary(event, {"state": "failed", "data": {"items": [item]}})
+    assert "收盘" in body and "未引用旧估值" in body and "secret" not in body
+
+
 def test_sec():
     assert report_kind({"type": "10-Q"}, "sec") == "季报"
     assert not report_kind({"type": "8-K", "title": "Annual report"}, "sec")

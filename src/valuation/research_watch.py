@@ -106,6 +106,13 @@ def _summary(event: dict, reply: dict) -> str:
             lines.append("数据有缺口，请先查阅模型限制。")
         lines.append("新公告触发了计算，数据源可能尚未纳入本期财报。")
         lines.append(f"可回复「读取 {symbol} 原版报告并说明数据时点」。")
+    elif (item.get("error") or {}).get("code") == "stale_source":
+        lines.append(
+            "报价日期或研究资料未通过时效检查，未引用旧估值。"
+            "盘中报价不能替代最近收盘价。请在收盘数据更新后再查，必要时手动同步。"
+        )
+    elif item.get("state") == "unvalued":
+        lines.append("本次资料不足以支持估值。请先查看原版报告中的模型限制。")
     else:
         lines.append("本次未取得可用估值，未引用旧结果。可核对数据源或手动同步后再查。")
     return "\n".join(lines)
