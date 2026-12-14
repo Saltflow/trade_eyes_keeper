@@ -120,6 +120,11 @@ class EmailNotifier(BaseNotifier):
                 pdf_bytes = self._generate_daily_pdf(session, stock_data)
                 if not pdf_bytes:
                     pdf_failure = "daily_pdf_unavailable"
+                elif not isinstance(pdf_bytes, bytes) or not pdf_bytes.startswith(
+                    b"%PDF-"
+                ):
+                    pdf_bytes = None
+                    pdf_failure = "daily_pdf_invalid"
             except Exception as e:  # noqa: BLE001 -- contain optional report/OS/archive failures
                 logger.warning("日报 PDF 生成失败: %s", e)
                 pdf_failure = "daily_pdf_generation_failed"
@@ -131,6 +136,7 @@ class EmailNotifier(BaseNotifier):
                 placements=getattr(session, "placements", None),
                 dividend_events=getattr(session, "dividend_events", None),
                 report_as_of=getattr(session, "created_at", None),
+                has_daily_pdf=bool(pdf_bytes),
                 announcement_diagnostics=getattr(
                     session, "announcement_diagnostics", None
                 ),
@@ -158,6 +164,16 @@ class EmailNotifier(BaseNotifier):
                     ),
                     "smtp_status": smtp_receipt["status"],
                     "pdf": pdf_receipt,
+                }
+            elif isinstance(receipt, dict):
+                # HTML and PDF travel in one MIME message. SMTP acknowledges the
+                # envelope, not the recipient opening or downloading the PDF.
+                smtp = normalize_receipt(receipt)
+                receipt["smtp_status"] = smtp["status"]
+                receipt["pdf"] = {
+                    "label": "daily_pdf",
+                    "status": smtp["status"],
+                    **({"reason": smtp["reason"]} if "reason" in smtp else {}),
                 }
 
             logger.info(f"每日报告邮件任务完成 ({self.receiver_email}) (来自Session)")
@@ -275,10 +291,17 @@ class EmailNotifier(BaseNotifier):
         for index, (label, value) in enumerate(cells):
             if index and index % 2 == 0:
                 html.append("</tr><tr>")
+            meter = ""
+            if index < len(counts) and rows:
+                share = 100 * value / len(rows)
+                meter = (
+                    '<div aria-hidden="true" class="summary-meter">'
+                    f'<div style="width:{share:.2f}%"></div></div>'
+                )
             html.append(
                 '<td class="summary-cell"><div class="summary-label">'
                 f'{_html_escape(label)}</div><div class="summary-value">'
-                f"{_html_escape(value)}</div></td>"
+                f"{_html_escape(value)}</div>{meter}</td>"
             )
         html.append("</tr></table></section>")
         return "".join(html)
@@ -438,6 +461,7 @@ class EmailNotifier(BaseNotifier):
         dividend_events=None,
         report_as_of=None,
         announcement_diagnostics=None,
+        has_daily_pdf: bool | None = None,
     ):
         template_dir = Path(__file__).parent.parent / "templates"
         template = (template_dir / "daily_email_mobile.html").read_text(
@@ -461,8 +485,12 @@ class EmailNotifier(BaseNotifier):
             if report_time.tzinfo is None
             else report_time.tz_convert("Asia/Shanghai")
         )
+        attachment_status = ""
+        if has_daily_pdf is not None:
+            attachment_status = "附件 · 日报.pdf" if has_daily_pdf else "本次未附 PDF"
         body = template.format(
             current_time=report_time.strftime("%Y-%m-%d %H:%M:%S"),
+            attachment_status=attachment_status,
             deployment_status=deployment_status,
             summary_section=self._build_daily_summary_section(watchlist_rows),
             watchlist_section=self._build_daily_watchlist_section(watchlist_rows),
@@ -600,7 +628,7 @@ class EmailNotifier(BaseNotifier):
         template = (template_dir / "brief_email.html").read_text(encoding="utf-8")
         body = template.format(
             release_label=_html_escape(build_label()),
-            label=label,
+            label=_html_escape(label),
             report_date=today.strftime("%Y-%m-%d"),
             current_time=today.strftime("%H:%M"),
             active_count=sum(
@@ -938,6 +966,12 @@ class EmailNotifier(BaseNotifier):
             if rejected
             else ("smtp_submission_unknown" if submitted else "smtp_pre_submit_failed"),
             "error": type(exc).__name__,
+            **(
+                {"smtp_code": exc.smtp_code}
+                if isinstance(exc, smtplib.SMTPResponseException)
+                and type(exc.smtp_code) is int
+                else {}
+            ),
             "archive": str(archive) if archive else None,
             "archive_sha256": archive_sha256,
             "message_id": message_id,

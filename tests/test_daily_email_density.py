@@ -277,8 +277,8 @@ def test_daily_events_render_pending_stock_and_etf_dividends(monkeypatch):
     assert "未除权" in body
     assert "除权 2026-09-24 · 派息 2026-09-30" in body
     assert "除权 2026-09-18 · 派息 2026-09-22" in body
-    assert "每股/份现金 0.2000" in body
-    assert "每股/份现金 USD 1.5000" in body
+    assert "每股/份现金 0.2 · 除权 2026-09-24" in body
+    assert "每股/份现金 USD 1.5 · 除权 2026-09-18" in body
 
 
 def test_daily_events_keep_all_event_types_without_truncation(monkeypatch):

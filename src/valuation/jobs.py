@@ -129,7 +129,7 @@ class ValuationJobs:
                 if saved["model_version"] != PROFILE_MODELS.get(fingerprint.partition(":")[0]):
                     raise Rejected("profile_mismatch")
                 profile = saved["requested"]
-            elif not payload["refresh"]:
+            elif not payload["refresh"] and not payload.get("filing"):
                 cached = self.snapshots.latest(scope, symbol, fingerprint, utcnow())
                 if cached:
                     check()
@@ -167,7 +167,13 @@ class ValuationJobs:
             )
 
     def submit(
-        self, scope: str, message: str, args: dict, *, profile_id: str | None = None
+        self,
+        scope: str,
+        message: str,
+        args: dict,
+        *,
+        profile_id: str | None = None,
+        filing: bool = False,
     ) -> str:
         """The admission transaction only links authenticated requests to runs."""
         deadline = time.monotonic() + ADMISSION_SECONDS
@@ -185,6 +191,10 @@ class ValuationJobs:
             if symbols != [saved["identity"]["symbol"]] or args["refresh"]:
                 raise Rejected("profile_mismatch")
             args["profile_id"] = profile_id
+        if filing:
+            # A new filing invalidates the valuation, not unexpired public source receipts.
+            # Keep this admission distinct from an ordinary in-flight cached query.
+            args["filing"] = True
         encoded = json.dumps(args, sort_keys=True)
         with self.store.connection() as db:
             # The shared store normally waits up to 10s for a writer. Restore
@@ -229,9 +239,10 @@ class ValuationJobs:
                        WHERE j.scope=? AND i.symbol=? AND i.refresh=? AND
                          json_extract(j.args,'$.occurrence_id') IS NULL AND
                          json_extract(j.args,'$.profile_id') IS ? AND
+                         coalesce(json_extract(j.args,'$.filing'),0)=? AND
                          (j.message=? OR (j.cancelled=0 AND r.status IN ('queued','running')))
                        ORDER BY (j.message=?) DESC LIMIT 1""",
-                        (scope, symbol, refresh, profile_id, message, message),
+                        (scope, symbol, refresh, profile_id, filing, message, message),
                     ).fetchone()
                     run = (
                         row[0]
@@ -243,8 +254,9 @@ class ValuationJobs:
                                 "symbol": symbol,
                                 "refresh": refresh,
                                 "profile_id": profile_id,
+                                **({"filing": True} if filing else {}),
                             },
-                            source="feishu",
+                            source="filing" if filing else "feishu",
                             db=db,
                         )
                     )

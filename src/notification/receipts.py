@@ -10,11 +10,12 @@ PIECE_STATUSES = frozenset({"sent", "failed", "partial", "unknown", "skipped"})
 
 def public_deliveries(value) -> dict:
     """Keep typed delivery evidence, never raw provider text or recipients."""
+
     def receipt(item, depth=0):
         status = item.get("status")
         result = {
             "status": status
-            if status in PIECE_STATUSES | {"not_requested"}
+            if isinstance(status, str) and status in PIECE_STATUSES | {"not_requested"}
             else "unknown"
         }
         reason = item.get("reason")
@@ -23,6 +24,13 @@ def public_deliveries(value) -> dict:
         for field in ("http_status", "smtp_code", "provider_code", "code"):
             if type(item.get(field)) is int:
                 result[field] = item[field]
+        if depth == 0 and isinstance(item.get("pdf"), dict):
+            # Preserve attachment failure separately from HTML acceptance. The
+            # raw archive metadata includes local paths and must stay private.
+            result["pdf"] = receipt(item["pdf"], depth + 1)
+            smtp_status = item.get("smtp_status")
+            if isinstance(smtp_status, str) and smtp_status in PIECE_STATUSES:
+                result["smtp_status"] = smtp_status
         if depth < 3 and isinstance(item.get("pieces"), list):
             result["pieces"] = [
                 receipt(piece, depth + 1)

@@ -193,6 +193,7 @@ class RuntimeService:
         self.health_reporter = None
         self.trigger_runtime = None
         self.announcement_runtime = None
+        self.research_watch = None
         self.announcements_enabled = True
         self.started_at = datetime.now(timezone.utc).isoformat()
         self.status_path = runtime_directory(config) / "service_status.json"
@@ -300,6 +301,8 @@ class RuntimeService:
         module_health = {}
         if self.trigger_runtime is not None:
             module_health["triggers"] = self.trigger_runtime.health()
+        if self.research_watch is not None:
+            module_health["filing_watch"] = self.research_watch.health()
         announcement_health = {
             "configured_enabled": self.announcements_enabled,
             "enabled": False,
@@ -632,6 +635,24 @@ class RuntimeService:
                     if assistant is not None:
                         assistant.trigger_runtime = self.trigger_runtime
                         assistant.trigger_changed = self.trigger_runtime.kick
+                        if self.bot_factory is None and getattr(
+                            assistant, "valuation", None
+                        ):
+                            from ..valuation.research_watch import (
+                                ResearchWatch,
+                                route_authorized,
+                            )
+
+                            app = self.bots["feishu"].app
+                            self.research_watch = ResearchWatch(
+                                self.execution_runtime,
+                                assistant.valuation,
+                                self.trigger_runtime.config_provider,
+                                lambda chat: route_authorized(app, chat)
+                                and not assistant._stop.is_set(),
+                                app.send_personal_message,
+                            )
+                            app.research_watch = self.research_watch
                 self._phase = "announcement_registration"
                 self._configure_announcements()
                 from .execution_health import HealthReporter
@@ -653,6 +674,8 @@ class RuntimeService:
                 self._execution_started = True
                 if self.trigger_runtime is not None:
                     self.trigger_runtime.start()
+                if self.research_watch is not None:
+                    self.research_watch.start()
                 if self.announcement_runtime is not None:
                     self._phase = "announcement_start"
                     self.announcement_runtime.start()
@@ -718,6 +741,11 @@ class RuntimeService:
                     ):
                         self._cleanup(
                             "host failure status", lambda: self._write_status("failed")
+                        )
+                    if self.research_watch is not None and self._start_attempted:
+                        self._cleanup(
+                            "research watch shutdown failed",
+                            lambda: self.research_watch.lifecycle(False),
                         )
                     if self._start_attempted:
                         self._cleanup(

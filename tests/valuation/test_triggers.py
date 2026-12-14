@@ -531,6 +531,8 @@ def test_source_job_id_stays_attached_to_original_export(jobs, runner, now):
 
 
 def test_worker_rechecks_current_audience_and_frozen_line(rig, tmp_path, monkeypatch):
+    # Compare the two temporary YAML audiences even after another test loaded .env.
+    monkeypatch.delenv("EMAIL_RECEIVER", raising=False)
     r = rig
     r.price = LOW
     r.commit()

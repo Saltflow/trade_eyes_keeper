@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 
-TOKEN = re.compile(r"v[tr]_[0-9a-f]{32}")
+TOKEN = re.compile(r"v[trs]_[0-9a-f]{32}")
 COMMAND = re.compile(r"确认估值规则 (vt_[0-9a-f]{32})")
 REPORT_COMMAND = re.compile(r"确认发送估值报告 (vr_[0-9a-f]{32})")
 HIDDEN = "[估值令牌已隐藏]"
@@ -16,6 +16,8 @@ REDACTED_REPORT = "确认发送估值报告 " + HIDDEN
 
 def digest(text: str) -> str | None:
     match = COMMAND.fullmatch(text) or REPORT_COMMAND.fullmatch(text)
+    if not match:
+        match = re.fullmatch(r"/tek 确认订阅 [A-Z0-9.-]+ (vs_[0-9a-f]{32})", text)
     return hashlib.sha256(match[1].encode()).hexdigest() if match else None
 
 

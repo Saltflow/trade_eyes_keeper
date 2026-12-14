@@ -10,6 +10,7 @@ import re
 import threading
 import time
 import uuid
+from contextlib import nullcontext
 from pathlib import Path
 
 from ..valuation_confirmation import (
@@ -23,10 +24,11 @@ from . import valuation_trigger_tools
 from .client import AssistantAPIError, DeepSeekAssistantClient
 from .harness import ConversationHarness
 from .knowledge import ProjectKnowledge
+from .latency import TimedModel, TurnLatency
 from .repository import RepositoryKnowledge
 from .runtime_support import LockedOrderedDict
 from .settings import PROJECT_ROOT, AssistantSettings
-from .store import ProposalStore, canonical_json
+from .store import ProposalStore, TurnEvents, canonical_json
 
 logger = logging.getLogger(__name__)
 CONTROL = re.compile(r"^(确认|取消|进度|结果|获取)\s+([0-9a-f]{12})$", re.IGNORECASE)
@@ -337,7 +339,8 @@ class FeishuAssistant:
 
     def read_position_images(self, images, **kwargs):
         """PersonalTools uses the current turn client, including OCR diagnostics."""
-        return self.client.read_position_images(images, **kwargs)
+        with self._measure("model"):
+            return self.client.read_position_images(images, **kwargs)
 
     @property
     def last_image_diagnostics(self):
@@ -357,6 +360,7 @@ class FeishuAssistant:
                 payload["turn_id"],
                 attachments=payload.get("attachments"),
                 message_time=payload.get("message_time"),
+                app_id=payload.get("app_id", ""),
                 valuation_digest=payload.get("valuation_digest"),
             )
             turn = self.store.turn(payload["turn_id"])
@@ -401,6 +405,11 @@ class FeishuAssistant:
         )
         return re.sub(r"(?i)(Bearer[ \t]+)[A-Za-z0-9._-]+", r"\1[已隐藏]", text)
 
+    def _measure(self, stage: str):
+        context = getattr(self._turn_context, "current", None) or {}
+        latency = context.get("latency")
+        return latency.measure(stage) if latency is not None else nullcontext()
+
     def _reply(self, chat: str, text: str, *, confirmation_token=None) -> bool:
         if self._stop.is_set():
             return False
@@ -412,12 +421,18 @@ class FeishuAssistant:
         ):
             raise ValueError("无效的估值确认语")
         context = getattr(self._turn_context, "current", None)
+        events = (context or {}).get("events")
+
         def emit(payload):
             piece = str((context or {}).get("reply_piece", 0))
             if context is not None:
                 context["reply_piece"] = int(piece) + 1
             identity, may_send, prior = self.store.prepare_reply(
-                (context or {}).get("id", uuid.uuid4().hex), piece, chat, payload
+                (context or {}).get("id", uuid.uuid4().hex),
+                piece,
+                chat,
+                payload,
+                events=events,
             )
             if not may_send:
                 return prior == "sent"
@@ -433,7 +448,8 @@ class FeishuAssistant:
                     text.replace(HIDDEN, confirmation_token)
                     if confirmation_token is not None else payload
                 )
-                result = self.send_message(chat, outbound)
+                with self._measure("delivery"):
+                    result = self.send_message(chat, outbound)
                 delivered = bool(result and result[0])
                 classified = {
                     "outcome": "sent" if delivered else "unknown",
@@ -448,6 +464,7 @@ class FeishuAssistant:
                 identity,
                 classified.get("outcome", "unknown"),
                 self.redact_value(classified),
+                events=events,
             )
             if not delivered and context is not None:
                 context["delivery_failed"] = True
@@ -520,6 +537,7 @@ class FeishuAssistant:
                 message_id,
                 turn_id,
                 message_time=envelope["message_time"],
+                app_id=envelope["app_id"],
             )
             return True
         from ...core.execution import ModuleDisabled
@@ -555,7 +573,16 @@ class FeishuAssistant:
         context = getattr(self._turn_context, "current", None)
         if context is None:
             return
-        self.store.record_turn_event(context["id"], kind, self.redact_value(data))
+        snapshot = self.redact_value(data)
+        events = context.get("events")
+        if events is None:
+            self.store.record_turn_event(context["id"], kind, snapshot)
+            return
+        events.append(kind, snapshot)
+        # Keep an intent before slow external calls and business mutations.
+        # Other diagnostics ride the next intent, receipt or final commit.
+        if kind in {"model_request", "tool_request", "control"}:
+            self.store.flush_events(events)
 
     def redact_value(self, value):
         """Redact string leaves before serialization, preserving JSON structure."""
@@ -623,7 +650,9 @@ class FeishuAssistant:
         attachments=None,
         message_time=None,
         valuation_digest=None,
+        app_id="",
     ) -> None:
+        latency = TurnLatency()
         valuation_digest = valuation_digest or digest(text)
         text = self.redact(text)
         if self._stop.is_set():
@@ -636,6 +665,8 @@ class FeishuAssistant:
         previous = getattr(self._turn_context, "current", None)
         context = {
             "id": turn_id,
+            "latency": latency,
+            "events": TurnEvents(turn_id),
             "answers": [],
             "delivery_failed": False,
             "error": "",
@@ -657,7 +688,7 @@ class FeishuAssistant:
         harness = self._harness_template
         if isinstance(harness, ConversationHarness) and "run" not in harness.__dict__:
             harness = ConversationHarness(
-                client, self.settings, self.root, cancel_event
+                TimedModel(client, latency), self.settings, self.root, cancel_event
             )
         context.update(client=client, harness=harness)
         with self._active_turns_lock:
@@ -668,10 +699,10 @@ class FeishuAssistant:
         try:
             from datetime import datetime, timezone
 
-            persisted_turn = self.store.turn(turn_id)
-            received = datetime.fromtimestamp(persisted_turn["created"], timezone.utc)
-            context["effective_time"] = message_datetime(message_time, now=received)
-            self.store.finish_turn(turn_id, "running")
+            received_at, admitted_at = self.store.start_turn(turn_id, app_id)
+            latency.admission(received_at, admitted_at)
+            admitted = datetime.fromtimestamp(admitted_at, timezone.utc)
+            context["effective_time"] = message_datetime(message_time, now=admitted)
             logger.info("Assistant turn started: trace=%s", turn_id)
             self.personal_store.register_route(sender, chat)
             if attachments:
@@ -729,6 +760,8 @@ class FeishuAssistant:
                     status,
                     answer="\n\n".join(context["answers"]),
                     error=context["error"],
+                    events=context["events"],
+                    latency=latency.snapshot(),
                 )
                 logger.info(
                     "Assistant turn finished: trace=%s status=%s", turn_id, status
@@ -1968,7 +2001,8 @@ class FeishuAssistant:
                 }:
                     raise ValueError("独立提醒通知已移除；请使用 trigger_manage 创建完整报告的全渠道触发器。")
                 raise ValueError("当前会话未开放此工具，模型没有调用权限。")
-            result = self._call_tool(chat, sender, name, arguments)
+            with self._measure("tool"):
+                result = self._call_tool(chat, sender, name, arguments)
         except Exception as exc:
             self._audit("tool_error", {"name": name, "error": str(exc)})
             if name.startswith("personal_monitor_"):

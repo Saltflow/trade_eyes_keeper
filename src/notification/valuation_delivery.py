@@ -10,6 +10,9 @@ import requests
 
 from .feishu_notifier import _build_interactive_card
 
+# Local per-part ceiling for private IM uploads, separate from provider quotas.
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+
 
 def send_part(app, api: str, chat: str, name: str, body: str | bytes, record) -> dict:
     def enabled():
@@ -17,6 +20,8 @@ def send_part(app, api: str, chat: str, name: str, body: str | bytes, record) ->
 
     if not enabled():
         return {"status": "failed", "reason": "denied"}
+    if name != "summary" and len(body) > MAX_UPLOAD_BYTES:
+        return {"status": "failed", "reason": "file_too_large"}
     token = app.get_tenant_token()
     if not token:
         return {"status": "failed", "reason": "credentials_unavailable"}
@@ -35,21 +40,16 @@ def send_part(app, api: str, chat: str, name: str, body: str | bytes, record) ->
         else:
             image = name.endswith(".png")
             kind = "image" if image else "file"
-            if len(body) > 20 * 1024 * 1024:
-                return {"status": "failed", "reason": "file_too_large"}
+            mime = "image/png" if image else "application/octet-stream"
+            if name.endswith(".pdf"):
+                mime = "application/pdf"
             upload = requests.post(
                 f"{api}/im/v1/{kind}s",
                 headers=headers,
                 data={"image_type": "message"}
                 if image
                 else {"file_type": "stream", "file_name": name},
-                files={
-                    kind: (
-                        name,
-                        body,
-                        "image/png" if image else "application/octet-stream",
-                    )
-                },
+                files={kind: (name, body, mime)},
                 timeout=(5, 60),
                 allow_redirects=False,
             )
@@ -61,11 +61,12 @@ def send_part(app, api: str, chat: str, name: str, body: str | bytes, record) ->
                 or type(result.get("code")) is not int
                 or result["code"] != 0
                 or not isinstance(value, str)
-                or not value
+                or not value.strip()
             ):
                 return {
                     "status": "failed",
                     "reason": "upload_failed",
+                    "http_status": upload.status_code,
                     "upload_code": result.get("code")
                     if type(result.get("code")) is int
                     else None,

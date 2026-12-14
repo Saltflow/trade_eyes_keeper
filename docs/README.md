@@ -4,6 +4,7 @@
 
 | 任务 | 阅读顺序 |
 |---|---|
+| 检查信号、订阅研究和排查投递 | [飞书私聊命令](guide/tek_agent.md) · [会话耗时](guide/agent_latency.md) · [报告渠道](guide/report_delivery.md) |
 | 查看后续规划 | [TEK 与 XBorder 路线图](roadmap.md) |
 | 了解产品 | [定位](../README.md) → [系统架构](architecture_overview.md) |
 | 本机验证 | [快速开始](guide/quickstart.md) → [配置](configuration.md) |

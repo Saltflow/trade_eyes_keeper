@@ -1,44 +1,69 @@
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
-    <meta charset="utf-8">
-    <title>{label}</title>
-    <style>
-        table {{
-            border-collapse: collapse;
-            width: 100%;
-            margin: 15px 0;
-        }}
-        th, td {{
-            border: 1px solid #ddd;
-            padding: 6px 10px;
-            text-align: left;
-            font-size: 13px;
-        }}
-        th {{
-            background-color: #f2f2f2;
-            font-weight: bold;
-        }}
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{label}</title>
+<style>
+  body {{ margin:0; background:#edf3f6; color:#253c50; font:13px/1.55
+    -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%; }}
+  .brief {{ max-width:760px; margin:12px auto; background:#fff; border-radius:12px;
+    overflow:hidden; overflow-wrap:anywhere; }}
+  .brief-header {{ padding:17px 18px; color:#fff; background:#103650; border-top:4px solid #009584; }}
+  .brief-header h2 {{ margin:0; font-size:19px; }}
+  .brief-header p {{ margin:4px 0 0; font-size:12px; color:#dbe8f4; }}
+  .brief-header strong {{ color:#acf2df; }}
+  .brief-content {{ padding:12px 16px 18px; }}
+  .brief-version,.brief-note {{ color:#526c80; font-size:11px; line-height:1.7; margin:0; }}
+  .brief-table {{ width:100%; margin:12px 0; table-layout:fixed; border-collapse:collapse;
+    font-size:12px; }}
+  .brief-table th,.brief-table td {{ padding:10px 4px; border-bottom:1px solid #dfe8ef;
+    text-align:right; vertical-align:top; overflow-wrap:anywhere; }}
+  .brief-table th {{ color:#155b59; background:#e5f4f1; font-weight:600; }}
+  .brief-table tr:nth-child(even) {{ background:#f5f8fc; }}
+  .brief-table th:nth-child(-n+3),.brief-table td:nth-child(-n+3) {{ text-align:left; }}
+  .brief-table th:nth-child(2) {{ width:13%; }}
+  .brief-table th:nth-child(3) {{ width:23%; }}
+  .brief-table th:last-child {{ width:11%; }}
+  .brief-table td:first-child,.brief-table td:nth-child(6) {{ font-weight:700; color:#12344d; }}
+  .brief-table td:nth-child(3) {{ font-size:11px; color:#536d80; }}
+  @media screen and (max-width:640px) {{
+    .brief-content {{ padding:12px; }}
+    .brief-table th,.brief-table td {{ padding:6px 2px; }}
+    @supports (display:grid) {{
+      .brief-table,.brief-table tbody {{ display:block; }}
+      .brief-table thead {{ display:none; }}
+      .brief-table tr {{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+        padding:12px 9px; gap:7px; border-top:1px solid #dfe8ef; }}
+      .brief-table td {{ text-align:left; padding:0; border:0; font-size:13px; }}
+      .brief-table td:nth-child(2) {{ grid-column:span 2; }}
+      .brief-table td:nth-child(3) {{ grid-column:1/-1; }}
+      .brief-table td:before {{ display:block; font-size:11px; color:#566d80; }}
+      .brief-table td:nth-child(4):before {{ content:"开盘"; }}
+      .brief-table td:nth-child(5):before {{ content:"前收"; }}
+      .brief-table td:nth-child(6):before {{ content:"报价"; }}
+      .brief-table td:nth-child(7):before {{ content:"PE"; }}
+      .brief-table td:nth-child(8):before {{ content:"PB"; }}
+      .brief-table td:nth-child(9):before {{ content:"ROE%"; }}
+    }}
+  }}
 </style>
 </head>
 <body>
-    <p style="font-size:12px;color:#173a61;">版本 {release_label}</p>
+<div class="brief" style="max-width:760px;margin:12px auto;background:#fff;">
+  <div class="brief-header" style="padding:17px 18px;background:#103650;color:#fff;">
     <h2>{label} - {report_date}</h2>
-    <p>
-        检测时间：{current_time}&nbsp;&nbsp;|&nbsp;&nbsp;
-        可用报价：{active_count}/{total_count}
-    </p>
-
-    <table>
-        <tr>
-            {brief_columns}
-        </tr>
-        {brief_rows}
+    <p>检测时间：{current_time}&nbsp;&nbsp;|&nbsp;&nbsp;<strong>可用报价：{active_count}/{total_count}</strong></p>
+  </div>
+  <div class="brief-content">
+    <p class="brief-version">版本 {release_label}</p>
+    <table class="brief-table" width="100%" style="table-layout:fixed;overflow-wrap:anywhere;">
+      <thead><tr>{brief_columns}</tr></thead>
+      <tbody>{brief_rows}</tbody>
     </table>
-
-    <p style="color:#888;font-size:12px;">
-        {brief_note}
-    </p>
-
+    <p class="brief-note">{brief_note}</p>
+  </div>
+</div>
 </body>
 </html>

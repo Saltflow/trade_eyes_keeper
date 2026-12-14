@@ -84,6 +84,29 @@ def handle_feishu_message(app: FeishuApp, body: dict) -> str:
         if result == "rate_limited":
             app.send_message(chat_id, "操作过于频繁，请稍后再试。")
         return finish(result, "access_check")
+    if is_command and text.split(maxsplit=1)[0].lower() == "/tek":
+        from .tek_commands import handle
+
+        identity = (event.get("sender") or {}).get("sender_id") or {}
+        owner = identity.get("open_id") if isinstance(identity, dict) else None
+        if (
+            message.get("chat_type") != "p2p"
+            or message.get("message_type") != "text"
+            or sender_type != "user"
+            or not isinstance(owner, str)
+            or not owner.strip()
+            or not message.get("message_id")
+            or mentions
+            or attachments
+            or message.get("parent_id")
+            or message.get("root_id")
+        ):
+            return finish("ignored", "private_command_requires_direct_text")
+        begin = ingress_command_dispatch.get()
+        if begin is not None and not begin():
+            return finish("duplicate", "command_already_dispatched")
+        handle(app, chat_id, owner, text)
+        return finish("accepted", "private_tek_command")
     if is_command:
         command = parse_command(text)
         report_context = {}

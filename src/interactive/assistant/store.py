@@ -39,6 +39,60 @@ def payload_hash(value) -> str:
     return hashlib.sha256(canonical_json(value).encode("utf-8")).hexdigest()
 
 
+class TurnEvents:
+    """Serialize snapshots immediately, commit in batches at durable boundaries."""
+
+    def __init__(self, turn_id: str):
+        self.turn_id = turn_id
+        self.pending = []
+
+    def append(self, kind: str, data_dict: dict) -> None:
+        # Retain one overflow marker. The database may already contain events
+        # from an earlier checkpoint, so enforce the final cap under its lock.
+        if len(self.pending) > CONVERSATION_MAX_EVENTS:
+            return
+        kind = _bounded_text(kind, 80)
+        if not isinstance(data_dict, dict):
+            raise TypeError("Conversation event data must be a dict")
+        data = canonical_json(data_dict)
+        if len(data) > CONVERSATION_EVENT_LIMIT:
+            # Serialized JSON contains escaped controls; escaping it again can
+            # double its length. Leave space for the explicit wrapper.
+            data = canonical_json(
+                {
+                    "truncated": True,
+                    "preview": data[: (CONVERSATION_EVENT_LIMIT - 100) // 2],
+                }
+            )
+        # The host and the portable harness both report the same tool error.
+        if (
+            kind == "tool_error"
+            and self.pending
+            and self.pending[-1][2:] == (kind, data)
+        ):
+            return
+        self.pending.append((self.turn_id, time.time(), kind, data))
+
+    def insert(self, db: sqlite3.Connection) -> None:
+        if not self.pending:
+            return
+        count = db.execute(
+            "SELECT COUNT(*) FROM conversation_events WHERE turn_id=?", (self.turn_id,)
+        ).fetchone()[0]
+        space = max(0, CONVERSATION_MAX_EVENTS - count)
+        db.executemany(
+            "INSERT INTO conversation_events (turn_id,at,kind,data) VALUES (?,?,?,?)",
+            self.pending[:space],
+        )
+        if len(self.pending) > space:
+            db.execute(
+                "UPDATE conversation_events SET kind='events_truncated',data=? "
+                "WHERE id=(SELECT MAX(id) FROM conversation_events WHERE turn_id=?) "
+                "AND kind<>'events_truncated'",
+                (canonical_json({"truncated": True}), self.turn_id),
+            )
+
+
 class ProposalStore:
     def __init__(self, path: Path):
         self.path = Path(path)
@@ -81,6 +135,17 @@ class ProposalStore:
                 );
                 CREATE INDEX IF NOT EXISTS conversation_event_turn
                     ON conversation_events(turn_id, id);
+                CREATE TABLE IF NOT EXISTS conversation_latency (
+                    turn_id TEXT PRIMARY KEY REFERENCES conversation_turns(id)
+                        ON DELETE CASCADE,
+                    finished REAL NOT NULL, total_ms INTEGER NOT NULL,
+                    receive_ms INTEGER NOT NULL, queue_ms INTEGER NOT NULL,
+                    model_ms INTEGER NOT NULL, tool_ms INTEGER NOT NULL,
+                    delivery_ms INTEGER NOT NULL, model_calls INTEGER NOT NULL,
+                    tool_calls INTEGER NOT NULL, delivery_calls INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS conversation_latency_finished
+                    ON conversation_latency(finished);
                 CREATE TABLE IF NOT EXISTS conversation_deliveries (
                     id TEXT PRIMARY KEY, turn_id TEXT NOT NULL, piece TEXT NOT NULL,
                     route TEXT NOT NULL, body TEXT NOT NULL, state TEXT NOT NULL,
@@ -239,32 +304,83 @@ class ProposalStore:
                 (time.time(),),
             )
 
-    def prepare_reply(self, turn_id, piece, route, body):
-        """Commit a send intent; a repeated submitted/unknown reply is not resent."""
-        identity = payload_hash([turn_id, piece])
+    def start_turn(self, turn_id: str, app_id: str) -> tuple[float, float]:
+        """Read the authenticated SDK receipt and admission in the running commit."""
         with self.connection() as db:
             db.execute("BEGIN IMMEDIATE")
-            db.execute(
-                "INSERT OR IGNORE INTO conversation_deliveries VALUES "
-                "(?,?,?,?,?,'prepared','{}',?)",
-                (identity, turn_id, piece, route, body, time.time()),
-            )
             row = db.execute(
-                "SELECT * FROM conversation_deliveries WHERE id=?", (identity,)
+                "SELECT created,message_id FROM conversation_turns WHERE id=?",
+                (turn_id,),
             ).fetchone()
-            if row["route"] != route or row["body"] != body:
-                raise ValueError("reply identity cannot be rebound")
-            changed = db.execute(
-                "UPDATE conversation_deliveries SET state='submitted',updated=? "
-                "WHERE id=? AND state='prepared'",
-                (time.time(), identity),
-            ).rowcount
-        return identity, bool(changed), row["state"]
+            if not row:
+                raise ValueError("未找到会话记录。")
+            admitted, message_id = row
+            received = admitted
+            if (
+                message_id
+                and db.execute(
+                    "SELECT 1 FROM sqlite_master WHERE type='table' "
+                    "AND name='execution_ingress'"
+                ).fetchone()
+            ):
+                # DurableIngress.accept uses this unique key. Never trust the
+                # message's client clock or scan the ingress payload column.
+                identity = hashlib.sha256(
+                    f"{app_id.strip()}\0{message_id}".encode()
+                ).hexdigest()
+                ingress = db.execute(
+                    "SELECT created FROM execution_ingress WHERE id=?", (identity,)
+                ).fetchone()
+                if ingress:
+                    received = ingress[0]
+            db.execute(
+                "UPDATE conversation_turns SET status='running',updated=? WHERE id=?",
+                (time.time(), turn_id),
+            )
+        return received, admitted
 
-    def finish_reply(self, identity, outcome, metadata):
+    @contextmanager
+    def _checkpoint(self, events: TurnEvents | None):
+        """Forget buffered diagnostics only after the enclosing commit succeeds."""
+        with self.connection() as db:
+            yield db
+            if events is not None:
+                events.insert(db)
+        if events is not None:
+            events.pending.clear()
+
+    def prepare_reply(self, turn_id, piece, route, body, *, events=None):
+        """Commit a send intent; a repeated submitted/unknown reply is not resent."""
+        identity = payload_hash([turn_id, piece])
+        with self._checkpoint(events) as db:
+            db.execute("BEGIN IMMEDIATE")
+            inserted = db.execute(
+                "INSERT OR IGNORE INTO conversation_deliveries VALUES "
+                "(?,?,?,?,?,'submitted','{}',?)",
+                (identity, turn_id, piece, route, body, time.time()),
+            ).rowcount
+            prior, changed = "prepared", bool(inserted)
+            if not inserted:
+                row = db.execute(
+                    "SELECT route,body,state FROM conversation_deliveries WHERE id=?",
+                    (identity,),
+                ).fetchone()
+                if row["route"] != route or row["body"] != body:
+                    raise ValueError("reply identity cannot be rebound")
+                prior = row["state"]
+                if prior == "prepared":
+                    db.execute(
+                        "UPDATE conversation_deliveries SET state='submitted',updated=? "
+                        "WHERE id=? AND state='prepared'",
+                        (time.time(), identity),
+                    )
+                    changed = True
+        return identity, changed, prior
+
+    def finish_reply(self, identity, outcome, metadata, *, events=None):
         if outcome not in {"sent", "failed", "unknown"}:
             raise ValueError("invalid delivery outcome")
-        with self.connection() as db:
+        with self._checkpoint(events) as db:
             db.execute(
                 "UPDATE conversation_deliveries SET state=?,metadata=?,updated=? "
                 "WHERE id=? AND state='submitted'",
@@ -273,46 +389,27 @@ class ProposalStore:
 
     def record_turn_event(self, turn_id: str, kind: str, data_dict: dict) -> None:
         """Store bounded, already-redacted diagnostics without reading credentials."""
-        kind = _bounded_text(kind, 80)
-        if not isinstance(data_dict, dict):
-            raise TypeError("Conversation event data must be a dict")
-        data = canonical_json(data_dict)
-        if len(data) > CONVERSATION_EVENT_LIMIT:
-            # Serialized JSON contains escaped controls; escaping it again can
-            # double its length. Leave space for the explicit wrapper.
-            data = canonical_json(
-                {
-                    "truncated": True,
-                    "preview": data[: (CONVERSATION_EVENT_LIMIT - 100) // 2],
-                }
-            )
-        with self.connection() as db:
+        events = TurnEvents(turn_id)
+        events.append(kind, data_dict)
+        self.flush_events(events)
+
+    def flush_events(self, events: TurnEvents) -> None:
+        with self._checkpoint(events) as db:
             db.execute("BEGIN IMMEDIATE")
             if not db.execute(
-                "SELECT 1 FROM conversation_turns WHERE id=?", (turn_id,)
+                "SELECT 1 FROM conversation_turns WHERE id=?", (events.turn_id,)
             ).fetchone():
                 raise ValueError("未找到会话记录。")
-            count = db.execute(
-                "SELECT COUNT(*) FROM conversation_events WHERE turn_id=?", (turn_id,)
-            ).fetchone()[0]
-            if count >= CONVERSATION_MAX_EVENTS:
-                db.execute(
-                    "UPDATE conversation_events SET kind='events_truncated',data=? "
-                    "WHERE id=(SELECT MAX(id) FROM conversation_events WHERE turn_id=?)",
-                    (canonical_json({"truncated": True}), turn_id),
-                )
-                return
-            now = time.time()
-            db.execute(
-                "INSERT INTO conversation_events (turn_id,at,kind,data) VALUES (?,?,?,?)",
-                (turn_id, now, kind, data),
-            )
-            db.execute(
-                "UPDATE conversation_turns SET updated=? WHERE id=?", (now, turn_id)
-            )
 
     def finish_turn(
-        self, turn_id: str, status: str, answer: str = "", error: str = ""
+        self,
+        turn_id: str,
+        status: str,
+        answer: str = "",
+        error: str = "",
+        *,
+        events: TurnEvents | None = None,
+        latency: dict | None = None,
     ) -> None:
         """Update state; empty answer/error preserve any previously saved text.
 
@@ -324,15 +421,27 @@ class ProposalStore:
             raise ValueError("Conversation status cannot be empty")
         answer = _bounded_text(answer, CONVERSATION_TEXT_LIMIT)
         error = _bounded_text(error, CONVERSATION_ERROR_LIMIT)
-        with self.connection() as db:
+        finished = time.time()
+        with self._checkpoint(events) as db:
             changed = db.execute(
                 "UPDATE conversation_turns SET status=?,answer=CASE WHEN ?='' "
                 "THEN answer ELSE ? END,error=CASE WHEN ?='' THEN error ELSE ? END,"
                 "updated=? WHERE id=?",
-                (status, answer, answer, error, error, time.time(), turn_id),
+                (status, answer, answer, error, error, finished, turn_id),
             ).rowcount
             if not changed:
                 raise ValueError("未找到会话记录。")
+
+            if latency is not None:
+                db.execute(
+                    "INSERT OR REPLACE INTO conversation_latency "
+                    "(turn_id,finished,total_ms,receive_ms,queue_ms,model_ms,"
+                    "tool_ms,delivery_ms,model_calls,tool_calls,delivery_calls) "
+                    "VALUES (:turn_id,:finished,:total_ms,:receive_ms,:queue_ms,"
+                    ":model_ms,:tool_ms,:delivery_ms,:model_calls,:tool_calls,"
+                    ":delivery_calls)",
+                    dict(latency, turn_id=turn_id, finished=finished),
+                )
 
     def recent_turns(self, chat: str, sender: str, limit: int = 10) -> list[dict]:
         """Return newest first, including ordered events, scoped to one owner."""

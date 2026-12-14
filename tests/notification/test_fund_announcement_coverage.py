@@ -389,19 +389,18 @@ def test_new_notes_are_escaped_for_html_and_pdf_without_crlf(monkeypatch, tmp_pa
     assert "private provider body" not in "".join(outputs.values())
 
 
-# Full output SHA256: event-free snapshots unchanged; event snapshots updated
-# for round 4 category-only headings and complete inline instrument identity.
-# PDF entries hash rendered source only, never purported compiled PDF bytes.
+# Full outputs include the TEK report title/footer and responsive email with
+# the missing-attachment notice. PDF hashes cover rendered source only.
 LEGACY_HASHES = {
     False: {
-        "pdf": "fd4b702ae7ae6e27da3f6a100d6900d32d782dcef942bf3f435b770bf8e841b8",
-        "email": "888b25b4f1f8284e47a0a4dc1f48c42605518a5ce25ea3e3ca0880fd7ff85d73",
+        "pdf": "6f0c7d39af5cc0795aff4abd2f55f657ba46745272d65f2979cfdc4e4a873133",
+        "email": "72990848504c6c8a7b1e6316001f31cb58e86400a66e0b2ecf675d6340fa0f46",
         "feishu": "ccce6ecb8da346cb3cd9ef60e761cad4dfb960c3da117bd4bd35d69e304d26cd",
         "telegram": "cd91d5ba2fac00f1995489888fd96627f292e849a02633449e4372fc7bea40c3",
     },
     True: {
-        "pdf": "cf153ecf4946c4576dece82d28eae07bf3cd5d30b24ba128a995274c3d50cf59",
-        "email": "bab371a3417b6fdbd6faa339600269f28575a4a7921ac307641ccef4c356f9cd",
+        "pdf": "2f1ff4c6482773faf305c52d94cd079fbea6d0c6b2ee2a77096b296575252158",
+        "email": "16b8d64bde54a89e8650769dd6c14fc1705919801e0dd63bcc9cf7323ddca215",
         "feishu": "7bc2d31abfe4fc92ff42ca612960089b858341c70bd7714a6a75b2e3782b2fd1",
         "telegram": "155f66fcb5db00d70af101cb6a40357091f860a8bdf887b10dbeda3e8e5ca81b",
     },

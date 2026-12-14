@@ -5,69 +5,86 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>TEK 监控日报</title>
 <style>
-  body {{ margin:0; padding:0; background:#f3f6fa; color:#26364a;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei",
-      "PingFang SC",sans-serif; line-height:1.45; }}
-  .shell {{ width:100%; max-width:680px; background:#fff; }}
-  .content {{ padding:12px 16px 18px; }}
-  .daily-section {{ margin:0 0 14px; }}
-  .section-heading {{ padding:8px 0 7px; border-bottom:2px solid #dce6f0;
-    color:#173b62; font-size:15px; font-weight:700; }}
-  .section-count {{ float:right; color:#718096; font-size:11px; font-weight:400; }}
-  .group-heading {{ margin:14px 0 5px; padding:7px 9px; border-radius:5px;
-    background:#eaf1f8; color:#315574; font-size:12px; font-weight:700; }}
-  .deployment-strip {{ margin-bottom:12px; padding:8px 10px; border:1px solid #c9d8e7;
-    border-radius:7px; background:#f5f9fd; color:#53687d; font-size:11px; overflow-wrap:anywhere; }}
-  .deployment-strip strong {{ color:#173b62; }}
+  body {{ margin:0; background:#edf3f6; color:#253c50; font:13px/1.55
+    -apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    font-variant-numeric:tabular-nums; -webkit-text-size-adjust:100%; }}
+  .shell {{ width:100%; max-width:680px; background:#fff; border-radius:12px;
+    overflow:hidden; table-layout:fixed; }}
+  .attachment {{ float:right; margin:5px 0 0 8px; font-size:12px; color:#acf2df; }}
+  .daily-section {{ margin:0 0 18px; }}
+  .deployment-strip {{ margin-bottom:15px; color:#566d7e; font-size:11px;
+    overflow-wrap:anywhere; }}
+  .deployment-strip strong {{ color:#375267; }}
+  .section-heading {{ padding-left:9px; border-left:4px solid #008779; color:#12344d;
+    font-size:16px; font-weight:700; line-height:1.2; }}
+  .section-count {{ float:right; color:#526c80; font-size:12px; font-weight:500; }}
   .summary-grid,.watchlist-table {{ width:100%; border-collapse:separate;
     border-spacing:0; table-layout:fixed; }}
-  .summary-cell {{ padding:7px 8px; border:1px solid #e3ebf3;
-    background:#f8fbfe; vertical-align:top; }}
-  .summary-label {{ color:#718096; font-size:10px; }}
-  .summary-value {{ margin-top:2px; color:#173b62; font-size:16px; font-weight:700; }}
-  .status-badge {{ display:inline-block; margin-left:4px; padding:1px 5px; border-radius:8px;
-    white-space:nowrap; font-size:10px; font-weight:600; vertical-align:1px; }}
-  .status-stale {{ color:#876b2c; background:#fbf4df; }}
-  .watchlist-table {{ margin-top:3px; font-size:11px; }}
-  .watchlist-table th {{ padding:5px 4px; border-bottom:1px solid #cfdde9; color:#718096;
-    font-size:10px; font-weight:600; text-align:right; }}
-  .watchlist-table th:first-child {{ width:28%; text-align:left; }}
-  .watchlist-table td {{ padding:5px 4px; border-bottom:1px solid #edf1f5; text-align:right;
-    vertical-align:top; overflow-wrap:anywhere; }}
-  .watchlist-table td:first-child {{ text-align:left; }}
-  .watch-row-stale {{ background:#fffdf7; color:#8a7a58; }}
-  .watch-instrument strong {{ display:block; color:#173b62; font-size:11px; }}
-  .watch-instrument span {{ display:block; color:#4a5c70; overflow-wrap:anywhere; }}
-  .watch-instrument strong {{ font-size:12px; }}
-  .watch-instrument span {{ margin-top:2px; font-size:11px; line-height:1.55; }}
-  .current-quote strong {{ font-size:12px; }}
-  .price-change {{ display:block; margin-top:2px; font-size:10px; white-space:nowrap; }}
-  .event-category {{ margin-top:16px; padding:7px 9px; background:#eaf1f8;
-    border-left:3px solid #315a82; color:#173b62; font-size:13px; font-weight:700; }}
-  .event-market {{ padding:9px 1px 2px; color:#718096; font-size:10px; font-weight:700; }}
-  .event-instrument {{ padding:4px 1px; color:#244969; font-weight:700; font-size:12px; }}
-  .event-dates {{ margin-top:4px; line-height:1.9; }}
-  .event-routine {{ padding:7px 8px; background:#f8fafc; }}
-  .event-row {{ padding:6px 1px; border-bottom:1px solid #e8eef4; color:#4a5c70;
-    font-size:11px; overflow-wrap:anywhere; }}
-  .event-row:last-of-type {{ border-bottom:0; }}
-  .event-date {{ display:inline-block; min-width:72px; color:#718096; }}
-  .muted-note {{ margin-top:6px; color:#7a8998; font-size:10px; overflow-wrap:anywhere; }}
-  a {{ color:#1769aa; text-decoration:none; }}
-  @media screen and (max-width:480px) {{
-    .content {{ padding:10px 12px 14px !important; }}
-    .mobile-hide {{ display:none !important; }}
-    .watchlist-table th:first-child {{ width:28% !important; }}
-    .watchlist-table th,.watchlist-table td {{ padding:5px 3px !important; }}
-    .deployment-strip span {{ display:block; margin-top:2px; }}
+  .summary-grid {{ margin-top:9px; background:#f2f7fa; border-radius:8px; }}
+  .summary-cell {{ padding:8px 14px; border:1px solid #fff; }}
+  .summary-label {{ display:inline-block; color:#4b6579; font-size:12px; }}
+  .summary-value {{ float:right; color:#103756; font-size:18px; line-height:1.2;
+    font-weight:700; }}
+  .summary-meter {{ clear:both; margin:7px 0 3px; background:#dce7ed; }}
+  .summary-meter div {{ height:4px; background:#008779; }}
+  .summary-grid tr:first-child td:last-child .summary-meter div {{ background:#aa670c; }}
+  .summary-grid tr:nth-child(2) td:first-child .summary-meter div {{ background:#4177ae; }}
+  .summary-grid tr:nth-child(2) td:last-child .summary-meter div {{ background:#954865; }}
+  .group-heading,.event-category {{ margin:14px 0 0; padding:7px 10px; border-radius:6px 6px 0 0;
+    color:#155b59; background:#e5f4f1; font-size:13px; font-weight:700; }}
+  .watchlist-table {{ font-size:12px; }}
+  .watchlist-table th,.watchlist-table td {{ padding:9px 4px; text-align:right;
+    border-bottom:1px solid #dfe8ef; vertical-align:top; overflow-wrap:anywhere; }}
+  .watchlist-table th {{ font-weight:500; font-size:11px; color:#506b7f; }}
+  .watchlist-table th:first-child,.watchlist-table td:first-child {{ width:29%; text-align:left; }}
+  .watchlist-table th:nth-child(4) {{ width:12%; }}
+  .watchlist-table th:last-child {{ width:12%; }}
+  .watch-instrument strong {{ margin-right:6px; color:#12344d; }}
+  .watch-instrument .status-badge {{ display:block; margin-top:2px; color:#566d80;
+    font-size:11px; line-height:1.45; }}
+  .watch-row-stale .status-badge {{ color:#925310; }}
+  .current-quote strong {{ font-size:13px; }}
+  .price-change {{ display:block; margin-top:2px; font-size:11px; }}
+  .event-row {{ padding:10px 4px; border-bottom:1px solid #e0e9ef; overflow-wrap:anywhere; }}
+  .event-routine {{ background:#f5f8fc; }}
+  .event-sources {{ margin-top:4px; font-size:12px; }}
+  .muted-note {{ margin-top:10px; color:#516b80; font-size:11px; line-height:1.7;
+    overflow-wrap:anywhere; }}
+  a {{ color:#14659f; text-decoration:underline; }}
+  @media screen and (max-width:580px) {{
+    .content {{ padding:14px 12px !important; }}
+    .deployment-strip span {{ display:block; }}
+    .summary-cell {{ padding:8px 10px; }}
+    .watchlist-table th,.watchlist-table td {{ padding:6px 2px; }}
+    .attachment {{ font-size:11px; }}
+    @supports (display:grid) {{
+      .watchlist-table,.watchlist-table tbody {{ display:block; }}
+      .watchlist-table thead {{ display:none; }}
+      .watchlist-table tr {{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+        padding:11px 8px; gap:9px 5px; border-bottom:1px solid #dfe8ef; }}
+      .watchlist-table td,.watchlist-table td:first-child {{ width:auto; padding:0;
+        border:0; text-align:left; font-size:13px; }}
+      .watchlist-table td:first-child {{ grid-column:1/-1; font-size:14px; }}
+      .watchlist-table td:nth-child(4) {{ grid-column:span 2; }}
+      .watchlist-table td:before {{ display:block; font-size:11px; color:#566d80; }}
+      .watchlist-table td:nth-child(2):before {{ content:"开盘"; }}
+      .watchlist-table td:nth-child(3):before {{ content:"前收"; }}
+      .watchlist-table td:nth-child(4):before {{ content:"报价"; }}
+      .watchlist-table td:nth-child(5):before {{ content:"PE"; }}
+      .watchlist-table td:nth-child(6):before {{ content:"PB"; }}
+      .watchlist-table td:nth-child(7):before {{ content:"隐含 Ke"; }}
+      .watchlist-table td:nth-child(8):before {{ content:"ROE%"; }}
+      .price-change {{ display:inline; font-size:12px; margin-left:5px; }}
+    }}
   }}
 </style>
 </head>
 <body>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#f3f6fa;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;background:#edf3f6;table-layout:fixed;">
   <tr><td align="center" style="padding:12px 0;">
     <table role="presentation" class="shell" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:680px;background:#fff;">
-      <tr><td style="padding:16px 16px 12px;background:#173b62;color:#fff;">
+      <tr><td style="padding:17px 18px;background:#103650;border-top:4px solid #009584;color:#fff;">
+        <div class="attachment">{attachment_status}</div>
         <div style="font-size:20px;font-weight:700;letter-spacing:.3px;">TEK 监控日报</div>
         <div style="margin-top:3px;color:#dbe8f4;font-size:11px;">{current_time}</div>
       </td></tr>
@@ -78,8 +95,8 @@
         {events_section}
 
       </td></tr>
-      <tr><td style="padding:12px 16px 18px;border-top:1px solid #e3ebf3;color:#8a98a7;font-size:10px;text-align:center;">
-        TEK 监控服务自动发送 · 部署节点与 IP 用于部署确认 · 深度明细见 PDF/完整报告
+      <tr><td style="padding:12px 16px 18px;border-top:1px solid #e3ebf3;color:#536b7e;font-size:11px;text-align:center;">
+        TEK 监控服务自动发送 · 部署节点与 IP 用于部署确认
       </td></tr>
     </table>
   </td></tr>

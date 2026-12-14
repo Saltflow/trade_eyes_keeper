@@ -28,6 +28,7 @@ from .evaluator import dividend_target, event_occurrences
 from .facts import FactSnapshot, load_trigger_facts, monitored_symbols
 from .models import condition_summary, timestamp
 from .schedule import due_times
+from .self_check import evaluation_counts
 from .valuation_bindings import audience
 
 logger = logging.getLogger(__name__)
@@ -805,9 +806,11 @@ class TriggerRuntime:
         self.store.finish_exhausted(now=self.clock())
 
     def health(self):
+        counts = evaluation_counts(self.store.path)
         result = {
             "started": self.started,
-            "active_count": len(self.store.active()),
+            "active_count": sum(counts.values()),
+            "signal_checks": counts,
             "last_evaluated_at": self.last_evaluated_at,
             "error": self.last_error or None,
         }

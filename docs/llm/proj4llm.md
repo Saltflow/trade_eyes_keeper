@@ -1,5 +1,12 @@
 # TEK 维护说明
 
+## 2026-12-14 · TEK 报告和助手
+
+- [报告投递表](../guide/report_delivery.md)区分附件、正文和平台回执。去除流程用语只针对 XBorder 研报，日报与简报改邮件排版并保留原字段。
+- [飞书私聊命令](../guide/tek_agent.md)由 `feishu_handler` 校验后直接分发。信号自检读取同版本动作与最新诊断。心跳只显示汇总。[耗时记录](../guide/agent_latency.md)与会话终态一起提交，外部发送前后仍有独立的持久化边界。
+- `valuation/research_watch.py` 使用现有执行器，不新增常驻进程。本机 dsh 安装未发现独立 Superagent 源码，参考其 `@deepseek-ai/dsh-schedule` 的固定间隔和漏轮合并机制。授权、基线、事件去重、预算与发送状态在 TEK 管理，计算只交给 XBorder。私聊通配符不自动授权后台任务。
+- 回归用例见 `tests/valuation/test_research_watch.py`、`tests/triggers/test_signal_check.py`、`tests/interactive/test_assistant_latency.py` 和 `tests/notification/test_report_delivery.py`。勿用真实订阅或群发作为部署探针。
+
 ## 2026-12-13 · 项目职责收拢
 
 以[线上功能审计与验收](../development/tek_feature_audit_20261213.md)为运行基线。发布前生产版本 `38b200a5`，本地变更起点 `2487d199`。下方 Pi 各阶段为历史实现记录，当前使用服务器原生 XBorder。后续发布请按[部署指南](../deployment.md)重新核对。
