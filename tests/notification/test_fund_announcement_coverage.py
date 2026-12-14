@@ -17,6 +17,7 @@ from src.notification.feishu_notifier import FeishuNotifier
 from src.notification.report_builders import (
     build_daily_event_rows,
     build_fund_announcement_notes,
+    report_data_readiness,
 )
 from src.notification.telegram_notifier import TelegramNotifier
 
@@ -315,6 +316,29 @@ def test_partial_coverage_wins_over_stale_positive_truncation_counter():
 @pytest.mark.parametrize("diagnostics", [None, {}, [], "unavailable"])
 def test_absent_or_old_diagnostics_do_not_invent_a_gap(diagnostics):
     assert build_fund_announcement_notes(diagnostics) == []
+
+
+def test_security_failure_reaches_readiness_and_every_channel(monkeypatch, tmp_path):
+    session = session_fixture(tmp_path)
+    session.config["stocks"] = ["NVDA"]
+    session.stocks_data = {"NVDA": {}}
+    session.report_quote_quality = {"quotes": {"NVDA": {"quote_status": "last_close"}}}
+    session.announcement_diagnostics = {
+        "NVDA": {"scope": "security", "available": False, "error": "private payload"}
+    }
+    readiness = report_data_readiness(session)
+    assert readiness["status"] == "not_ready"
+    assert list(readiness["announcement_issues"]) == ["NVDA"]
+    outputs, _ = capture_outputs(monkeypatch, session)
+    for text in outputs.values():
+        assert "NVDA" in text and "公告采集失败" in text
+        assert "private payload" not in text
+    session.announcement_diagnostics["NVDA"] = {
+        "scope": "security",
+        "available": None,
+        "status": "selection_only",
+    }
+    assert report_data_readiness(session)["status"] == "ready"
 
 
 def test_only_mainland_fund_diagnostics_are_projected():

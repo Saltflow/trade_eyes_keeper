@@ -151,6 +151,54 @@ def read_service_status(config: dict) -> dict:
         return {"state": "unavailable", "ready": False, "fresh": False}
 
 
+def _report_gap_notice(run: dict) -> str:
+    """Describe reported gaps separately from receipts, without exposing holdings."""
+    label = {"reports.daily": "日报", "reports.brief": "简报"}.get(run.get("job_id"))
+    result = run.get("result")
+    if not label or not isinstance(result, dict):
+        return ""
+    artifacts = result.get("artifacts")
+    if not isinstance(artifacts, dict):
+        return ""
+    data = artifacts.get("data_readiness")
+    if not isinstance(data, dict) or data.get("status") != "not_ready":
+        return ""
+    gaps = []
+    for key, name in (
+        ("quote_issues", "报价不完整"),
+        ("announcement_issues", "公告覆盖不完整"),
+        ("missing_codes", "缺少标的"),
+    ):
+        values = data.get(key)
+        if isinstance(values, (list, dict)) and values:
+            gaps.append(f"{name} {len(values)} 只")
+    count = data.get("error_count")
+    if type(count) is int and count > 0:
+        gaps.append(f"采集错误 {count} 项")
+    receipts = result.get("deliveries")
+    channels = []
+    if isinstance(receipts, dict):
+        for key, name in (
+            ("email", "邮件"),
+            ("feishu", "飞书"),
+            ("telegram", "Telegram"),
+        ):
+            receipt = receipts.get(key)
+            if isinstance(receipt, dict) and receipt.get("status") != "not_requested":
+                status = {
+                    "sent": "已确认",
+                    "failed": "失败",
+                    "partial": "部分发送",
+                    "skipped": "未发送",
+                }.get(receipt.get("status"), "待核对")
+                channels.append(name + status)
+    lines = [f"【{label}数据有缺口】"]
+    if gaps:
+        lines.append("，".join(gaps))
+    lines.append("、".join(channels) or "渠道回执待核对")
+    return "\n".join(lines)
+
+
 class RuntimeService:
     """Own the lifecycle of one scheduler and all configured Bot receivers."""
 
@@ -830,6 +878,8 @@ class RuntimeService:
             + "\n"
             + str(event.get("reason", ""))[:500]
         )
+        if summary := _report_gap_notice(run or {}):
+            text = summary + "\n任务编号 " + str(event.get("run_id", ""))[:32]
         if event.get("module_id") == "triggers" and event.get("kind") == "issue_recovered":
             text = "【触发器】此前告警条件已解除，投递结果请以渠道回执为准。\n此前问题：" + str(event.get("reason", ""))[:500]
         assistant = self._assistant(bot)

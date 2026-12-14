@@ -5,8 +5,9 @@
 
 import json
 import logging
+import math
 import re
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pandas as pd
 import requests
@@ -24,6 +25,36 @@ def _safe_float(val: str):
         return v if v != 0 else None
     except (ValueError, TypeError):
         return None
+
+
+def _hk_quote(response, symbol: str, observed: datetime):
+    """Pick one entire Tencent snapshot. Never mix OHLC across clocks."""
+    from ..data_hub.quotes import parse_tencent_quotes
+    from .quote_time import parse_quote_time
+
+    quotes = parse_tencent_quotes(response)
+    candidates = []
+    for key in ("r_" + symbol, symbol):
+        item = quotes.get(key)
+        if not item or len(item.fields) < 40 or item.text(2).strip() != symbol[2:]:
+            continue
+        stamp = parse_quote_time(item.source_clock, symbol[2:], market="hk")
+        if not stamp or stamp > observed:
+            continue
+        close, prev, opening, high, low = (
+            item.number(idx) for idx in (3, 4, 5, 33, 34)
+        )
+        if not all(
+            price is not None and math.isfinite(price) and price > 0
+            for price in (close, prev, opening, high, low)
+        ):
+            continue
+        if not (low <= close <= high and low <= opening <= high):
+            continue
+        candidates.append((stamp, item))
+    if not candidates:
+        raise ValueError("no valid Tencent HK quote")
+    return max(candidates, key=lambda pair: pair[0])[1]
 
 
 class StockWebCrawler:
@@ -1300,7 +1331,13 @@ class StockWebCrawler:
             if raw_market == "sg":
                 symbol = self._normalize_stock_code(stock_code, market="sg")[-1]
                 return self._sgx_source().quote(symbol)
-            url = f"http://qt.gtimg.cn/q={qq_symbol}"
+            # The ordinary HK stream can still show the morning close after
+            # trading resumes. Request both streams in a single admitted call.
+            url = (
+                f"https://qt.gtimg.cn/q=r_{qq_symbol},{qq_symbol}"
+                if raw_market == "hk"
+                else f"http://qt.gtimg.cn/q={qq_symbol}"
+            )
 
             headers = {"User-Agent": self.user_agent}
             from pathlib import Path
@@ -1321,7 +1358,11 @@ class StockWebCrawler:
 
             from ..data_hub.quotes import require_tencent_quote
 
-            quote = require_tencent_quote(response, qq_symbol, min_fields=40)
+            quote = (
+                _hk_quote(response, qq_symbol, datetime.now(timezone.utc))
+                if raw_market == "hk"
+                else require_tencent_quote(response, qq_symbol, min_fields=40)
+            )
             items = quote.fields
 
             if raw_market == "us" and any(mark in str(stock_code) for mark in ".-"):
@@ -1370,6 +1411,10 @@ class StockWebCrawler:
                 "name": items[1] if items[1] else stock_code,
                 "time": items[30] if len(items) > 30 else "",
             }
+            if raw_market == "hk":
+                result["source_symbol"] = quote.symbol
+                if quote.symbol == qq_symbol:
+                    result["timestamp_kind"] = "delayed_market_snapshot"
             if raw_market == "us" and any(mark in str(stock_code) for mark in ".-"):
                 result["stock_code"] = stock_code
 

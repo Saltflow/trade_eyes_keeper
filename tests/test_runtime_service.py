@@ -249,6 +249,28 @@ def test_missing_daily_enters_health_even_with_live_dispatcher(service_config):
         service.execution_runtime.stop(drain=True)
 
 
+def test_report_gap_notice_separates_quality_from_delivery():
+    run = {
+        "job_id": "reports.daily",
+        "result": {
+            "artifacts": {
+                "data_readiness": {
+                    "status": "not_ready",
+                    "quote_issues": {"private": "secret", "other": "secret"},
+                    "announcement_issues": {"private": "secret"},
+                }
+            },
+            "deliveries": {"email": {"status": "sent"}, "feishu": {"status": "unknown"}},
+        },
+    }
+    text = runtime._report_gap_notice(run)
+    assert "报价不完整 2 只" in text and "公告覆盖不完整 1 只" in text
+    assert "邮件已确认" in text and "飞书待核对" in text
+    assert "private" not in text and "secret" not in text
+    run["result"]["artifacts"]["data_readiness"]["status"] = "ready"
+    assert not runtime._report_gap_notice(run)
+
+
 def test_host_failure_enters_common_health_observation(service_config):
     service = runtime.RuntimeService(service_config)
     service.health_reporter = Mock()

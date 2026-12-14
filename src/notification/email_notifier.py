@@ -31,8 +31,8 @@ from .report_builders import (  # noqa: F401
     _fmt,
     _html_escape,
     _safe_html_url,
+    build_announcement_notes,
     build_daily_event_rows,
-    build_fund_announcement_notes,
     daily_event_display_rows,
     group_daily_event_rows,
 )
@@ -403,7 +403,7 @@ class EmailNotifier(BaseNotifier):
             as_of=report_as_of,
             config=self.config,
         )
-        notes = build_fund_announcement_notes(announcement_diagnostics)
+        notes = build_announcement_notes(announcement_diagnostics)
         if not events and not notes:
             return ""
         count = sum(len(item.get("members") or [item]) for item in events)

@@ -6,6 +6,57 @@ import pandas as pd
 import pytest
 
 
+def hk_wire(symbol, stamp, *, code="09999", price="173.80"):
+    fields = [""] * 48
+    fields[1:6] = ["网易", code, price, "169.10", "170.70"]
+    fields[30] = stamp
+    fields[33:35] = ["175.20", "170.50"]
+    return f'v_{symbol}="{"~".join(fields)}";'
+
+
+@pytest.mark.parametrize(
+    "invalid", ["missing", "mismatch", "nan", "future", "outside", "older"]
+)
+def test_hk_fallback_is_identified_without_mixing_prices(invalid):
+    from datetime import datetime
+
+    from src.data.web_crawler import _hk_quote
+
+    stamp = "2026/12/14 13:06:18"
+    regular = hk_wire("hk09999", "2026/12/14 11:59:59", price="172.90")
+    candidate = {
+        "missing": "",
+        "mismatch": hk_wire("r_hk09999", stamp, code="00700"),
+        "nan": hk_wire("r_hk09999", stamp, price="nan"),
+        "outside": hk_wire("r_hk09999", stamp, price="200"),
+        "future": hk_wire("r_hk09999", "2026/12/14 13:06:21"),
+        "older": hk_wire("r_hk09999", "2026/12/14 11:55:00"),
+    }[invalid]
+    now = datetime.fromisoformat("2026-12-14T13:06:20+08:00")
+    selected = _hk_quote(candidate + regular, "hk09999", now)
+    assert selected.symbol == "hk09999"
+    assert selected.number(3) == 172.90
+    assert selected.source_clock == "2026/12/14 11:59:59"
+
+
+def test_hk_reopening_prefers_current_stream_with_one_request(tmp_path):
+    from src.data.web_crawler import StockWebCrawler
+
+    regular = hk_wire("hk09999", "2026/11/03 11:59:59", price="172.90")
+    live = hk_wire("r_hk09999", "2026/11/03 13:06:18")
+    with patch("requests.get") as get:
+        get.return_value.content = (regular + live).encode("gbk")
+        config = {"storage": {"authority_root": str(tmp_path)}}
+        result = StockWebCrawler(config).fetch_realtime_quote("09999")
+        assert get.call_count == 1 and get.call_args.args[0].endswith(
+            "r_hk09999,hk09999"
+        )
+    assert result["stock_code"] == "09999"
+    assert result["source_symbol"] == "r_hk09999"
+    assert result["quote_time"] == "2026-11-03T13:06:18+08:00"
+    assert result["close"] == 173.8
+
+
 class TestQQRealtimeQuote:
     """fetch_realtime_quote 全市场测试"""
 

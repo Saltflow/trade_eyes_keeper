@@ -91,6 +91,59 @@ def test_batch_shared_across_symbols_instances_and_slots(source):
     assert http.get.call_count == 3
 
 
+def test_on_demand_quote_expires_before_next_collection_even_for_legacy_cache(source):
+    client, http, clock = source
+    http.get.side_effect = [
+        response("prices", [row()]),
+        response("prices", [row(trading_time="20261103_020000")]),
+    ]
+    client.quote("C38U.SI")
+    (path,) = (client.authority.materials_root / "sgx").glob("*.json")
+    saved = sgx.load(path)
+    saved["valid_until"] = clock.current.replace(hour=14, minute=30).isoformat()
+    sgx.atomic_write(path, saved)
+    clock.current = clock.current.replace(minute=1, second=59)
+    assert client.quote("C38U.SI")["quote_time"].endswith("09:58:00+08:00")
+    clock.current = clock.current.replace(minute=2, second=0)
+    assert client.quote("C38U.SI")["quote_time"].endswith("10:00:00+08:00")
+    assert http.get.call_count == 2
+
+
+def test_history_skips_only_leading_zero_placeholders(source):
+    client, http, _ = source
+    blank = row(trading_time="20261001_091600", o=0, h=0, l=0, lt=0, pv=0, vl=0, v=0)
+    good = row(trading_time="20261102_091600")
+    http.get.side_effect = [
+        response("prices", [row()]),
+        response("historic", [good, blank]),
+    ]
+    frame = client.history("C38U.SI")
+    assert frame.attrs["omitted_leading_zero_dates"] == ["2026-10-01"]
+    assert len(frame) == 2
+    assert frame.close.gt(0).all()
+
+
+@pytest.mark.parametrize(
+    "invalid", ["all_empty", "interior", "nonzero_volume", "missing"]
+)
+def test_history_does_not_mask_data_corruption(source, invalid):
+    client, http, _ = source
+    blank = row(trading_time="20261001_091600", o=0, h=0, l=0, lt=0, pv=0, vl=0, v=0)
+    good = row(trading_time="20261102_091600")
+    rows = {
+        "all_empty": [blank],
+        "interior": [row(trading_time="20260930_091600"), blank, good],
+        "nonzero_volume": [dict(blank, vl=1), good],
+        "missing": [dict(blank, o=None), good],
+    }
+    http.get.side_effect = [
+        response("prices", [row()]),
+        response("historic", rows[invalid]),
+    ]
+    with pytest.raises(ValueError, match="sgx_invalid_ohlc|sgx_no_priced_history"):
+        client.history("C38U.SI")
+
+
 def test_directory_identity_supports_suspension_and_distinguishes_missing(source):
     client, http, _ = source
     http.get.return_value = response("prices", [row("D05", lt=0)])

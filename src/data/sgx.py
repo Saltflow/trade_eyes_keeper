@@ -16,6 +16,10 @@ from ..platform_composition import authority_for
 
 BASE = "https://api.sgx.com/securities/v1.1"
 ZONE = ZoneInfo("Asia/Singapore")
+# SGX public quotes are delayed by two minutes. Share one response across
+# symbols and processes for at most that interval, even between schedule slots.
+# This is a cache lifetime, not permission to use a stale source timestamp.
+SNAPSHOT_DELAY = timedelta(minutes=2)
 
 
 class SGXSource:
@@ -38,7 +42,9 @@ class SGXSource:
         if daily:
             until = datetime.combine(now.date() + timedelta(days=1), time(), ZONE)
         if not self.cache_until and not daily and url in self._memo:
-            return self._memo[url]
+            fetched, rows = self._memo[url]
+            if timedelta(0) <= now - fetched < SNAPSHOT_DELAY:
+                return rows
         path = self.authority.materials_root / "sgx" / f"{fingerprint(url)}.json"
         path.parent.mkdir(parents=True, exist_ok=True)
         with hash_lock(path.with_suffix(".lock"), timeout=self.timeout):
@@ -50,7 +56,18 @@ class SGXSource:
             ):
                 if cached.get("error"):
                     raise ValueError(cached["error"])
-                return cached["data"]
+                # Check fetched_at as well, including legacy entries that
+                # would otherwise survive until the next scheduled collection.
+                if daily:
+                    return cached["data"]
+                fetched = cached.get("fetched_at")
+                if (
+                    fetched
+                    and timedelta(0)
+                    <= now - datetime.fromisoformat(fetched)
+                    < SNAPSHOT_DELAY
+                ):
+                    return cached["data"]
             record = {"url": url, "valid_until": until.isoformat()}
             client = (
                 self.http
@@ -66,9 +83,11 @@ class SGXSource:
                 rows = payload.get("data", {}).get(field)
                 if not isinstance(rows, list) or not rows:
                     raise ValueError("sgx_empty_or_invalid_response")
+                if not daily:
+                    record["valid_until"] = min(until, now + SNAPSHOT_DELAY).isoformat()
                 record.update(data=rows, fetched_at=now.isoformat())
                 atomic_write(path, record)
-                self._memo[url] = rows
+                self._memo[url] = (now, rows)
                 return rows
             except Exception as exc:
                 # No tight retries, including across a service restart.
@@ -137,7 +156,7 @@ class SGXSource:
             name=raw.get("n"),
             currency=raw.get("cur"),
             source="sgx_public_delayed",
-            delay_seconds=120,
+            delay_seconds=int(SNAPSHOT_DELAY.total_seconds()),
             timestamp_kind="delayed_market_snapshot",
         )
         return result
@@ -171,13 +190,36 @@ class SGXSource:
         )
         if any(row.get("nc") != current["nc"] for row in rows):
             raise ValueError("sgx_history_security_mismatch")
+        # The SGX one-year chart can start with zero-only placeholders
+        # before the first priced bar. Never fill them, discard interior
+        # gaps, or weaken the current quote's OHLC validation.
+        ordered = sorted(rows, key=lambda r: r["trading_time"])
+        bars = []
+        omitted = []
+        for raw in ordered:
+            if not bars and all(
+                type(raw.get(k)) in (int, float) and raw[k] == 0
+                for k in ("o", "h", "l", "lt", "pv", "vl", "v")
+            ):
+                stamp = datetime.strptime(raw["trading_time"], "%Y%m%d_%H%M%S").replace(
+                    tzinfo=timezone.utc
+                )
+                omitted.append(stamp.astimezone(ZONE).date().isoformat())
+                continue
+            bars.append(self._row(raw))
+        if not bars:
+            raise ValueError("sgx_no_priced_history")
         # Historic feed can lag today's snapshot; both supply real OHLC values.
-        frame = pd.DataFrame([self._row(row) for row in [*rows, current]])
+        frame = pd.DataFrame([*bars, self._row(current)])
         frame["date"] = pd.to_datetime(frame["date"])
         start = pd.Timestamp(datetime.now(ZONE).date() - timedelta(days=days))
         frame = frame.sort_values("date", kind="stable").drop_duplicates(
             "date", keep="last"
         )
         frame = frame.loc[frame["date"] >= start].reset_index(drop=True)
-        frame.attrs.update(source="sgx_public_delayed", adjustment="unadjusted")
+        frame.attrs.update(
+            source="sgx_public_delayed",
+            adjustment="unadjusted",
+            omitted_leading_zero_dates=omitted,
+        )
         return frame

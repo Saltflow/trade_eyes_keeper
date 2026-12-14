@@ -13,8 +13,8 @@ import pandas as pd
 from ..markets import _detect_fine_group
 from .announcement_context import AnnouncementContext, render_announcement_context
 from .report_builders import (
+    build_announcement_notes,
     build_daily_event_rows,
-    build_fund_announcement_notes,
     daily_event_display_rows,
     group_daily_event_rows,
     report_data_readiness,
@@ -189,6 +189,10 @@ def generate_daily_pdf(
                 issues.append("缺少标的：" + "、".join(readiness["missing_codes"]))
             if readiness["error_count"]:
                 issues.append(f"采集错误：{readiness['error_count']}项")
+            if readiness.get("announcement_issues"):
+                issues.append(
+                    f"公告覆盖缺口：{len(readiness['announcement_issues'])}只（见事件速览）"
+                )
             if readiness.get("quote_issues"):
                 issues.append(
                     f"报价缺口或字段不完整：{len(readiness['quote_issues'])}只"
@@ -208,7 +212,7 @@ def generate_daily_pdf(
             config=config,
         )
         events_section = ""
-        notes = build_fund_announcement_notes(
+        notes = build_announcement_notes(
             getattr(session, "announcement_diagnostics", None)
         )
         if events or notes:

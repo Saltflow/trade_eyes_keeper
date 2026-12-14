@@ -71,6 +71,25 @@ def test_stock_class_symbol_maps_to_sec_identity(provider):
     )
 
 
+@pytest.mark.parametrize("form", ["DEF 14A", "DEF 14A/A"])
+def test_proxy_meeting_does_not_discard_other_filings(provider, form):
+    proxy = columns("2026-03-13", form, "proxy.htm")
+    report = columns("2026-10-23", "10-Q", "report.htm", "0001728451-26-000012")
+    recent = {k: proxy[k] + report[k] for k in proxy}
+    recent["reportDate"] = ["2026-05-02", "2026-09-30"]
+    provider.provider._tickers = {"BRK-B": "0001067983"}
+    provider.provider.http.get.return_value.json.return_value = company(recent)
+    rows = provider.fetch("BRK.B", date(2026, 1, 1), date(2026, 12, 31))
+    assert len(rows) == 2
+    assert rows[0]["reportDate"] == "2026-09-30"
+    assert rows[1]["date"] == "2026-03-13"
+    assert rows[1]["meeting_date"] == "2026-05-02"
+    assert "reportDate" not in rows[1]
+    recent["reportDate"][1] = "2026-12-31"
+    with pytest.raises(ValueError, match="after filing"):
+        provider.fetch("BRK.B", date(2026, 1, 1), date(2026, 12, 31))
+
+
 def test_overlapping_archives_are_loaded_and_deduplicated(provider):
     provider.provider._tickers = {"BRK-B": "0001067983"}
     older = columns()

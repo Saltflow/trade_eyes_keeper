@@ -107,6 +107,32 @@ def test_exchange_sessions_holidays_lunch_and_dst(code, observed, stamp, expecte
 
 
 @pytest.mark.parametrize(
+    "code,source,stamp",
+    [
+        ("601088", "tencent", "2026-11-06T12:05:47+08:00"),
+        ("510300", "tencent", "2026-11-06T12:05:51+08:00"),
+        ("G3B.SI", "sgx_public_delayed", "2026-11-06T12:32:00+08:00"),
+    ],
+)
+def test_lunch_publication_is_delayed_with_original_time(code, source, stamp):
+    observed = clock("2026-11-06T12:40:00+08:00")
+    raw = quote(stamp, source=source)
+    result = assess_quote(code, raw, observed)
+    assert result["quote_status"] == "delayed"
+    assert clock(result["quote_as_of"]) == clock(stamp)
+    assert "非成交时间" in result["quote_reason"]
+    for invalid in (
+        dict(raw, source="other"),
+        dict(raw, low=11),
+        dict(raw, quote_time="2026-11-06T12:41:00+08:00"),
+        dict(raw, quote_time="2026-11-06T10:59:00+08:00"),
+    ):
+        assert assess_quote(code, invalid, observed)["quote_status"] == "unavailable"
+    reopened = clock("2026-11-06T13:00:01+08:00")
+    assert assess_quote(code, raw, reopened)["quote_status"] == "unavailable"
+
+
+@pytest.mark.parametrize(
     "changes,reason",
     [
         ({"quote_time": None}, "源时间"),

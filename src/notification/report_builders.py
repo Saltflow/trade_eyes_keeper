@@ -744,6 +744,30 @@ def build_fund_announcement_notes(diagnostics) -> list[str]:
     return notes
 
 
+def _announcement_issues(diagnostics: object) -> dict[str, str]:
+    """Only explicit coverage failures count. Never expose raw upstream errors."""
+    if not isinstance(diagnostics, dict):
+        return {}
+    return {
+        str(code).strip(): "公告采集失败或覆盖不完整"
+        for code, state in diagnostics.items()
+        if isinstance(state, dict)
+        and state.get("scope") in ("security", "mainland_fund")
+        and (
+            state.get("available") is False
+            or (state.get("available") is True and state.get("complete") is False)
+        )
+    }
+
+
+def build_announcement_notes(diagnostics: object) -> list[str]:
+    notes = build_fund_announcement_notes(diagnostics)
+    for code, reason in sorted(_announcement_issues(diagnostics).items()):
+        if not _is_mainland_fund(code):
+            notes.append(f"{code} · {reason}，无法据此判断没有公告。")
+    return notes
+
+
 def build_daily_events_text(session, stock_data=None) -> str:
     """Use the same event rows as email, without silently truncating the feed."""
     rows = build_daily_event_rows(
@@ -765,7 +789,7 @@ def build_daily_events_text(session, stock_data=None) -> str:
                     lines.append(_html_escape(label + "：" + link["url"]))
     lines.extend(
         _html_escape(note)
-        for note in build_fund_announcement_notes(
+        for note in build_announcement_notes(
             getattr(session, "announcement_diagnostics", None)
         )
     )
@@ -794,8 +818,14 @@ def report_data_readiness(session) -> dict:
         if quotes.get(code, {}).get("quote_status", "unavailable") == "unavailable"
         or quotes.get(code, {}).get("quote_missing_fields")
     }
+    announcement_issues = _announcement_issues(
+        getattr(session, "announcement_diagnostics", None)
+    )
     return {
-        "status": "not_ready" if missing or errors or quote_issues else "ready",
+        "status": "not_ready"
+        if missing or errors or quote_issues or announcement_issues
+        else "ready",
+        "announcement_issues": announcement_issues,
         "expected_codes": sorted(expected),
         "available_codes": sorted(available),
         "missing_codes": missing,

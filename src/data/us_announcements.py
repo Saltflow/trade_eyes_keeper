@@ -173,9 +173,15 @@ class SecAnnouncementProvider:
             )
             if report_dates[index]:
                 report_date = date.fromisoformat(report_dates[index])
-                if report_date > filed:
-                    raise ValueError(f"{code}: SEC report date after filing")
-                record["reportDate"] = report_date.isoformat()
+                # DEF 14A describes a shareholder meeting, often after filing.
+                # Keep the filing date as the publication date. A meeting is
+                # not a fiscal period (BRK.B and NVDA, 2026 proxy statements).
+                if record["type"].removesuffix("/A") == "DEF 14A":
+                    record["meeting_date"] = report_date.isoformat()
+                else:
+                    if report_date > filed:
+                        raise ValueError(f"{code}: SEC report date after filing")
+                    record["reportDate"] = report_date.isoformat()
             result.append(record)
         return result
 

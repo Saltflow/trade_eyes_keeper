@@ -127,7 +127,20 @@ def assess_quote(code, quote, as_of):
             in_session = session.is_open(stamp) or (
                 lunch and stamp == session.break_start
             )
-            if not in_session or not 0 <= age <= 1200:
+            # Tencent mainland and SGX publish snapshots during the break.
+            # Their clocks describe publication, not a lunch-time trade (see
+            # 2026-12-14 production evidence in docs/llm/proj4llm.md). Keep the
+            # source clock. Never extend this exception across the reopening.
+            lunch_publication = (
+                lunch
+                and session.break_start < stamp <= observed
+                and (market, quote.get("source"))
+                in (
+                    ("a_share", "tencent"),
+                    ("sg", "sgx_public_delayed"),
+                )
+            )
+            if not lunch_publication and (not in_session or not 0 <= age <= 1200):
                 result["quote_reason"] = "报价超出本交易时段或延迟超过20分钟"
                 return result
             declared_delayed = quote.get(
@@ -135,6 +148,8 @@ def assess_quote(code, quote, as_of):
             ) == "delayed_market_snapshot" or bool(quote.get("delay_seconds"))
             status = "delayed" if lunch or age > 120 or declared_delayed else "realtime"
             reason = "午间休市，采用上午报价" if lunch else ""
+            if lunch_publication:
+                reason = "午间休市，所示时间为行情源发布时间，非成交时间"
         else:
             cutoff = resolve_market_data_cutoff(code, local.date(), as_of=observed)
             # A recent intraday trade is not evidence of a completed close.
