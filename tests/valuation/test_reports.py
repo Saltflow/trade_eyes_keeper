@@ -90,7 +90,11 @@ def test_real_pdf_and_manifest(service):
     assert "154.52" in html and "54.98" in html
     pdf = PdfReader(BytesIO(files["report.pdf"]))
     assert len(pdf.pages) > 1
-    assert all(service.key in page.extract_text() for page in pdf.pages)
+    for page in pdf.pages:
+        text = page.extract_text()
+        assert "601318.SS" in text and service.key not in text
+        assert "SHA-256" not in text and "envelope.json" not in text
+    assert service.key == manifest["snapshot_id"]
     assert "中国平安" in pdf.pages[0].extract_text()
     assert b"/FontFile" in files["report.pdf"]
     for item in data["attachments"]:

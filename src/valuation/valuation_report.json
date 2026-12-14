@@ -5,6 +5,7 @@
   "required": ["op"],
   "properties": {
     "op": {"enum": ["read", "prepare", "find", "resend_preview", "confirm_send"]},
+    "illustrated": {"type": "boolean"},
     "original": {"type": "boolean"},
     "offset": {"type": "integer", "minimum": 0},
     "snapshot_id": {"type": "string", "minLength": 1},
@@ -13,6 +14,7 @@
     "include_html": {"type": "boolean", "default": false},
     "confirmation_token": {"type": "string", "minLength": 1}
   },
+  "dependentSchemas": {"illustrated": {"properties": {"op": {"const": "prepare"}, "original": false}}},
   "if": {"required": ["original"]},
   "then": {"properties": {"op": {"const": "prepare"}, "include_html": false}},
   "oneOf": [

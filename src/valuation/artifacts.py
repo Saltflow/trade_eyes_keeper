@@ -124,7 +124,8 @@ class Archive:
             **{
                 k: view[k]
                 for k in ("reference", "quality", "product", "trigger_supported")
-                if k in view and view["template_version"] in MARKDOWN_TEMPLATES
+                if k in view
+                and ("fund" in view or view["template_version"] in MARKDOWN_TEMPLATES)
             },
             report_id=key,
             snapshot_id=view["snapshot_id"],

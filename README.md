@@ -22,6 +22,7 @@ TEK 为自选标的提供跨市场行情监控、公告跟踪、持仓记录和�
 
 ## 从这里开始
 
+- [TEK 与 XBorder 路线图](docs/roadmap.md) · 报告体验、Agent 智能化、组合研究、行业覆盖和数据建设
 - [快速开始](docs/guide/quickstart.md) · [配置](docs/configuration.md) · [飞书与 Telegram](docs/guide/feishu_telegram_setup.md)
 - [架构与职责](docs/architecture_overview.md) · [部署核对](docs/deployment.md) · [完整文档索引](docs/README.md)
 

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from .snapshots import select
 
-TEMPLATE = "tek.stock/1"
+TEMPLATE = "tek.stock.research/2"
 SCENARIOS = {"low": "悲观", "base": "基准", "high": "乐观"}
 ROLES = {"sell": "卖出", "buy": "买入", "sensitivity": "敏感性"}
 LABELS = {
@@ -478,6 +478,8 @@ def build_view(
     )
     return {
         "report_id": report_id,
+        "markdown": markdown,
+        "override": notes[0] if profile else "",
         "snapshot_id": item["snapshot_id"],
         "identity": item["identity"],
         "as_of": quote,

@@ -2,102 +2,18 @@
 
 from __future__ import annotations
 
-import base64
 import os
-import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import time
-from html import escape
 from pathlib import Path
-from string import Template
 from typing import Callable
 
-from . import Rejected, charts
+from . import charts
+from .research_layout import html
 from .runner import _terminate_tree, check_budget
-
-TEMPLATE_PATH = Path(__file__).parents[1] / "templates/valuation_report.html"
-
-
-def _text(value: object) -> str:
-    return escape(str(value))
-
-
-def _table(headers: list, rows: list) -> str:
-    if not rows:
-        return ""
-
-    def row(values, tag):
-        return "<tr>" + "".join(f"<{tag}>{_text(v)}</{tag}>" for v in values) + "</tr>"
-
-    return (
-        "<table><thead>"
-        + row(headers, "th")
-        + "</thead><tbody>"
-        + "".join(row(r, "td") for r in rows)
-        + "</tbody></table>"
-    )
-
-
-def html(view: dict, folder: Path) -> str:
-    snapshot = view["snapshot_id"]
-    if not re.fullmatch("[a-f0-9]{32}", snapshot):
-        raise Rejected("snapshot_invalid")
-    kind = "无法估值 · 资料说明" if view["unvalued"] else "单股估值研究"
-    chunks = []
-    for i, panel in enumerate(view["panels"], 1):
-        key = panel["key"]
-        note = _text(panel["explanation"])
-        if key == "overview":
-            chunks.append(f"""<div id="overview"><header><b>TEK　 /　01　 {kind}</b>
-            <h1>{_text(view["title"])}</h1><div class="dates">{_text(panel["period"]).replace(" · ", " · <wbr>")}</div>
-            <p><strong>{panel["price"]}</strong>{_text(panel["unit"])} <span>{_text(panel["basis"])}</span></p>
-            {note}</header><aside>{_text(panel["warning"])}</aside>""")
-        else:
-            status = {"available": "可用", "partial": "部分可用", "missing": "缺项"}[
-                panel["status"]
-            ]
-            chunks.append(
-                f'<section id="{key}"><h2><i>{i:02}</i>{_text(panel["title"])}</h2><small>{_text(panel["unit"])}　 /　{_text(panel["period"])}　 /　{status}</small>'
-            )
-            if panel["series"]:
-                png = charts.draw(panel)
-                (folder / (key + ".png")).write_bytes(png)
-                if key == "scenario":
-                    from io import BytesIO
-
-                    from PIL import Image
-
-                    thumbnail = Image.open(BytesIO(png))
-                    thumbnail.thumbnail((600, 300))
-                    thumbnail.save(folder / "preview.png")
-                data = base64.b64encode(png).decode()
-                chunks.append(
-                    f'<figure><img alt="{_text(panel["title"])}" src="data:image/png;base64,{data}"><figcaption>图 {i:02}　{note}</figcaption></figure>'
-                )
-            else:
-                chunks.append(f"<p>{note}</p>")
-            chunks.append(_table(panel["headers"], panel["rows"]))
-            if gap := panel["missing_reason"]:
-                chunks.append(f"<aside>{_text(gap)}</aside>")
-            if notes := panel.get("notes"):
-                chunks.append(
-                    "<ul>" + "".join(f"<li>{_text(t)}</li>" for t in notes) + "</ul>"
-                )
-            if sources := panel.get("sources"):
-                chunks.append(_table(["取数时间", "来源地址", "来源 SHA-256"], sources))
-        chunks.append(
-            "<footer>" + " · ".join(map(_text, panel["source_paths"])) + "</footer>"
-        )
-        chunks.append("</div>" if key == "overview" else "</section>")
-    return Template(TEMPLATE_PATH.read_text("utf8")).substitute(
-        title=_text(view["title"]),
-        kind=kind,
-        snapshot=snapshot,
-        content="".join(chunks),
-    )
 
 
 def browser() -> str:
@@ -212,8 +128,13 @@ def render(
     print_pdf(folder, deadline, cancelled)
     pdf = PdfReader(folder / "report.pdf")
     if not pdf.pages or any(
-        view["snapshot_id"] not in page.extract_text() for page in pdf.pages
+        view["identity"]["symbol"] not in page.extract_text() for page in pdf.pages
     ):
         raise RuntimeError("pdf_footer_missing")
+    if (
+        sys.platform == "linux"
+        and (pdf.metadata or {}).get("/Keywords") != view["snapshot_id"]
+    ):
+        raise RuntimeError("pdf_snapshot_mismatch")
     if not _has_embedded_fonts(pdf):
         raise RuntimeError("pdf_fonts_missing")

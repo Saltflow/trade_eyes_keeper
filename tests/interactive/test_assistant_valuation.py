@@ -631,6 +631,8 @@ def test_pi_report_confirmation_and_immutable_history(valuation_bot, monkeypatch
         bot.handle("chat", "sender", "601318 生成估值报告", "preview")
         messages = [c.args[1] for c in bot.send_message.call_args_list]
         assert "尚未发送" in messages[0], messages
+        assert "SHA256" not in messages[0] and "快照 " not in messages[0]
+        assert "report.pdf" in messages[0]
         token = TOKEN.search(messages[-1])[0]
         command = "确认发送估值报告 " + token
         assert messages[-1] == command

@@ -25,6 +25,39 @@ def font_path() -> Path:
     raise RuntimeError("chinese_font_missing")
 
 
+def annual_roe(series: list[tuple[str, str]]) -> bytes:
+    """Label each reported observation, using the original precision."""
+    font = ImageFont.truetype(str(font_path()), 32)
+    image = Image.new("RGB", (1400, 368), "#f4f8fa")
+    pen = ImageDraw.Draw(image)
+    values = [float(text[:-1]) for _, text in series]
+    low, high = min(0, *values), max(0, *values)
+
+    def ordinate(value):
+        return 283 - 202 * (value - low) / (high - low or 1)
+
+    points = [
+        (100 + 1200 * i / (len(values) - 1), ordinate(v)) for i, v in enumerate(values)
+    ]
+    for y in [81, 182, 283]:
+        pen.line((52, y, 1348, y), fill="#d5e2e7", width=2)
+    zero = ordinate(0)
+    pen.line((52, zero, 1348, zero), fill="#9bb4c1", width=3)
+    pen.line(points, fill=COLORS["base"], width=7)
+    for (x, y), (year, label) in zip(points, series):
+        pen.ellipse(
+            (x - 12, y - 12, x + 12, y + 12),
+            fill=COLORS["base"],
+            outline="white",
+            width=3,
+        )
+        pen.text((x, y - 40), label, font=font, anchor="mm", fill=INK)
+        pen.text((x, 328), year, font=font, anchor="mm", fill=INK)
+    buf = io.BytesIO()
+    image.save(buf, "PNG")
+    return buf.getvalue()
+
+
 def draw(panel: dict) -> bytes:
     series = panel["series"]
     ref = panel.get("reference")
@@ -56,12 +89,18 @@ def draw(panel: dict) -> bytes:
     if ref is not None:
         x = position(ref)
         caption = (
-            "情景 " + panel["title"].split("·")[-1].strip() if dots else "回报率对照"
+            "情景 " + panel["title"].split("·")[-1].strip()
+            if dots and "·" in panel["title"]
+            else "档位对照"
         )
+        canvas.text((34, 45), caption, font=small, fill=INK, anchor="lm")
         canvas.text(
-            (34, 45), caption + " · " + panel["unit"], font=small, fill=INK, anchor="lm"
+            (max(390, min(1190, x)), 45),
+            "市价 " + (str(ref) if panel.get("decimals") == 6 else number(ref)),
+            font=small,
+            fill=INK,
+            anchor="mm",
         )
-        canvas.text((x, 45), "市价 " + number(ref), font=small, fill=INK, anchor="mm")
     canvas.line((origin, top, origin, image.height - 30), fill="#91aab9", width=3)
     for i, row in enumerate(series):
         label, value = row[:2]
@@ -89,7 +128,11 @@ def draw(panel: dict) -> bytes:
             canvas.rounded_rectangle(
                 (min(origin, x), y - 12, max(origin, x), y + 12), radius=5, fill=color
             )
-        text = number(value, panel.get("percent", False))
+        text = (
+            f"{value:,.6f}"
+            if panel.get("decimals") == 6
+            else number(value, panel.get("percent", False))
+        )
         text_font = font if font.getlength(text) < 210 else small
         canvas.text((1360, y), text, font=text_font, fill=color, anchor="rm")
     if ref is not None:

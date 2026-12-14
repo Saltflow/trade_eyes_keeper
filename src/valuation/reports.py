@@ -13,7 +13,14 @@ from jsonschema import Draft202012Validator
 
 from ..core.execution import JobSpec, ModuleDisabled, RunResult
 from . import FOREGROUND_SECONDS, TIMEOUT_SECONDS, Rejected, funds, reference
-from .artifacts import MARKDOWN_TEMPLATES, NATIVE_STOCK, Archive, attachments, encode, sha
+from .artifacts import (
+    MARKDOWN_TEMPLATES,
+    NATIVE_STOCK,
+    Archive,
+    attachments,
+    encode,
+    sha,
+)
 from .contracts import result
 from .identity import fund_product, resolve
 from .report_view import build_view
@@ -84,20 +91,27 @@ class Reports:
                 raise Rejected("render_failed", "render")
             with tempfile.TemporaryDirectory(dir=root) as temp:
                 folder = Path(temp)
-                if "fund" in snapshot or snapshot.get("reference"):
-                    template = funds if "fund" in snapshot else reference
-                    view = template.report_view(context.run_id, snapshot)
-                    (folder / "report.md").write_bytes(inputs["markdown"].encode())
-                else:
-                    from .renderer import render
+                if "fund" in snapshot:
+                    view = funds.report_view(context.run_id, snapshot)
+                    if payload.get("illustrated"):
+                        from .research_layout import illustrate_fund
 
+                        illustrate_fund(view)
+                elif snapshot.get("reference"):
+                    view = reference.report_view(context.run_id, snapshot)
+                else:
                     view = build_view(context.run_id, snapshot, **inputs)
                     if payload.get("original"):
                         view["template_version"] = NATIVE_STOCK
                         view["summary"] = "XBorder 原版 Markdown\n" + view["summary"]
-                        (folder / "report.md").write_bytes(inputs["markdown"].encode())
-                    else:
-                        render(view, folder, deadline, context.cancel_event.is_set)
+                if view["template_version"] in MARKDOWN_TEMPLATES:
+                    (folder / "report.md").write_bytes(inputs["markdown"].encode())
+                else:
+                    from .renderer import render
+
+                    view["markdown"] = inputs["markdown"]
+                    render(view, folder, deadline, context.cancel_event.is_set)
+                view.pop("markdown", None)
                 timing = {
                     "input_seconds": fetched - start,
                     "render_seconds": time.monotonic() - fetched,
@@ -188,6 +202,7 @@ class Reports:
             "snapshot_id": args["snapshot_id"],
             "include_html": html,
             "original": args.get("original", False),
+            "illustrated": args.get("illustrated", False),
         }
         try:
             run = self.runtime.submit(
@@ -437,8 +452,6 @@ class Reports:
         summary = (
             ("历史重发 · " if payload["action"] == "resend_preview" else "")
             + manifest["summary"]
-            + "\n报告 "
-            + payload["report"]
         )
         parts = {
             "summary": summary,
