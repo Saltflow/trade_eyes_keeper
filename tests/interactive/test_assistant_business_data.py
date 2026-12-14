@@ -136,6 +136,31 @@ def _tool_call(name, arguments):
     }]}
 
 
+def test_natural_dividend_question_checks_all_rows_without_model_or_mutation(business_bot,monkeypatch):
+    from src.interactive.assistant import dividend_calendar as dates
+
+    bot=business_bot()
+    today=datetime.now(dates.ZONE).date().isoformat()
+    entry={"code":"01339","ex_date":"2020-01-01","payment_date":today,"currency":"USD","cash_per_share":0.117,"source":"hk_dividend_schedule"}
+    capture_report_snapshot(bot._fundamental_config, {
+        "created_at":datetime.now(timezone.utc).isoformat(),
+        "dividend_schedule":{"events":[dict(entry,payment_date="2020-01-02")]*300+[entry],"as_of":today},
+    },"daily")
+    fetch=Mock(return_value=([entry],True))
+    monkeypatch.setattr(dates,"_fetch",fetch)
+    old=bot.call_tool("chat","owner","data_read",{"data_id":"dividend:public","limit":1})
+    assert old["upcoming"]["scanned"]==301
+    assert old["upcoming"]["events"][0]["date"]==today
+    fetch.assert_not_called()
+    bot.handle("chat","owner","下次监控标的分红状态变更是啥时候？","dates-a")
+    fetch.assert_called_once()
+    body=bot.send_message.call_args.args[1]
+    assert "今天" in body and "01339" in body and "0.117 USD" in body
+    assert "report_snapshot" not in body
+    bot.harness.run.assert_not_called()
+    assert not bot.trigger_store.list("owner")
+
+
 def test_real_pi_reads_public_dividend_then_creates_once_daily_rule(
     business_bot, real_pi_bridge
 ):

@@ -1,5 +1,10 @@
 # TEK 维护说明
 
+## 2026-12-14 · 分红查询
+
+- 首次线上提问只取了 341 条快照记录的第一页。不可从分页正文、历史行情或等待中的触发器推断无派息。新增 `data_read` 的 `dividend:upcoming`，支持追加五、六位代码，按需刷新已有公开日历。原始 `dividend:public` 保留分页及只读快照行为，附带分页前的近期事件汇总。
+- 日期查询复用 `dividend_lifecycle.targets` 在完整记录上选取公开事件。按会话单轮缓存，记录来源与覆盖，来源失败时标注待复核。飞书自然语言只读分支不写规则。回归见 `tests/interactive/test_dividend_calendar.py` 和 `tests/interactive/test_assistant_business_data.py`。
+
 ## 2026-12-14 · TEK 报告和助手
 
 - [报告投递表](../guide/report_delivery.md)区分附件、正文和平台回执。去除流程用语只针对 XBorder 研报，日报与简报改邮件排版并保留原字段。

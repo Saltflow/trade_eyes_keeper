@@ -953,6 +953,14 @@ class FeishuAssistant:
             context.setdefault("bot_command_results", []).append(result)
         return result
 
+    def _dividend_inputs(self):
+        from ...triggers.snapshots import load_report_snapshot
+
+        config = copy.deepcopy(self._runtime_config())
+        storage = config.setdefault("storage", {})
+        storage["data_dir"] = str(self.root / storage.get("data_dir", "data"))
+        return config, load_report_snapshot(config)
+
     def _data_tools_for(self, chat: str, sender: str):
         """Bind read adapters to authenticated identity, never model arguments."""
         from ...platform_composition import authority_for
@@ -991,6 +999,14 @@ class FeishuAssistant:
                     }
                 )
             if domain in (None, "dividends"):
+                items.append({
+                    "data_id": "dividend:upcoming",
+                    "domain": "dividends",
+                    "title": "今天起的除权和派息日，查询时刷新可用日历；单只在末尾加冒号和五或六位代码",
+                    "format": "json",
+                    "source": "public_calendar",
+                    "readable": True,
+                })
                 items.append(
                     {
                         "data_id": "dividend:public",
@@ -1098,14 +1114,30 @@ class FeishuAssistant:
                     "delivery_status": "unknown",
                     "notice": "逐字段时点见fact_metadata；当前快照不等于历史正文或投递成功。",
                 }
-            if data_id == "dividend:public":
-                config = copy.deepcopy(self._runtime_config())
-                storage = config.setdefault("storage", {})
-                directory = Path(storage.get("data_dir", "data"))
-                storage["data_dir"] = str(self.root / directory)
-                from ...triggers.snapshots import load_report_snapshot
+            if data_id in {
+                "dividend:public", "dividend:upcoming"
+            } or data_id.startswith("dividend:upcoming:"):
+                from datetime import datetime
 
-                snapshot = load_report_snapshot(config)
+                from .dividend_calendar import ZONE, calendar, preview
+
+                config, snapshot = self._dividend_inputs()
+                live = data_id != "dividend:public"
+                code = data_id.split(":", 2)[2] if data_id.count(":") == 2 else None
+                cache = context.setdefault("dividend_reads", {})
+                if data_id not in cache:
+                    cache[data_id] = calendar(
+                        config, snapshot, datetime.now(ZONE), code=code,
+                        refresh=live, stopped=self._stop.is_set,
+                    )
+                projected = cache[data_id]
+                if live:
+                    return {
+                        "data_id": data_id,
+                        "source": "public_calendar",
+                        "upcoming": preview(projected),
+                        **paginate_rows(projected["events"], **options),
+                    }
                 value = snapshot.get("dividend_schedule")
                 if not value:
                     value = {
@@ -1117,6 +1149,7 @@ class FeishuAssistant:
                         ),
                     }
                 return {
+                    "upcoming": preview(projected),
                     **paginate_rows(value, **options),
                     "data_id": data_id,
                     "source": "report_snapshot.dividend_schedule",
@@ -1421,6 +1454,20 @@ class FeishuAssistant:
         history = self._history.get(key, (now, None))[1]
         if history is None:
             history = self._restore_history(chat, sender, now)
+        from .dividend_calendar import date_query, render
+
+        previous = next(
+            (m["content"] for m in reversed(history) if m["role"] == "user"), ""
+        )
+        request = date_query(
+            text, previous, snapshot_loader=lambda: self._dividend_inputs()[1]
+        )
+        if request and not context.get("attachments"):
+            result = self.call_tool(chat, sender, "data_read", {"data_id": request})
+            answer = render(result["upcoming"])
+            if self._reply(chat, answer):
+                self._history.pop(key, None)  # Reload the committed turn on follow-up.
+            return
         context["valuation_history"] = any(
             valuation_trigger_tools.INTENT.search(item["content"])
             for item in history if item["role"] == "user"
@@ -1515,10 +1562,7 @@ class FeishuAssistant:
             )
         # Run retrieval on the server so project knowledge is present even if the
         # model initially chooses not to call tools. Keep quoted docs in tool role.
-        previous_question = next(
-            (item["content"] for item in reversed(history) if item["role"] == "user"),
-            "",
-        )
+        previous_question = previous
         query = (text[:180] + " " + previous_question[:75]).strip() or "项目功能"
         reference = (
             self.knowledge.search(query, limit=3)

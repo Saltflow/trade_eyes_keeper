@@ -88,7 +88,7 @@ personal_monitor仅保留持仓事实及历史记录；普通提醒、投资条�
 触发brief/daily时始终运行完整监控池；标的只作为条件、触发原因和高亮，不能缩成单股报告。
 公开派息日事件使用dividend.next_payment，省略symbols表示当前监控池，默认北京时间09:50、once和完整daily；无需个人持仓，支持“最近一笔到公开派息日告诉我”。
 “任意股票每次分红状态变化都提醒”使用dividend.lifecycle：stages默认ex_date/payment_date，edge持续，09:50，单个daily；明确简报用brief，once仅首个日期。preview查看逐标的阶段及下一预计日期，不补历史；提示派息日可能与#18重叠，不得自动修改或暂停#18。
-先用data_find/data_read查询已有公开派息计划及来源，不把公开派息日说成券商实际到账；缺日期仍可保存等待数据的规则，不要求用户猜日期。
+查询最新派息计划先用data_read读取dividend:upcoming，历史快照用dividend:public，规则状态与派息计划分别核对，不把公开派息日说成券商实际到账；缺日期仍可保存等待数据的规则，不要求用户猜日期。
 三季报事件使用announcement.q3_report、report_period=Q3、day_offsets=[0,1]，按监控池动态匹配。
 到期事件缺时刻默认Asia/Shanghai 09:50，命中后生成完整日报；回执必须给出完整年月日和时区。未给年份且今年日期已过时询问年份，不偷偷跨年。
 编号是持久number，不是列表行号；先list/get取得真实状态，不猜编号或他人身份。
