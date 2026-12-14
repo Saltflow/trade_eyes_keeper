@@ -29,6 +29,7 @@ from .facts import FactSnapshot, load_trigger_facts, monitored_symbols
 from .models import condition_summary, timestamp
 from .schedule import due_times
 from .self_check import evaluation_counts
+from .source_health import missing_payments, source_checks
 from .valuation_bindings import audience
 
 logger = logging.getLogger(__name__)
@@ -38,6 +39,8 @@ class TriggerRuntime:
     MODULE = "triggers"
     POLL_SECONDS = 30
     SLOW_SECONDS = 300
+    # Allow one full existing refresh job timeout before declaring a missed task.
+    SOURCE_TIMEOUT_SECONDS = 600
 
     def __init__(
         self,
@@ -75,6 +78,7 @@ class TriggerRuntime:
         self._slow_snapshot = None
         self._slow_loaded_key = None
         self._refresh_pending = None
+        self._payment_session = None
         self.execution.bind_lifecycle(self.MODULE, self._lifecycle)
         self.execution.register(
             ModuleSpec(
@@ -94,7 +98,7 @@ class TriggerRuntime:
                         handler=self._refresh_slow,
                         lane="trigger_sources",
                         concurrency_key="triggers.refresh",
-                        timeout_seconds=600,
+                        timeout_seconds=self.SOURCE_TIMEOUT_SECONDS,
                         recovery="unknown",
                     ),
                     JobSpec(
@@ -379,6 +383,7 @@ class TriggerRuntime:
 
         now = self.clock()
         session = load_report_snapshot(config)
+        self._payment_session = {"dividend_schedule": session.get("dividend_schedule")}
         fast = {path for path in dependencies if path.startswith("quotes.")}
         slow = dependencies - fast
         key = self._facts_key(slow, config, session)
@@ -496,7 +501,13 @@ class TriggerRuntime:
                     return RunResult("skipped", "trigger_dependencies_changed")
                 self._slow_snapshot = snapshot
                 self._slow_loaded_key = payload["key"]
-            return RunResult("succeeded", "trigger_sources_refreshed")
+            checks = source_checks(dependencies, snapshot)
+            degraded = any(c["status"] != "available" for c in checks.values())
+            return RunResult(
+                "partial" if degraded else "succeeded",
+                "trigger_sources_incomplete" if degraded else "trigger_sources_refreshed",
+                artifacts={"source_checks": checks},
+            )
         finally:
             self.kick()
 
@@ -815,6 +826,19 @@ class TriggerRuntime:
             "error": self.last_error or None,
         }
         config = self.config_provider()
+        if self.started and result["active_count"]:
+            if self._payment_session is None:
+                from .snapshots import load_report_snapshot
+
+                self._payment_session = {
+                    "dividend_schedule": load_report_snapshot(config).get("dividend_schedule")
+                }
+            result["missing_payment_reports"] = len(
+                missing_payments(
+                    self.store, config, self.clock(), self._payment_session,
+                    timedelta(seconds=self.SOURCE_TIMEOUT_SECONDS),
+                )
+            )
         if (config.get("scheduler") or {}).get(
             "data_collection_mode"
         ) == "three_daily":

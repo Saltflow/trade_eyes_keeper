@@ -322,6 +322,13 @@ class RuntimeService:
                 announcement_health["last_error"] = type(exc).__name__
         module_health["announcements"] = announcement_health
         issues = []
+        if module_health.get("triggers", {}).get("missing_payment_reports"):
+            issues.append({
+                "id": "trigger.dividend.no_daily",
+                "module_id": "triggers",
+                "kind": "data_not_ready",
+                "reason": "已有公开派息计划超过通知时点，仍未找到对应日报任务。请在私聊用 /tek 自检 核对。",
+            })
         if announcement_health["last_error"] or (
             state == "running"
             and announcement_health["enabled"]
@@ -823,6 +830,8 @@ class RuntimeService:
             + "\n"
             + str(event.get("reason", ""))[:500]
         )
+        if event.get("module_id") == "triggers" and event.get("kind") == "issue_recovered":
+            text = "【触发器】此前告警条件已解除，投递结果请以渠道回执为准。\n此前问题：" + str(event.get("reason", ""))[:500]
         assistant = self._assistant(bot)
         if assistant is not None:
             text = assistant.redact(text)

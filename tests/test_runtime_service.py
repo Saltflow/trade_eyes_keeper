@@ -224,6 +224,31 @@ def test_live_heartbeat_with_failed_assistant_is_not_ready(service_config):
         service.execution_runtime.stop(drain=True)
 
 
+def test_missing_daily_enters_health_even_with_live_dispatcher(service_config):
+    from src.core.execution_health import HealthReporter
+
+    service = runtime.RuntimeService(service_config)
+    service.trigger_runtime = Mock()
+    service.trigger_runtime.health.return_value = {"missing_payment_reports": 1}
+    service.health_reporter = HealthReporter(service.execution_runtime)
+    service.execution_runtime.start()
+    try:
+        service._write_status("running")
+        status = runtime.read_service_status(service_config)
+        assert status["execution"]["ready"]
+        assert not status["ready"]
+        issues = status["health_notifications"]["issues"]
+        assert any(i["id"] == "trigger.dividend.no_daily" for i in issues)
+        service.trigger_runtime.health.return_value = {"missing_payment_reports": 0}
+        service._write_status("running")
+        assert not any(
+            i["id"] == "trigger.dividend.no_daily"
+            for i in service.health_reporter.health()["issues"]
+        )
+    finally:
+        service.execution_runtime.stop(drain=True)
+
+
 def test_host_failure_enters_common_health_observation(service_config):
     service = runtime.RuntimeService(service_config)
     service.health_reporter = Mock()

@@ -12,6 +12,8 @@ from pathlib import Path
 
 from zoneinfo import ZoneInfo
 
+from .source_health import LABELS, latest_receipt
+
 # Never echo owner IDs, event bodies, provider errors or arbitrary channel names.
 CHANNELS = {"email": "邮件", "feishu": "飞书", "telegram": "Telegram"}
 EVALUATIONS = {
@@ -213,6 +215,12 @@ def inspect_signals(path: Path, *, owner: str, chat: str) -> dict:
             WHERE pos=1 ORDER BY a.updated_at DESC""",
             (owner, chat),
         ).fetchall()
+        _, checks = latest_receipt(db)
+        feeds = {
+            r["number"]: "events."
+            + (_object(r["spec"]).get("event") or {}).get("kind", "")
+            for r in rules
+        }
         last = db.execute("""SELECT status,finished FROM execution_runs
             WHERE job_id='triggers.evaluate' ORDER BY seq DESC LIMIT 1""").fetchone()
     return {
@@ -220,11 +228,13 @@ def inspect_signals(path: Path, *, owner: str, chat: str) -> dict:
             {
                 "number": r["number"],
                 "evaluation": _evaluation(r),
+                "feed": feeds[r["number"]],
                 "at": _observation(r),
                 "stale_quotes": _stale_quotes(r["diagnostic"]),
             }
             for r in rules
         ],
+        "source_checks": {p: c for p, c in checks.items() if p in feeds.values()},
         "actions": [_action(a) for a in actions],
         "evaluator": dict(last) if last else None,
     }
@@ -257,6 +267,19 @@ def describe_signals(report: dict, number: int | None = None) -> str:
                     else ""
                 )
             )
+    for path in sorted({r.get("feed") for r in rules} & LABELS.keys()):
+        check = report.get("source_checks", {}).get(path)
+        if not check:
+            lines.append(f"{LABELS[path]}暂无采集回执，不能判断是否有事件。")
+        elif check["status"] == "unavailable":
+            reason = (
+                "采集超时" if check.get("reason") == "budget_exhausted" else "采集失败"
+            )
+            lines.append(f"{LABELS[path]}{reason}，不能据此判断没有事件。")
+        elif check["status"] == "partial":
+            lines.append(f"{LABELS[path]}只取得部分数据，未覆盖的标的仍可能有事件。")
+        else:
+            lines.append(f"{LABELS[path]}最近一次采集完成。")
     stale = sorted({s for r in rules for s in r.get("stale_quotes", [])})
     if stale:
         lines.append("过期行情 " + "、".join(stale[:12]) + "，需等有效报价再判断。")

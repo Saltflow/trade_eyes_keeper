@@ -251,14 +251,29 @@ class HealthReporter:
                 },
                 "runtime",
             )
+        from ..triggers.source_health import latest_receipt, source_issues
+
         with self.store.connection() as db:
+            # Persist one incident per degraded feed, even across host restarts.
+            # A failed worker still uses the normal per-run alert below.
+            seq, checks = latest_receipt(db)
+            feed_issues = source_issues(checks)
+            # Only suppress a per-run alert if its incident is durable or is
+            # being committed below. Missing receipts retain generic alerts.
+            handled = db.execute(
+                "SELECT value FROM execution_health_meta WHERE key='trigger_feed_seq'"
+            ).fetchone()
+            seen = handled[0] if handled else 0
+            current = seq if feed_issues else 0
             failures = db.execute(
                 "SELECT r.id,r.seq,r.job_id,r.module_id,r.status,r.reason,r.stage,"
                 "r.finished FROM execution_runs r LEFT JOIN execution_health_outbox o "
                 "ON o.event_key='run:'||r.id WHERE r.status IN ('failed','partial','unknown') "
                 "AND r.job_id<>? AND r.job_id<>'conversation.turn' "
+                "AND NOT (r.job_id='triggers.refresh' AND r.status='partial' "
+                "AND r.reason='trigger_sources_incomplete' AND (r.seq<=? OR r.seq=?)) "
                 "AND o.id IS NULL ORDER BY r.seq",
-                (JOB,),
+                (JOB, seen, current),
             ).fetchall()
             max_result = db.execute(
                 "SELECT COALESCE(MAX(seq),0) FROM execution_runs "
@@ -286,6 +301,11 @@ class HealthReporter:
             )
             if desired is not None:
                 target.update(desired)
+            for key, item in existing.items():
+                if item["origin"] == "trigger_feed":
+                    target.pop(key, None)
+            for issue in feed_issues:
+                target[issue["id"]] = self._issue(issue, "trigger_feed")
             target.pop("execution.dispatcher", None)
             if runtime_issue:
                 target[runtime_issue["id"]] = runtime_issue
@@ -297,8 +317,14 @@ class HealthReporter:
                 for key, value in target.items()
                 if key in existing
             )
-            if failures or changed_issues or max_result > (cursor[0] if cursor else 0):
+            if failures or changed_issues or current > seen or max_result > (cursor[0] if cursor else 0):
                 db.execute("BEGIN IMMEDIATE")
+                if current > seen:
+                    db.execute(
+                        "INSERT INTO execution_health_meta VALUES ('trigger_feed_seq',?) "
+                        "ON CONFLICT(key) DO UPDATE SET value=MAX(value,excluded.value)",
+                        (current,),
+                    )
                 for row in failures:
                     self._insert(
                         db,
@@ -344,6 +370,14 @@ class HealthReporter:
         for key, value in desired.items():
             old = rows.get(key)
             new_episode = old is None or old["state"] != "active"
+            if (
+                not new_episode
+                and value["origin"] == "trigger_feed"
+                and old["kind"] == "partial_coverage"
+                and value["kind"] == "data_not_ready"
+            ):
+                # Escalate a full outage, but never send an "up" for partial recovery.
+                new_episode = True
             episode = (old["episode"] if old else 0) + int(new_episode)
             if new_episode:
                 self._insert(

@@ -10,10 +10,13 @@ import yaml
 
 from src.core import report_execution as reports
 from src.core.execution import ExecutionRuntime, ExecutionStore, RunResult
+from src.core.execution_health import HealthReporter
 from src.notification.manager import NotifierManager
 from src.triggers.delivery import TriggerChatNotifier, binding_status
 from src.triggers.facts import FactSnapshot, FactValue
 from src.triggers.runtime import TriggerRuntime
+from src.triggers.self_check import describe_signals, inspect_signals
+from src.triggers.source_health import DISCLOSURES, PAYMENT, source_checks
 
 NOW = datetime(2026, 11, 2, 1, 50, tzinfo=timezone.utc)
 
@@ -438,3 +441,101 @@ def test_public_payment_uses_existing_full_daily_lane_with_source_context(
         == "https://example.org/public-date"
     )
     assert trigger.store.get("alice", 1)["state"] == "done"
+
+
+def payment_trigger(profile):
+    tr, ex = make_runtime(profile)
+    tr.store.create(
+        "alice",
+        {
+            "label": "公开派息日",
+            "event": {"kind": "dividend.next_payment"},
+            "actions": [{"kind": "daily", "payload": {"chat_id": "chat-a"}}],
+        },
+        "payment",
+        now=NOW - timedelta(days=1),
+    )
+    return tr, ex
+
+
+def test_degraded_refresh_persists_alert_until_real_recovery(profile):
+    tr, ex = payment_trigger(profile)
+    reporter = HealthReporter(ex)
+    ex.store.owner_started("fixture")
+    payload = {"dependencies": [PAYMENT], "key": tr._facts_key({PAYMENT}, profile, {})}
+    tr._slow_key = payload["key"]
+
+    def refresh(fact):
+        snapshot = FactSnapshot(as_of=NOW, observed_at=NOW, facts={PAYMENT: fact})
+        tr.fact_loader = lambda *a, **kw: snapshot
+        run = ex.submit("triggers.refresh", payload, source="test")
+        claim = ex.store.claim("fixture", "trigger_sources", ["triggers.refresh"])
+        result = tr._refresh_slow(payload, SimpleNamespace(cancel_event=threading.Event()))
+        assert ex.store.finish(run, claim["claim_token"], result)
+        reporter.observe({}, issues=[])
+        return result
+
+    for _ in range(2):
+        failure = refresh(FactValue(error="private provider error"))
+        assert failure.status == "partial"
+        assert failure.artifacts["source_checks"][PAYMENT]["status"] == "unavailable"
+        assert len(reporter.health()["issues"]) == 1
+    with ex.store.connection() as db:
+        notices = db.execute("SELECT payload FROM execution_health_outbox").fetchall()
+        assert len(notices) == 1
+        assert "private" not in notices[0][0]
+    summary = inspect_signals(tr.store.path, owner="alice", chat="chat-a")
+    assert "派息日历采集失败" in describe_signals(summary, 1)
+    assert not inspect_signals(tr.store.path, owner="bob", chat="chat-b")["source_checks"]
+    empty = refresh(FactValue(status="available", value={"events": []}))
+    assert empty.status == "succeeded"
+    assert not reporter.health()["issues"]
+    assert empty.artifacts["source_checks"][PAYMENT]["rows"] == 0
+    with ex.store.connection() as db:
+        assert db.execute(
+            "SELECT count(*) FROM execution_health_outbox WHERE event_key LIKE '%:up'"
+        ).fetchone()[0] == 1
+    # A corrupt producer must never silence the normal failed-run path.
+    run = ex.submit("triggers.refresh", payload, source="test")
+    claim = ex.store.claim("fixture", "trigger_sources", ["triggers.refresh"])
+    broken = RunResult("partial", "trigger_sources_incomplete")
+    assert ex.store.finish(run, claim["claim_token"], broken)
+    reporter.observe({})
+    with ex.store.connection() as db:
+        assert db.execute(
+            "SELECT 1 FROM execution_health_outbox WHERE event_key=?", ("run:" + run,)
+        ).fetchone()
+
+
+def test_missed_daily_is_independent_of_evaluator_and_clears_only_on_enqueue(profile):
+    tr, ex = payment_trigger(profile)
+    schedule = {
+        "events": [
+            {"code": "601088", "ex_date": "2026-10-20", "payment_date": "2026-11-02"}
+        ],
+        "coverage": [{"status": "partial"}],
+    }
+    tr._payment_session = {"dividend_schedule": schedule}
+    tr.started = True
+    tr.clock = lambda: NOW + timedelta(seconds=tr.SOURCE_TIMEOUT_SECONDS - 1)
+    assert tr.health()["missing_payment_reports"] == 0
+    tr.clock = lambda: NOW + timedelta(seconds=tr.SOURCE_TIMEOUT_SECONDS)
+    assert tr.health()["missing_payment_reports"] == 1
+    assert tr.store.actions("alice") == []
+    snapshot = FactSnapshot(
+        as_of=NOW,
+        observed_at=NOW,
+        facts={PAYMENT: FactValue(status="partial", value=schedule)},
+        wildcard_symbols=tuple(profile["stocks"]),
+    )
+    checks = source_checks({PAYMENT, DISCLOSURES}, snapshot)
+    assert checks[PAYMENT] == {"status": "partial", "rows": 1, "gaps": 1}
+    assert checks[DISCLOSURES]["status"] == "unavailable"
+    tr.evaluator.evaluate(snapshot, tr.clock())
+    assert tr.health()["missing_payment_reports"] == 1
+    for _ in range(2):
+        tr.evaluator.evaluate(snapshot, tr.clock())
+        tr._submit_pending(profile)
+        assert tr.health()["missing_payment_reports"] == 0
+    action, = tr.store.actions("alice")
+    assert ex.store.get(action["run_id"])["job_id"] == "reports.daily"

@@ -230,6 +230,8 @@ class ExecutionStore:
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS execution_request
                     ON execution_runs(job_id,request_id) WHERE request_id IS NOT NULL;
+                CREATE INDEX IF NOT EXISTS execution_job_history
+                    ON execution_runs(job_id,seq);
                 CREATE INDEX IF NOT EXISTS execution_pending
                     ON execution_runs(status,available_at,seq);
                 CREATE INDEX IF NOT EXISTS execution_session
