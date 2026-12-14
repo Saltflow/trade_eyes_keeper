@@ -269,6 +269,18 @@ def read_receipt(
                     "share_evidence_missing", "calculation",
                     "未能用港交所月报核实股本日期、股数或月末后的股份变动，已停止出价。",
                 )
+            for tag, message in (
+                ("us_listing", "无法用 SEC 和交易所目录确认单一普通股，未混用其他股类。"),
+                ("us_shares", "未能核实美股最新定期报告的普通股股数及日期，已暂停估值。"),
+                ("us_currency", "无法核实美股最新 10-K 的美元财报口径，已暂停估值。"),
+                ("us_close", "未取得交易日、币种和证券代码一致的美股收盘价。"),
+            ):
+                if f"[{tag}]" in detail:
+                    raise Rejected(tag, "calculation", message)
+            if "403 Client Error" in detail and "stockanalysis.com/" in detail:
+                raise Rejected(code, "calculation", "StockAnalysis 拒绝了资料请求（HTTP 403）。")
+            if "429 Client Error" in detail and "finance.yahoo.com/" in detail:
+                raise Rejected(code, "calculation", "Yahoo Finance 行情接口限流（HTTP 429）。")
             if "[hk_close]" in detail:
                 raise Rejected(
                     "market_data_missing", "calculation",

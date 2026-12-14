@@ -16,9 +16,14 @@ from .identity import resolve
 PROFILE = "xborder.profile/1"
 EXPORT = "xborder.export/2"
 MODEL_VERSION = "f4b0c06a44113ed7"
-# Official export-capabilities for 1.6.0 and the 1.7.2 Git archive at be2fe58.
-# The workbench hashes file bytes. A different model requires a new audit.
-PROFILE_MODELS = {PROFILE_VERSION: MODEL_VERSION, FUND_VERSION: "8a6f6e655d1ef04d"}
+# Reviewed Git archive fingerprints. The 1.7.2 revisions add only HK_CLOSE
+# and US_CLOSE disclosures to the replay manifest (caveats.py). Never migrate
+# a saved profile across revisions, even for these disclosure-only changes.
+PROFILE_MODELS = {
+    PROFILE_VERSION: (MODEL_VERSION,),
+    FUND_VERSION: ("8a6f6e655d1ef04d", "823fd80c68fda2fc", "6abb74baff03a1d3"),
+}
+KNOWN_MODELS = frozenset(m for models in PROFILE_MODELS.values() for m in models)
 SCENARIOS = ("low", "base", "high")
 FIELD = "realized_oil_price_usd_bbl"
 HERE = Path(__file__).parent
@@ -65,7 +70,7 @@ EXPORT_VALIDATOR = _validator(EXPORT, "xborder_export_v2.schema.json")
 
 
 def verify_capabilities(caps: dict, version: str = PROFILE_VERSION) -> None:
-    if version not in PROFILE_MODELS:
+    if caps.get("model_version") not in PROFILE_MODELS.get(version, ()):
         raise Rejected("profile_unsupported")
     expected = {
         "capability_version": 1,
@@ -74,7 +79,7 @@ def verify_capabilities(caps: dict, version: str = PROFILE_VERSION) -> None:
         "export_schema": EXPORT,
         "product": "stock",
         "model_profile": "oil_gas",
-        "model_version": PROFILE_MODELS[version],
+        "model_version": caps["model_version"],
         "field": FIELD,
         "unit": "USD/bbl",
         "scenarios": list(SCENARIOS),
@@ -152,7 +157,7 @@ class Profiles:
         profile: dict,
         model_version: str = MODEL_VERSION,
     ) -> dict:
-        if model_version not in PROFILE_MODELS.values():
+        if model_version not in KNOWN_MODELS:
             raise Rejected("profile_unsupported")
         body = json.dumps(profile, ensure_ascii=False, allow_nan=False)
         with self.store.connection() as db:
@@ -202,7 +207,7 @@ class Profiles:
         validate_profile(profile, identity["symbol"])
         if (
             digest(profile) != row["hash"]
-            or row["model_version"] not in PROFILE_MODELS.values()
+            or row["model_version"] not in KNOWN_MODELS
             or row["capability_version"] != 1
         ):
             raise Rejected("profile_mismatch")

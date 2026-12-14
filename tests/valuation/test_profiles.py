@@ -20,6 +20,7 @@ from src.valuation.contracts import read_package, read_receipt
 from src.valuation.profiles import (
     EXPORT,
     FIELD,
+    MODEL_VERSION,
     PROFILE,
     SCENARIOS,
     build_profile,
@@ -126,6 +127,10 @@ def test_schema_and_capabilities():
     caps = _caps()
     newer = dict(caps, producer_version="1.7.2", model_version="8a6f6e655d1ef04d")
     verify_capabilities(newer, "1.7.2")
+    for revision in ("823fd80c68fda2fc", "6abb74baff03a1d3"):
+        verify_capabilities(dict(newer, model_version=revision), "1.7.2")
+        with pytest.raises(Rejected, match="profile_unsupported"):
+            verify_capabilities(dict(newer, model_version=revision), "1.6.0")
     with pytest.raises(Rejected, match="profile_unsupported"):
         verify_capabilities(dict(newer, model_version="other"), "1.7.2")
     with pytest.raises(Rejected, match="profile_unsupported"):
@@ -343,6 +348,23 @@ def test_refusal(tmp_path):
     assert gaps == ["unvalued", "拒估"]
 
 
+def test_profile_does_not_cross_disclosure_revision(runner, monkeypatch):
+    (runner.engine / "xborder/__init__.py").write_text('__version__="1.7.2"')
+    caps = dict(_caps(), producer_version="1.7.2", model_version="6abb74baff03a1d3")
+
+    def run(args, *unused):
+        assert args == ["export-capabilities"]
+        return 0, json.dumps(caps).encode()
+
+    monkeypatch.setattr(runner, "_run", run)
+    assert runner.check_capabilities() == caps["model_version"]
+    with pytest.raises(Rejected, match="profile_mismatch"):
+        runner.export(
+            "0883.HK", uuid4().hex, False, time.monotonic() + 10, lambda: False,
+            profile=build_profile(ARGS), profile_version="823fd80c68fda2fc",
+        )
+
+
 def test_host_only_file_and_failure(runner, monkeypatch):
     with pytest.raises(Rejected, match="profile_unsupported"):
         runner.check_capabilities()
@@ -402,7 +424,8 @@ def test_fixed_roundtrip(jobs, runner, monkeypatch):
         profiles.load("other", saved["profile_id"])
     exports = []
 
-    def export(symbol, snapshot, *unused, profile=None):
+    def export(symbol, snapshot, *unused, profile=None, profile_version=None):
+        assert profile_version == (MODEL_VERSION if profile else None)
         assert symbol == "0883.HK"
         exports.append(profile)
         env, raw, md, receipt = _fixture("v2-50" if profile else "v1")

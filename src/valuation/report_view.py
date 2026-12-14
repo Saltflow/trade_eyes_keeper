@@ -147,6 +147,15 @@ def build_view(
     level = price("base", default)
     basis = charts["semantics"].get("label") or s["value_kind"]
     warning = next(iter(limits), quality.get("summary") or "估值取决于模型假设。")
+    source = next((c for c in e["caveats"] if c.get("code") == "US_CLOSE"), None)
+    if source and not refused:
+        bridge = (driver.get("projections") or {}).get("base", {}).get("bridge") or {}
+        if driver["profile"] == "statement" and bridge.get("revenue_growth") is not None:
+            warning += (
+                f" 基准情景假设收入增速过渡至 {number(bridge['revenue_growth'], True)}，"
+                "这一假设会影响终值，并非公司指引。"
+            )
+        warning += " " + source["user_text"]
     if str(driver["profile"]).startswith("insurance") and not waterfall:
         warning += " 缺少可核对的保险分部价值。"
     if refused:

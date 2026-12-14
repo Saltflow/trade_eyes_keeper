@@ -122,7 +122,7 @@ def _summary(item: dict, question: str = "") -> str:
             rows.append("自定义假设 " + item["profile_id"])
         for warning in item.get("warnings", []):
             if (
-                warning.startswith(("质量等级", "港股行情", "港股股本"))
+                warning.startswith(("质量等级", "港股行情", "港股股本", "美股行情"))
                 or "月报普通股净额" in warning
             ):
                 rows.append(warning[:220])

@@ -103,6 +103,22 @@ def test_real_pdf_and_manifest(service):
     service.transport.assert_not_called()
 
 
+def test_us_source_and_model_assumptions_reach_cover(service, tmp_path):
+    from src.valuation.renderer import html
+    from src.valuation.reports import _validate_snapshot
+
+    inputs = {}
+    snapshot = _validate_snapshot(service.jobs, SCOPE, service.key, inputs)
+    disclosure = "美股行情采用已收盘日线，不提供历史全收益。"
+    inputs["envelope"]["caveats"].append({"code": "US_CLOSE", "user_text": disclosure})
+    inputs["bundle"]["driver_model"].update(
+        profile="statement", projections={"base": {"bridge": {"revenue_growth": 0.13}}}
+    )
+    view = build_view("r", snapshot, **inputs)
+    assert disclosure in view["summary"] and "13.00%" in view["summary"]
+    assert disclosure in html(view, tmp_path)
+
+
 def test_one_point_refusal_and_text_escaping(service, tmp_path):
     from src.valuation.renderer import html
     from src.valuation.reports import _validate_snapshot
@@ -418,5 +434,7 @@ def test_native_stock_preview_is_the_validated_markdown(service):
     assert [item["name"] for item in data["attachments"]] == ["report.md"]
     _, files, _ = service.archive.read(SCOPE, data["report_id"])
     assert files["report.md"] == (service.jobs.runner.root / service.key / "report.md").read_bytes()
-    assert not VALIDATOR.is_valid(dict(op="prepare", original=True, include_html=True, snapshot_id=service.key))
+    assert not VALIDATOR.is_valid(
+        {"op": "prepare", "original": True, "include_html": True, "snapshot_id": service.key}
+    )
     service.transport.assert_not_called()

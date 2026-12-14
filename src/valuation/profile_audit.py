@@ -87,7 +87,7 @@ def verify_audit(
             audit["model_version"]
             == env["stock"]["model_version"]
             == recipe["model_version"]
-            == PROFILE_MODELS[env["producer_version"]]
+            in PROFILE_MODELS[env["producer_version"]]
             and recipe["model_id"] == panel["profile"] == model["profile"] == "oil_gas"
             and not panel.get("profile_conflict")
             and model["status"] == "ok"

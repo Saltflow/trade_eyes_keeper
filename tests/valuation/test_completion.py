@@ -42,7 +42,7 @@ def app_context(jobs):
     return app, assistant
 
 
-def test_export_only_passes_calendar_day_to_hk_stock(runner, monkeypatch, now):
+def test_export_passes_calendar_day_only_to_matching_equities(runner, monkeypatch, now):
     import subprocess
     from datetime import date
 
@@ -56,11 +56,16 @@ def test_export_only_passes_calendar_day_to_hk_stock(runner, monkeypatch, now):
     proc.__exit__ = Mock(return_value=False)
     monkeypatch.setattr(subprocess, "Popen", popen)
     monkeypatch.setenv("XBORDER_HK_CLOSED_SESSION", "unexpected")
-    for symbol in ("0006.HK", "601318.SS"):
+    monkeypatch.setenv("XBORDER_US_CLOSED_SESSION", "unexpected")
+    for symbol in ("0006.HK", "601318.SS", "NVDA", "BRK-B"):
         runner._run(["export", symbol], time.monotonic() + 5, lambda: False)
         key = popen.call_args.kwargs["env"].get("XBORDER_HK_CLOSED_SESSION")
         assert key == ("0006.HK:2026-12-11" if symbol.endswith(".HK") else None)
-    cutoff.assert_called_once_with("0006", date.max)
+        us = popen.call_args.kwargs["env"].get("XBORDER_US_CLOSED_SESSION")
+        assert us == ("NVDA:2026-12-11" if symbol == "NVDA" else None)
+    assert cutoff.call_count == 2
+    cutoff.assert_any_call("0006", date.max)
+    cutoff.assert_any_call("NVDA", date.max)
 
 
 def test_followup_recovers_after_restart_and_uses_one_receipt(
@@ -180,6 +185,10 @@ def test_immediate_or_cancelled_never_enqueued(jobs, runner, monkeypatch):
     [
         ("[hk_shares] private", "share_evidence_missing"),
         ("[hk_close] private", "market_data_missing"),
+        ("[us_shares] private", "us_shares"),
+        ("[us_close] private", "us_close"),
+        ("[us_listing] private", "us_listing"),
+        ("[us_currency] private", "us_currency"),
         (
             "403 Client Error https://query1.finance.yahoo.com/v8/finance/chart/private",
             "chart_forbidden",

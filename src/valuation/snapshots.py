@@ -260,6 +260,8 @@ class Snapshots:
             profile=saved.get("requested"),
             report_inputs=inputs,
         )
+        if saved and env.get("stock", {}).get("model_version") != saved["model_version"]:
+            raise Rejected("profile_mismatch")
         if fund := inputs.get("fund"):
             if occurrence_id:
                 raise Rejected("fund_trigger_unsupported", message=funds.UNSUPPORTED)

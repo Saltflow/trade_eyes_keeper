@@ -89,8 +89,9 @@ class ExportRunner:
         try:
             if rc or len(stdout.splitlines()) != 1:
                 raise ValueError
-            verify_capabilities(decode_object(stdout), version)
-            return PROFILE_MODELS[version]
+            caps = decode_object(stdout)
+            verify_capabilities(caps, version)
+            return caps["model_version"]
         except (ValueError, RecursionError):
             raise Rejected("profile_unsupported") from None
 
@@ -128,6 +129,7 @@ class ExportRunner:
         cancelled: Callable[[], bool],
         *,
         profile: dict | None = None,
+        profile_version: str | None = None,
     ) -> dict:
         product = fund_product(symbol) or "stock"
         if (
@@ -143,7 +145,9 @@ class ExportRunner:
             )
         if profile is not None:
             validate_profile(profile, symbol)
-            self.check_capabilities()
+            installed = self.check_capabilities()
+            if profile_version is not None and installed != profile_version:
+                raise Rejected("profile_mismatch")
         out = self.root / snapshot_id
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         if os.path.lexists(out):
@@ -193,16 +197,22 @@ class ExportRunner:
             TMP=str(self.root),
             TEMP=str(self.root),
         )
-        if len(args) > 1 and args[0] == "export" and args[1].endswith(".HK"):
+        if (
+            len(args) > 1
+            and args[0] == "export"
+            and (args[1].endswith(".HK") or re.fullmatch("[A-Z]{1,10}", args[1]))
+            and not fund_product(args[1])
+        ):
             from datetime import date
 
             from ..data.market_calendar import resolve_market_data_cutoff
 
             try:
                 symbol = args[1]
-                code = resolve(symbol)["quote_code"]
-                session = resolve_market_data_cutoff(code, date.max)
-                env["XBORDER_HK_CLOSED_SESSION"] = f"{symbol}:{session.effective_end}"
+                listing = resolve(symbol)
+                session = resolve_market_data_cutoff(listing["quote_code"], date.max)
+                key = f"XBORDER_{listing['market']}_CLOSED_SESSION"
+                env[key] = f"{symbol}:{session.effective_end}"
             except ValueError:
                 raise Rejected("stale_source", "calculation") from None
         check_budget(deadline, cancelled)
