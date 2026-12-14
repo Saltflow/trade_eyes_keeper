@@ -185,9 +185,14 @@ class SGXDisclosureProvider:
             raise ValueError("sgx_directory_page_limit_exceeded")
         records = {}
         for page in range(pages):
-            rows = self._json(
+            payload = self._json(
                 "securitycode", {**params, "pagestart": page, "pagesize": 100}
-            ).get("data")
+            )
+            rows = payload.get("data")
+            # SGX returned explicit JSON null for all four empty windows on
+            # 2026-12-14. Both business responses must succeed and agree.
+            if total == 0 and "data" in payload and rows is None:
+                rows = []
             if not isinstance(rows, list) or len(rows) > 100:
                 raise ValueError("sgx_directory_invalid_rows")
             for row in rows:
