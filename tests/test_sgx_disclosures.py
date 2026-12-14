@@ -9,7 +9,6 @@ import pytest
 import requests
 
 from src.data.sgx_disclosures import SGXDisclosureProvider
-from src.research_pipeline.models import Instrument
 
 FIXTURES = Path(__file__).parent / "fixtures/sgx"
 DETAILS = {
@@ -74,7 +73,6 @@ def test_counts_not_meta_pages_and_no_duplicate_ids(source):
     assert any("pagestart=1" in url for url in website.calls)
     assert all(row["stock_code"] == "C38U.SI" for row in rows)
     assert all("+08:00" in row["published_at"] for row in rows)
-    assert Instrument.parse("sg:C38U").market == "sg"
 
 
 @pytest.mark.parametrize("problem", ["count", "identity", "code", "duplicate"])

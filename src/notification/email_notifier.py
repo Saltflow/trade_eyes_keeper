@@ -986,7 +986,7 @@ class EmailNotifier(BaseNotifier):
 </head>
 <body>
     <h1>部署完成通知</h1>
-    <p class="success">✅ 股票量化系统已成功部署到生产服务器</p>
+    <p class="success">✅ TEK 监控服务已成功部署到生产服务器</p>
 
     <div class="info">
         <p><strong>部署时间:</strong> {datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S")}</p>
@@ -999,7 +999,7 @@ class EmailNotifier(BaseNotifier):
 
     {f'<div class="info"><p><strong>部署详情:</strong> {deployment_info}</p></div>' if deployment_info else ""}
 
-    <p><em>注：此邮件由股票量化系统自动发送，用于部署验证。</em></p>
+    <p><em>注：此邮件由TEK 监控服务自动发送，用于部署验证。</em></p>
 </body>
 </html>"""
 

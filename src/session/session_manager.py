@@ -5,18 +5,19 @@ Session统一管理器 - 统一数据源版本
 支持多数据源（web_crawler 主数据源，baostock 备用）
 """
 
-import uuid
 import logging
+import uuid
+from datetime import datetime
 from typing import Optional
-from datetime import datetime, timedelta
+
 import pandas as pd
 
+from ..models.converters import (
+    dataframe_to_stock_price_data,
+)
 from ..models.schemas import (
     SessionContext,
     StockPriceData,
-)
-from ..models.converters import (
-    dataframe_to_stock_price_data,
 )
 from ..utils import safe_session_write
 
@@ -208,19 +209,3 @@ class SessionManager:
         return self.data_source_selector.get_historical_data(
             stock_code, start_date, end_date, source
         )
-
-    def get_backtest_data(self, stock_code: str, days: int = 730) -> pd.DataFrame:
-        """获取回测数据 - 专门为回测框架设计
-
-        Args:
-            stock_code: 股票代码
-            days: 需要的历史天数（默认 730 天 = 2 年）
-
-        Returns:
-            DataFrame: 完整历史数据，用于回测
-        """
-        end_date = datetime.now().strftime("%Y%m%d")
-        start_date = (datetime.now() - timedelta(days=days)).strftime("%Y%m%d")
-
-        logger.debug(f"获取回测数据: {stock_code} [{days}天]")
-        return self.get_historical_data(stock_code, start_date, end_date, source="auto")

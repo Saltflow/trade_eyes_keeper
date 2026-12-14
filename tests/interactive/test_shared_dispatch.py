@@ -1,13 +1,12 @@
 """Both bot transports expose the same application command handlers."""
 
 import json
-import threading
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 import pytest
 
 from src.interactive import command_parser as commands
-from src.interactive.command_dispatcher import CommandExecutor, dispatch_command
+from src.interactive.command_dispatcher import dispatch_command
 from src.interactive.commands import handlers
 from src.interactive.feishu_app import FeishuApp
 from src.interactive.feishu_handler import handle_feishu_message
@@ -97,18 +96,11 @@ def test_both_transports_dispatch_same_commands(text, handler, args):
         (commands.HelpCommand(), "handle_help", (), {}),
         (commands.SaveCommand(), "handle_save", (), {}),
         (
-            commands.BacktestCommand("600036", "2023-01-01", "2026-01-01"),
-            "handle_backtest",
-            ("600036", "2023-01-01", "2026-01-01"),
-            {},
-        ),
-        (
             commands.DailyReportFrequencyCommand("weekly"),
             "handle_daily_report_frequency",
             ("weekly",),
             {},
         ),
-        (commands.ModeCommand("frac"), "handle_mode", ("frac",), {}),
         (commands.RefDateCommand("2025-01-01"), "handle_ref_date", ("2025-01-01",), {}),
         (
             commands.RefPositionCommand("set", "a_share", "600036", 100, 10),
@@ -195,27 +187,10 @@ def test_feishu_disabled_or_unconfigured_never_dispatches(override, monkeypatch)
     send.assert_not_called()
 
 
-def test_backtest_does_not_block_receiver_or_create_unbounded_workers():
-    reply = Mock()
-    executor = CommandExecutor(reply)
-    started = threading.Event()
-    finish = threading.Event()
-    returned = threading.Event()
-
-    def slow_backtest(*args):
-        started.set()
-        assert finish.wait(2)
-        returned.set()
-        return "done"
-
-    command = commands.BacktestCommand("600036", "2023-01-01", "2026-01-01")
-    with patch.object(handlers, "handle_backtest", side_effect=slow_backtest) as call:
-        executor.execute("allowed", command)
-        assert started.wait(1)
-        executor.execute("allowed", command)
-        assert call.call_count == 1
-        assert "已有回测" in reply.call_args.args[1]
-        executor.stop()
-        finish.set()
-        assert returned.wait(1)
-    assert all(item.args[1] != "done" for item in reply.call_args_list)
+@pytest.mark.parametrize("command", ["/backtest 600036 2023-01-01 2026-01-01", "/mode"])
+def test_retired_strategy_commands_are_not_advertised_or_executed(command):
+    with patch.object(handlers, "_git_info", return_value=""):
+        help_text = handlers.handle_help()
+    assert command.split()[0] not in help_text
+    assert "/ref_position" in help_text
+    assert "未知命令" in dispatch_command(commands.parse_command(command))

@@ -152,7 +152,7 @@ def test_daily_email_ignores_retired_curves_and_retains_fundamentals_events_pdf(
     body = sent[0][0][1]
     assert "<style>" in body and 'name="viewport"' in body
     assert 'class="shell"' in body and "max-width:680px" in body
-    assert "股票量化日报" in body and "完整行情矩阵" in body
+    assert "TEK 监控日报" in body and "完整行情矩阵" in body
     assert "扫描未完成" not in body
     assert_clean(body)
     assert "合成三季报_全文" in body and "fixture.pdf" in body
@@ -218,7 +218,7 @@ def test_pdf_uses_original_template_and_keeps_escaped_fundamentals_and_events(
         get_server_info=dict,
     )
     assert result == b"%PDF-synthetic"
-    assert "Stock Quant Report" in captured[0]
+    assert "TEK Daily Report" in captured[0]
     assert "\\VAR{" not in captured[0]
     assert_clean(captured[0])
     assert "三季报\\_全文" in captured[0] and "fixture.pdf" in captured[0]

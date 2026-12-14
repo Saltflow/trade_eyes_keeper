@@ -1,8 +1,8 @@
 """Import entrypoints independently so earlier imports cannot hide cycles."""
 
-from pathlib import Path
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -12,8 +12,8 @@ import pytest
     [
         "src.notification.email_notifier",
         "src.markets",
-        "src.search",
-        "src.backtest.engine",
+        "src.core.reference_config",
+        "src.data.corporate_action_schedule",
     ],
 )
 def test_public_module_import_in_fresh_process(module):

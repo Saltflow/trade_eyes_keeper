@@ -20,7 +20,7 @@ from .valuation_trigger_tools import INTENT
 _REFRESH = re.compile(r"刷新|重新估|重算|refresh", re.IGNORECASE)
 _CANCEL = re.compile(r"取消|撤销|停止|cancel", re.IGNORECASE)
 _NEGATED = re.compile(
-    r"(?:不要|无需|别|不必|禁止|不想|不用|不需要|不要再|不|do not|don't|never)\s*.{0,8}(?:估值|估价|重算|刷新|取消|撤销|停止|refresh|cancel|valuat)",
+    r"(?:不要|无需|别|不必|禁止|不想|不用|不需要|不要再|不|do not|don't|never)\s*.{0,8}(?:研究|分析|比较|估值|估价|重算|刷新|取消|撤销|停止|refresh|cancel|valuat)",
     re.IGNORECASE,
 )
 _TICKER = re.compile(
@@ -35,7 +35,7 @@ def schema() -> dict:
         "function": {
             "name": "valuation_get",
             "parameters": copy.deepcopy(PARAMETERS),
-            "description": "仅按本条消息点名的代码查询 XBorder。股票默认 stock，ETF 和 REIT 分别传 product=etf 或 reit。基金按 fund 原始三档、门槛、单位、reference 及限制展示，不能挂线。年率 7% 传 0.07。BRKB 须澄清。BRK.B 参考估值按原档 rate/price 展示，注明 B 级、非完整内在价值、限制及拒算条件，不套统一 hurdle。悲观 9%、基准 7%、乐观 5%，冲突先澄清。仅明确刷新传 refresh。排队或运行时告知 job_id，勿轮询。status/cancel 必须指定本人任务编号。逐项说明来源、日期、快照编号、缺口和拒估原因。不得代建规则或发送报告。",
+            "description": "按本条消息点名的代码用 XBorder 研究、比较同行或查询估值。研究正文用 valuation_report read。股票默认 stock，ETF 和 REIT 分别传 product=etf 或 reit。基金按 fund 原始三档、门槛、单位、reference 及限制展示，不能挂线。年率 7% 传 0.07。BRKB 须澄清。BRK.B 参考估值按原档 rate/price 展示，注明 B 级、非完整内在价值、限制及拒算条件，不套统一 hurdle。悲观 9%、基准 7%、乐观 5%，冲突先澄清。仅明确刷新传 refresh。排队或运行时告知 job_id，勿轮询。status/cancel 必须指定本人任务编号。逐项说明来源、日期、快照编号、缺口和拒估原因。不得代建规则或发送报告。",
         },
     }
 
@@ -156,7 +156,7 @@ def _authorize(args: dict, text: str) -> None:
         return
     if (
         _OIL.search(text)
-        or not INTENT.search(text)
+        or not (INTENT.search(text) or re.search(r"研究|投研|研报|分析|同行对比|同业比较|对比同行|三情景", text))
         or (args["refresh"] and not _REFRESH.search(text))
         or _CANCEL.search(text)
         or re.search(
@@ -236,9 +236,10 @@ def invoke(
             text = context["original_text"]
             _authorize_assumption(arguments, text)
             jobs = assistant.valuation
-            jobs.runner.check_capabilities()
+            model_version = jobs.runner.check_capabilities()
             saved = jobs.snapshots.profiles.save(
-                scope, context["message_id"], request, text, arguments["op"], profile
+                scope, context["message_id"], request, text, arguments["op"], profile,
+                model_version=model_version,
             )
             if arguments["op"] == "prepare_profile":
                 return result(

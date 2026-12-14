@@ -241,38 +241,6 @@ def test_an_explicit_official_revision_cannot_inherit_an_unversioned_url(tmp_pat
     assert original.read_bytes() == old_bytes
 
 
-@pytest.mark.parametrize("kind", ["amendment", "annual"])
-def test_research_adapter_does_not_override_hub_revision_separation(tmp_path, kind):
-    from src.research_pipeline.models import AnnualDocument
-    from src.research_pipeline.sources import SourceService
-
-    path = tmp_path / "old.pdf"
-    raw = b"%PDF-1.7 original annual"
-    path.write_bytes(raw)
-    sha = hashlib.sha256(raw).hexdigest()
-    old = AnnualDocument(
-        "a_share:600938",
-        "a_share:600938",
-        2024,
-        sha,
-        url="https://static.cninfo.com.cn/shared-filing-url.pdf",
-        published_at="2025-03-01T00:00:00+08:00",
-        kind="annual",
-        local_path=str(path),
-        sha256=sha,
-    )
-    newly_discovered = AnnualDocument(
-        "a_share:600938",
-        "a_share:600938",
-        2024,
-        "cninfo:official-new-revision",
-        url=old.url,
-        published_at="2025-09-01T00:00:00+08:00",
-        kind=kind,
-    )
-    assert SourceService._reuse_candidate(newly_discovered, [old]) is None
-
-
 def test_later_throttling_cannot_relax_a_permanent_model_access_block(tmp_path):
     from src.model_gateway.ledger import GatewayBlocked, GatewayLedger
 
@@ -318,28 +286,6 @@ def test_public_material_reference_cannot_read_a_private_scope_by_sha(tmp_path):
     )
     with pytest.raises(MaterialError, match="scope"):
         public.resolve_reference(forged)
-
-
-def test_frozen_runtime_does_not_create_a_second_material_authority(tmp_path):
-    from src.research_pipeline.models import ResearchSpec
-    from src.research_pipeline.sources import SourceService
-
-    spec = ResearchSpec(
-        ("a_share:600938",),
-        output=tmp_path / "run-output",
-        repo=tmp_path / "original-project",
-        store_root=tmp_path / "research-state",
-        authority_root=tmp_path / "shared-deployment",
-    )
-    restored = ResearchSpec.from_dict(spec.to_dict())
-    restored.repo = tmp_path / "run-output" / "frozen_runtime"
-    store = SimpleNamespace(root=spec.store_root)
-    original = SourceService(spec, store)
-    frozen = SourceService(restored, store)
-    assert original.authority == frozen.authority
-    assert original.hub.root == frozen.hub.root
-    assert restored.credential_root == spec.credential_root
-    assert not (restored.repo / "data/shared_platform").exists()
 
 
 def test_unknown_model_attempt_cannot_gain_a_new_producer_on_another_project(
@@ -419,80 +365,6 @@ def test_model_admission_reclaims_a_proven_dead_producers_slot(tmp_path):
     assert old["status"] == "unknown"
     assert old["active"] == 0
     assert old["sent"] == 1
-
-
-@pytest.mark.parametrize("kind", ["live-owner", "unreleased-claim"])
-def test_first_shared_binding_refuses_a_still_owned_legacy_execution_queue(
-    tmp_path, kind
-):
-    from src.research_pipeline.store import Store
-    from src.task_runtime.execution import JobSpec, ModuleSpec, RunResult
-
-    store = Store(tmp_path / "legacy-research")
-    previous = store.execution
-    owner = "old-worker"
-    if kind == "live-owner":
-        assert previous.owner_started(owner)
-    else:
-        previous.apply(
-            ModuleSpec(
-                "old-financial-module",
-                (
-                    JobSpec(
-                        "old-model-invoke",
-                        lambda payload, context: RunResult(),
-                        lane="research_llm",
-                    ),
-                ),
-            )
-        )
-        previous.submit("old-model-invoke", {}, request_id="original-request")
-        assert (
-            previous.claim(
-                owner,
-                "research_llm",
-                ["old-model-invoke"],
-                starting_side_effects={"old-model-invoke": "provider_post_intent"},
-            )
-            is not None
-        )
-    try:
-        with pytest.raises(ValueError):
-            store.bind_execution_authority(AuthorityRef(tmp_path / "authority"))
-        assert store.execution.path == store.db_path
-    finally:
-        previous.owner_stopped(owner)
-        previous.close_idle_connections()
-        store.execution.close_idle_connections()
-
-
-def test_first_shared_binding_keeps_old_unsent_queue_rows_unchanged(tmp_path):
-    from src.research_pipeline.store import Store
-    from src.task_runtime.execution import JobSpec, ModuleSpec, RunResult
-
-    store = Store(tmp_path / "legacy-research")
-    previous = store.execution
-    previous.apply(
-        ModuleSpec(
-            "old-financial-module",
-            (JobSpec("old-model-invoke", lambda payload, context: RunResult()),),
-        )
-    )
-    old_id = previous.submit(
-        "old-model-invoke", {"financial_value": "123.45"}, request_id="old-request"
-    )
-    before = previous.get(old_id)
-    authority = AuthorityRef(tmp_path / "authority")
-    store.bind_execution_authority(authority)
-    assert store.execution.path == authority.execution_db
-    assert store.execution.get(old_id) is None
-    assert previous.get(old_id) == before
-    reopened = Store(store.root)
-    assert reopened.execution.path == authority.execution_db
-    assert previous.get(old_id) == before
-    previous.close_idle_connections()
-    store.execution.close_idle_connections()
-    reopened.execution.close_idle_connections()
 
 
 def test_authority_http_refuses_automatic_redirect_policy_bypass(tmp_path):

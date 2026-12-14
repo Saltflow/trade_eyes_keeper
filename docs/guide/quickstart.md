@@ -1,80 +1,23 @@
-# 快速开始
+# 本机快速开始
 
-5 分钟内启动并运行股票量化系统。
+使用 Python 3.10 或更高版本，在仓库根目录的独立环境执行。
 
----
-
-## 1. 环境准备
-
-```bash
-# 验证 Python 版本
-python --version   # 需要 3.10+（与 pyproject.toml 一致）
-
-# 安装依赖
-pip install -r requirements.txt
+```sh
+python -m pip install -r requirements.txt
+python -m pip install pytest pytest-mock
+python main.py --help
+python -m pytest -q tests/validation tests/test_scope_boundary.py tests/test_reference_config.py
 ```
 
-> **首次部署到服务器？** → [部署五步走](setup.md)
+首次运行时复制 [示例配置](../../config/config.yaml.example) 为 `config/config.yaml`，填入自己的标的，按[配置指南](../configuration.md)设置渠道和凭据。已有环境不要覆盖配置。PDF 排版需 XeLaTeX 和中文字体。仅开启飞书 Pi 时才需要相应的 Node 运行环境，见 [Bot 设置](feishu_telegram_setup.md)。
 
-## 2. 配置系统
+| 命令 | 用途 |
+|---|---|
+| `python main.py --status` | 读取本机心跳。这里看不到其他服务器的运行情况 |
+| `python main.py --once` | 请求一次完整日报 |
+| `python main.py --brief morning_snapshot` | 使用指定简报配置运行一次 |
+| `python main.py --service` | 常驻运行调度、触发器及已配置的 Bot |
+| `python main.py --interactive` | 启动 Bot 交互。可能处理真实命令和触发器 |
+| `python main.py --backfill-point-in-time-data` | 回填历史资料，涉及外部数据源和本机写入 |
 
-```bash
-# 复制环境变量模板
-cp config/.env.example config/.env
-# 编辑 config/.env 填入邮箱和 API Key
-
-# 复制主配置模板，再填写完整监控列表和各市场设置
-cp config/config.yaml.example config/config.yaml
-# config/config.yaml -> stocks / reports / notifications
-```
-
-主配置请以 `config/config.yaml.example` 为模板，字段含义见[配置参考](../configuration.md)。股票代码写成字符串以保留前导零；日报与简报验收使用配置的完整标的，不用局部示例替代；优化器已下线。
-
-```bash
-# config/.env
-EMAIL_SENDER=your_email@yeah.net
-EMAIL_PASSWORD=your_authorization_code
-EMAIL_RECEIVER=your_email@yeah.net
-```
-
-## 3. 运行与验证
-
-```bash
-# 单次收盘日报 (含 PDF 附件)
-python main.py --once
-
-# 单次早盘简报
-python main.py --brief
-python main.py --brief afternoon_snapshot  # 收盘简报
-
-
-# 运行验证测试
-pytest tests/validation/ -v
-```
-
-## 4. 启动定时任务
-
-```bash
-# Windows
-scripts\run.bat
-
-# Linux / Mac
-chmod +x scripts/run.sh
-./scripts/run.sh
-```
-
-日报默认 19:00，工作日简报默认 09:50 / 14:30（Asia/Shanghai）；以主配置及实际调度注册为准。`main.py --service` 装配唯一调度器、Bot 与公共执行器。
-
-## 5. 查看结果
-
-- **日志**：`logs/quant_system.log`
-- **服务状态**：`python main.py --status`
-- **管理命令**：飞书长连接 / Telegram Bot，见 [配置指南](feishu_telegram_setup.md)
-- **邮件存档**：`data/email_archive/`
-
----
-
-**下一步**：
-- 深入了解配置选项：[配置说明](../configuration.md)
-- 生产环境部署：[部署指南](../deployment.md)
-- 架构图与其他指南：[文档索引](../README.md)
+运行报告前确认通知目标。只验证代码时使用上面的测试命令，避免在生产配置下启动第二个服务实例。

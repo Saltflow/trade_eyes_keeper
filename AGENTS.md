@@ -1,4 +1,4 @@
-# Agent Guidelines for Stock Quantitative System
+# Agent Guidelines for Trade Eyes Keeper
 
 Reasoning Effort: Absolute maximum with no shortcuts permitted.
 You MUST be very thorough in your thinking and comprehensively decompose the
@@ -34,9 +34,6 @@ python main.py --brief [report_id]
 
 # Scheduled run (default)
 python main.py
-
-# Strategy optimizer (configured Solver and execution profiles)
-python main.py --optimize
 
 # Scheduler and outbound Bots (no HTTP management listener)
 python main.py --service
@@ -146,11 +143,11 @@ logger.info(f"Stock {stock_code} cache bypassed, current time {now.strftime('%H:
 - **Data sources**: Web crawler (Sina → QQ → Yahoo) with LLM extraction cache for dividends, never use simulated/hardcoded data
 - **Cache**: `cache/data/` and `cache/analysis/`, 7-day retention, bypass after 15:55 if cached data not from today
 - **Config**: `config/config.yaml`, environment variables in `config/.env` (gitignored)
-- **Scheduler**: Timezone Asia/Shanghai, cache bypass cutoff 15:55. Production verified 2026-11-03 uses managed triggers; fixed daily/startup/brief schedules are disabled. ScheduleManager still supports explicit fixed-time configurations; do not re-enable them during deployment.
-- **Report types**: Managed actions are `daily`, `brief`, and reserved `optimize`; only daily/brief execute, through the existing full report workers. There is no managed `reminder` report. All timed/conditional notifications use the managed trigger report pipeline and all configured enabled channels. Personal-monitor notification tools/runtime are retired; retain holdings and historical receipts only.
+- **Scheduler**: Asia/Shanghai. Keep fixed daily, startup and brief schedules disabled. Check the active collection clocks and managed rules separately. See docs/development/tek_feature_audit_20261213.md.
+- **Report types**: Managed report actions are daily and brief. Use the existing full report workers and configured channels. Keep accounts, holdings and historical receipts. There is no standalone reminder action.
 - **Brief reports**: In `returns_only` mode, display applicable price/fundamental rows; no legacy technical-result fallback. The 09:50/14:30 IDs remain compatibility settings, not a claim that production schedules them.
 - **Report events**: `report.events.announcement_lookback_months` defaults to 2 calendar months, accepts integers 1–24 through Bot preview/confirmation, and affects later report reads only. It does not extend acquisition coverage or remove pending dividends/locked placements.
-- **Optional extraction transport**: `financial_pipeline.py extract --subagent --subagent-native` uses Codex CLI only when explicitly selected. Normal service, daily/brief reports and default API extraction do not require Codex. Research model execution separately requires the configured offline Docker sandbox.
+- **XBorder**: Keep research and valuation computation outside TEK. TEK can query XBorder, retrieve reports and manage confirmed lines. Preserve historical reads. Never restore local strategy, backtesting or research workers.
 
 ### Development Practices
 - **No hardcoded data**: Solutions must work automatically for all stocks
@@ -162,7 +159,7 @@ logger.info(f"Stock {stock_code} cache bypassed, current time {now.strftime('%H:
 - **Testing**: New features include unit tests, mock external APIs, use `conftest.py` for shared fixtures
 - **LaTeX 模板**: 修改 `report_daily.tex` 后，确保文件不含 `\r\n` (xelatex 将 `\r` 视为 `^^M`, 导致 Emergency stop)。代码在编译前自动执行 `.replace("\r\n","\n")`。`_` 必须转义为 `\_`, `%` 为 `\%`, `&` 为 `\&`, `$` 为 `\$`。使用 `_esc()` 辅助函数。
 - **xelatex 测试**: `python main.py --once` 自动编译 PDF, 编译警告记录在日志中。服务器需安装 `texlive-xetex`。
-- **全量验证**: 策略优化/信号扫描/回测分析的 HTML 报告和邮件内容必须基于 `config/config.yaml` 全量标的运行产出。禁止用 1-3 只股票的子集跑 `--optimize` 或生成用于验证的 HTML 报告。`python main.py --optimize` 全量运行耗时 ~30min，跑完后产出方为有效测试数据。
+- **全量验证**: 日报、简报与触发器按完整监控池验证。不要用少量样本代替全量业务验收。单元测试应隔离外部投递。
 
 ### No unexplained hardcoded gates
 
@@ -217,33 +214,6 @@ happens without it, and how it will be removed or reviewed.
 - **Cache issues**: Delete `cache/` directory to force fresh data fetch
 - **Pytest capture errors**: Check pytest configuration in `pytest.ini`
 
-## Historical Code Review Findings (Summary)
-
-The table preserves earlier fixes; paths may have moved. Current source and release receipts take precedence over historical line numbers and schedule descriptions.
-
-| Issue | Fix Location | Status |
-|-------|-------------|--------|
-| Runtime / Bot Service | `src/core/runtime_service.py` + `src/interactive/` | ✅ HTTP/HTTPS health server retired; use Feishu/TG Bot for more flexible, safer management without a public port |
-| ROE Inconsistency | `src/web_crawler.py:563-578` | ✅ Added validation (5% threshold) |
-| Price Validation | `src/condition_checker.py:46-58` | ✅ Checks close≥low≤high, logs warnings |
-| Cache Oversharing | `src/data/data_source.py:96,121,130,133,149` | ✅ 5 return paths trimmed to requested days |
-| Cache Bypass Regression | `src/data/data_source.py` | ✅ Restored `_should_bypass_cache` with per-stock granularity |
-| Debt Ratio Removal | `src/models/schemas.py` + `data_fetcher.py` + `web_crawler.py` | ✅ Full-stack deletion, `items[52/53]` were mis-mapped PEs |
-| ROE Display | `src/notification/report_policy.py:format_roe` | Reported ROE first; missing ROE may be displayed as `PB/PE × 100` with `(估)`. Invalid inputs show `—`; source financial data is not overwritten. |
-| Brief Report Sorting | `src/notification/email_notifier.py` | ✅ Ascending by anchor deviation, larger drops first |
-| Afternoon Brief Report | `config/config.yaml` + `ci_cd_deploy.py` | ✅ Added `afternoon_snapshot` at 14:30 |
-| Daily Run Time | `config/config.yaml` + `ci_cd_deploy.py` | ✅ Changed from 16:00 to 19:00 |
-| CJK Font (Windows) | `src/chart_generator.py` → `_setup_cjk_font()` | ✅ Unified platform-aware font setup |
-| Date Alignment | `src/portfolio_strategy.py:evaluate()` | ✅ Real-date alignment instead of index-based |
-| Dividend Architecture | `cache_manager.py`, `data_fetcher.py` | ✅ LLM extraction cache prioritized |
-| Brief Report Trading Day | `src/email_notifier.py:send_brief_report()` | ✅ 3-day window + weekend skip |
-| Rule Engine Extensibility | `src/rule_engine.py` | ✅ YAML-driven config, no code change needed |
-| QQ Real-time Quote | `src/data/web_crawler.py` | ✅ `fetch_realtime_quote()` for intraday brief refresh |
-| Eastmoney Removal | `src/data/web_crawler.py` + `data_source.py` | ✅ Removed from all 4 fallback chains |
-| Optimizer P0 Crash | `src/analysis/strategy_optimizer.py` | ✅ `best_params: dict` type relaxed |
-| Bollinger Column Name | `src/core/technical_indicators.py` | ✅ `boll_pb` → `boll_pct_b` unified |
-| Data Source Health Probe | `tests/test_data_source_health.py` | ✅ 14 smoke tests for A/HK/ETF data |
-
 ## Cursor/Copilot Rules
 - No `.cursorrules` or `.cursor/rules/` files found
 - No `.github/copilot-instructions.md` found
@@ -252,5 +222,4 @@ The table preserves earlier fixes; paths may have moved. Current source and rele
 - **Flake8 configuration**: `.flake8` (max-line-length 88, ignore E203/W503)
 - **YAPF configuration**: `.style.yapf` (pep8 style, column_limit 88)
 
-**Last Updated**: 2026-11-03
-**Project Version**: v1.23.0 (ae48293; shared platform, research investigation and financial pipeline code synchronized)
+**Last Updated**: 2026-12-13

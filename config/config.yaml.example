@@ -3,11 +3,12 @@ report:
     # 仅限制已采集公告在日报中的展示；不删除原文，不影响待派息/未解禁事项。
     announcement_lookback_months: 2
 
-# 股票量化系统配置文件示例
+# TEK 监控与通知配置文件示例
 # 复制为 config/config.yaml 并修改
 
 # ── 公告 ──
 announcements:
+  trigger_enabled: true
   days: 7
   dividend_days: 420
   enable: true
@@ -19,15 +20,7 @@ announcements:
 
 # ── 财报 ──
 financial_reports:
-  enable: false
-  auto_enable: true
-  conditional_enable: true
-  force_analyze: false
-  max_stocks_per_run: 2
-  max_force_stocks: 2
   max_llm_calls_per_run: 80
-  reports_per_stock: 3
-  conditional_days: 30
 
 # ── 数据源 ──
 data_source:
@@ -55,7 +48,6 @@ llm:
   api_type: deepseek
   base_url: https://api.deepseek.com/v1
   model: deepseek-chat
-  enable_fundamental_analysis: true  # LLM 基本面分析，默认开启
 
 # ── 日志 ──
 logging:
@@ -65,14 +57,11 @@ logging:
 
 # ── 调度 ──
 scheduler:
-  daily_enabled: true
-  run_time: '19:00'
+  # 这些时刻只控制行情采集。自动发报由受管触发器决定。
+  daily_enabled: false
   run_on_startup: false
-  # 策略搜参仅支持手动 --optimize 或 Bot /optimize。
-  # 普通日报频次：daily=每个交易日，weekly=每周五，off=关闭。
-  # 有价格/策略告警时仍即时发送；/daily 手动触发不受影响。
-  daily_report_frequency: daily
-  daily_report_weekday: 4
+  data_collection_mode: three_daily
+  run_time: '19:00'
   cache_bypass_cutoff: '15:55'
   timezone: Asia/Shanghai
   # 服务器繁忙时允许错过整点后补跑；APScheduler 默认约1秒会误跳任务。
@@ -82,13 +71,25 @@ scheduler:
     - id: morning_snapshot
       run_time: '09:50'
       label: 早盘简报
-      enabled: true
+      enabled: false
+      skip_weekends: true
+      stocks: []   # 填入你的股票代码列表
+    - id: midmorning_snapshot
+      run_time: '11:00'
+      label: 上午采集
+      enabled: false
+      skip_weekends: true
+      stocks: []   # 填入你的股票代码列表
+    - id: early_afternoon_snapshot
+      run_time: '13:30'
+      label: 午后采集
+      enabled: false
       skip_weekends: true
       stocks: []   # 填入你的股票代码列表
     - id: afternoon_snapshot
       run_time: '14:30'
       label: 午后简报
-      enabled: true
+      enabled: false
       skip_weekends: true
       stocks: []
 
@@ -116,35 +117,35 @@ interactive:
     enabled: false
     allowed_chat_ids: []
     rate_limit_per_minute: 10
+    assistant:
+      enabled: false
+      harness_backend: pi
+      valuation:
+        enabled: false
+        # python 和 engine 启用时由目标主机填写绝对路径。
   telegram:
     enabled: false
     allowed_chat_ids: []
     rate_limit_per_minute: 10
     polling_interval: 2
 
-# ── 标的画像审计（不会进入策略搜参）──
+# ── 历史画像展示和数据源设置──
 instrument_audit:
   output_dir: data/instrument_audit
   timeout_seconds: 20
   show_in_daily_report: true
-  enrich_top_holdings: true
-  max_holding_profiles_per_fund: 10
   # SEC 要求包含可联系邮箱的 User-Agent；留空时使用 .env 的 EMAIL_SENDER，
   # 也可通过 SEC_USER_AGENT 环境变量显式覆盖。
   sec_user_agent: ""
 
-# Point-in-time statements, raw/qfq prices and corporate actions (strategy opt-in)
+# Point-in-time statements, raw/qfq prices and corporate actions
 point_in_time_data:
   output_dir: data/point_in_time
-  # 84-month walk-forward history plus the optimizer's six-month calendar buffer.
   history_years: 9
   official_statement_crawlers: true
   official_pdf_recent_years: 3
-  # Required by the HKD value-policy example when an H share reports in CNY.
-  # This is market data only; it never enters the configured equity universe.
+  # 汇率与市场序列仅用于数据采集。
   fx_symbols: [CNYHKD=X]
-  # Beta benchmarks for the opt-in HK/US value policies.  They are stored as
-  # market-only series, never mistakenly audited as company fundamentals.
   market_only_symbols: ["02800", VOO]
   hkex_max_reports_per_code: 36
   cninfo_pdf_cache_dir: data/point_in_time/provider_cache/cninfo
@@ -159,86 +160,16 @@ point_in_time_data:
       enabled: false
 
 
-# 发行人接口彼此不统一；可按代码声明官方资料和持仓CSV。
-# instrument_catalog:
-#   VOO:
-#     instrument_type: index_etf
-#     issuer: Vanguard
-#     tracking_index: S&P 500
-#     asset_class: equity
-#     holdings_url: https://issuer.example/holdings.csv
-#     holdings_as_of: 2026-07-31
-#     holdings_columns: {code: ticker, name: name, weight: weight}
-
-# ── 策略搜索优化器 ──
-optimizer:  # Historical key: manual strategy/execution profiles, not a search service.
-
-  # Every market must declare its complete optimizer contract explicitly.
-  # Legacy global engine/strategy_by_group fallbacks are not supported.
+# 参考账户兼容历史配置路径，仅读取市场账户及基期。
+optimizer:
   markets:
     a_share:
-      strategy: technical_ensemble
-      walk_forward_profile: a_share_84m
       execution_profile: a_share_cny
-      benchmark_profile: a_share
     hk:
-      strategy: regime_pullback
-      walk_forward_profile: hk_84m
       execution_profile: hk_hkd
-      benchmark_profile: hk
     us:
-      strategy: percentile
-      walk_forward_profile: us_84m
       execution_profile: us_usd
-      benchmark_profile: us
 
-  # Optional manual candidate only.  Every selected market requires its own
-  # dated statements, raw-price benchmark, risk-free curve and passed frozen
-  # broad-universe policy.  Missing evidence closes that market rather than
-  # falling back to current fundamentals, a constant rate, or an A-share policy.
-  capm_dcf_value:
-    equity_risk_premium: 0.06
-    beta_margin_gamma: 0.32
-    minimum_entry_fraction: 0.75
-    maximum_entry_fraction: 0.95
-    maximum_snapshot_age_days: 550
-    markets:
-      a_share:
-        data_root: data/reference_universe/point_in_time_20260818/partial_first_pass_20260822/dataset
-        market_currency: CNY
-        benchmark_prices: cache/data/510300.csv
-        industry_history: data/reference_universe/industry_classification_history_official_2020q4_2025h2.json
-        risk_free_rates_json: data/analysis/capm_dcf_value_policy_20260825/risk_free_rates_current.json
-        frozen_policy_report: data/analysis/capm_dcf_value_policy_20260825/report.json
-      # Run --backfill-point-in-time-data first.  The benchmarks below must
-      # exist in the same point-in-time market store, and each policy report
-      # must be trained on that market's independent broad universe.
-      hk:
-        data_root: data/point_in_time
-        market_currency: HKD
-        benchmark_symbol: "02800"
-        # A CNY-reporting H share is valued only after this point-in-time FX
-        # series is present.  The quote is HKD per CNY; do not use a current FX
-        # spot rate to rewrite history.
-        currency_conversion_symbols:
-          CNY: CNYHKD=X
-        # Generate quarterly anchors from the same 02800 price history:
-        # python scripts/fetch_capm_dcf_risk_free.py --source hkma_efn_2y \
-        #   --data-root data/point_in_time --benchmark-symbol 02800 \
-        #   --output data/analysis/capm_dcf_value_policy_hk/risk_free_rates.json
-        risk_free_rates_json: data/analysis/capm_dcf_value_policy_hk/risk_free_rates.json
-        frozen_policy_report: data/analysis/capm_dcf_value_policy_hk/report.json
-      us:
-        data_root: data/point_in_time
-        market_currency: USD
-        benchmark_symbol: VOO
-        # python scripts/fetch_capm_dcf_risk_free.py --source us_treasury_10y \
-        #   --data-root data/point_in_time --benchmark-symbol VOO \
-        #   --output data/analysis/capm_dcf_value_policy_us/risk_free_rates.json
-        risk_free_rates_json: data/analysis/capm_dcf_value_policy_us/risk_free_rates.json
-        frozen_policy_report: data/analysis/capm_dcf_value_policy_us/report.json
-
-# ── 历史数据缓存 ──
 historical_cache:
   enable: true
   historical_cache_days: 30

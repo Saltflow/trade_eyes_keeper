@@ -23,31 +23,19 @@ def reset_project(tmp_path, monkeypatch):
         yaml.safe_dump(
             {
                 "storage": {"data_dir": str(tmp_path / "data")},
-                "optimizer": {"_ref_date_pending": "2026-11-01"},
+                "optimizer": {
+                    "_ref_date_pending": "2026-11-01",
+                    "markets": {
+                        "a_share": {"execution_profile": "a_share_cny"},
+                        "hk": {"execution_profile": "hk_hkd"},
+                        "us": {"execution_profile": "us_usd"},
+                    },
+                },
             }
         ),
         encoding="utf-8",
     )
     monkeypatch.setattr(handlers, "CONFIG_PATH", path)
-    params = SimpleNamespace(values={"threshold": 1}, execution_snapshot={})
-    active = SimpleNamespace(
-        timestamp="2026-11-01T19:00:00",
-        params_by_group={g: params for g in ("a_share", "hk", "us")},
-        strategy_for=lambda group: SimpleNamespace(name="fixture"),
-        run_id_for=lambda group: f"run-{group}",
-    )
-    monkeypatch.setattr("src.search.artifacts.load_latest_strategy_run", lambda **kwargs: active)
-    monkeypatch.setattr(
-        "src.search.config.get_market_optimizer_configs",
-        lambda cfg: {
-            g: SimpleNamespace(execution=SimpleNamespace(initial_capital=10000))
-            for g in ("a_share", "hk", "us")
-        },
-    )
-    monkeypatch.setattr(
-        "src.core.ref_portfolio.reference_execution_contract",
-        lambda snapshot, execution, group: {"market": group},
-    )
     managers = [
         RefPortfolioManager(f"data/ref_portfolio_{g}.yaml") for g in ("a", "hk", "us")
     ]
@@ -55,7 +43,7 @@ def reset_project(tmp_path, monkeypatch):
         portfolio = RefPortfolio(inception_date="2026-01-01", cash=5000)
         portfolio.holdings["TEST"] = Holding("TEST", 100, 10)
         manager.save(portfolio)
-    return SimpleNamespace(path=path, managers=managers, active=active)
+    return SimpleNamespace(path=path, managers=managers)
 
 
 @pytest.fixture
@@ -110,12 +98,15 @@ def test_new_date_is_only_a_proposal_and_exact_confirmation_runs_once(
     b = propose(assistant, "2026-11-09")
     assert a != b
     assert all(m.load().holdings for m in reset_project.managers)
+    preview = assistant.store.get(b, "chat", "alice")["payload"]["preview"]
     assert confirm(assistant, b)["status"] == "succeeded"
     for manager in reset_project.managers:
         pf = manager.load()
         assert not pf.holdings and pf.inception_date == "2026-11-09"
-        assert pf.strategy_run_id == f"run-{pf.market_group}"
-        assert pf.params_hash and pf.execution_hash
+        assert pf.is_bound and pf.execution_hash
+        assert pf.account_profile == preview["account_profiles"][pf.market_group]
+        assert pf.cash == preview["initial_capital_per_market"][pf.market_group]
+        assert not pf.strategy_run_id and not pf.strategy_id
     with pytest.raises(ValueError):
         confirm(assistant, b)
     assert confirm(assistant, a)["status"] == "failed"
@@ -147,13 +138,21 @@ def test_existing_proposal_lifecycle_blocks_reset(assistant, reset_project, fail
     assert all(m.load().holdings for m in reset_project.managers)
 
 
-@pytest.mark.parametrize("changed", ["config", "strategy", "holdings"])
-def test_changed_business_preview_is_not_applied(assistant, reset_project, changed):
+@pytest.mark.parametrize("changed", ["config", "profile", "holdings"])
+def test_changed_business_preview_is_not_applied(
+    assistant, reset_project, changed, monkeypatch
+):
     action = propose(assistant)
     if changed == "config":
         handlers._update_config(lambda config: config.update(stocks=["NEW"]))
-    elif changed == "strategy":
-        reset_project.active.params_by_group["a_share"].values["threshold"] = 2
+    elif changed == "profile":
+        from src.core import reference_config
+
+        registry = yaml.safe_load(reference_config.DEFAULT_PATH.read_text(encoding="utf8"))
+        registry["execution_profiles"]["a_share_cny"]["initial_capital"] += 100
+        changed_path = reset_project.path.with_name("changed_profiles.yaml")
+        changed_path.write_text(yaml.safe_dump(registry), encoding="utf8")
+        monkeypatch.setattr(reference_config, "DEFAULT_PATH", changed_path)
     else:
         manager = reset_project.managers[0]
         pf = manager.load()

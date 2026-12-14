@@ -28,18 +28,10 @@ class TestRefDateHandler:
         r = handle_ref_date()
         assert "未设置" in r
 
-    def test_set_and_show(self, monkeypatch):
-        from src.interactive.commands.handlers import handle_ref_date
+    def test_reset_rejects_missing_account_profiles(self):
+        from src.interactive.commands.handlers import handle_ref_date, prepare_ref_date
 
-        # This case is about having nothing to bind, so it must not depend on
-        # whatever optimizer pointer happens to exist on the machine.
-        monkeypatch.setattr(
-            "src.search.artifacts.load_latest_strategy_run",
-            lambda *args, **kwargs: None,
-        )
-        from src.interactive.commands.handlers import prepare_ref_date
-
-        with pytest.raises(ValueError, match="没有可绑定"):
+        with pytest.raises(ValueError, match="invalid reference profile"):
             prepare_ref_date("2026-07-14")
         assert "2026-07-14" not in handle_ref_date()
 

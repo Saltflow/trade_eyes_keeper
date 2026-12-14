@@ -121,15 +121,6 @@ def test_removed_bot_command_is_unknown(text):
     assert "未知命令" in dispatch_command(result)
 
 
-def test_current_data_and_independent_technical_tools_are_preserved():
-    for path in (
-        "scripts/build_fundamental_data.py",
-        "scripts/build_fundamental_data_v2.py",
-        "scripts/build_financial_context.py",
-        "src/fundamental_data/v2_transport.py",
-        "src/fundamental_data/model_context.py",
-        "data/fundamental_quant/tokenizer/tokenizer.json",
-        "src/interactive/assistant/research.py",
-        "tools/feishu-pi/bridge.mjs",
-    ):
-        assert (ROOT / path).is_file(), path
+def test_monitoring_keeps_its_tokenizer_and_pi_bridge():
+    assert (ROOT / "data/fundamental_quant/tokenizer/tokenizer.json").is_file()
+    assert (ROOT / "tools/feishu-pi/bridge.mjs").is_file()

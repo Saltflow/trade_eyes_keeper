@@ -34,7 +34,7 @@ def test_foreign_cash_requires_conversion():
 def fixed_config(tmp_path):
     import yaml
 
-    from src.search.config import DEFAULT_APPLICATION_PATH, DEFAULT_PATH
+    from src.core.reference_config import DEFAULT_APPLICATION_PATH, DEFAULT_PATH
 
     app = yaml.safe_load(DEFAULT_APPLICATION_PATH.read_text(encoding="utf-8"))
     raw = yaml.safe_load(DEFAULT_PATH.read_text(encoding="utf-8"))
@@ -154,7 +154,7 @@ def test_usd_form_ordinary_share_not_ads():
 
 
 def test_execution_refuses_foreign_currency():
-    from src.backtest.execution import build_corporate_action_schedule
+    from src.data.corporate_action_schedule import build_corporate_action_schedule
 
     with pytest.raises(ValueError, match="currency mismatch"):
         build_corporate_action_schedule([action()], ["2025-03-05"], ["09999"])
@@ -242,25 +242,3 @@ def test_cached_bundle_revalues_both_cash_and_qfq_without_disk_rewrite(tmp_path)
     assert result.prices["qfq_close"].iloc[0] == pytest.approx(100.0 - cash)
     assert result.prices["qfq_close"].iloc[1] == 100.0
     assert before == {k: p.read_bytes() for k, p in paths.items()}
-
-
-@pytest.mark.parametrize(
-    "group,compatible", [("a_share", True), ("us", True), ("hk", False)]
-)
-def test_previous_hkma_version_only_preserves_unchanged_native_markets(
-    group, compatible
-):
-    from src.search.artifacts import execution_contract_compatibility
-
-    old = {
-        "execution_contracts": {
-            "currency_cash_version": "declared-cash+causal-hkma-valuation/1"
-        }
-    }
-    assert execution_contract_compatibility(old, group)["compatible"] is compatible
-    assert (
-        execution_contract_compatibility(
-            {"execution_contracts": {"currency_cash_version": "future/999"}}, group
-        )["compatible"]
-        is False
-    )

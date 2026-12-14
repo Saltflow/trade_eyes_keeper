@@ -1,5 +1,5 @@
 """
-股票量化系统 — 核心模块 (v3.5-beta)
+Trade Eyes Keeper — 监控与通知
 延迟导入避免测试时加载 matplotlib 等重型依赖
 """
 

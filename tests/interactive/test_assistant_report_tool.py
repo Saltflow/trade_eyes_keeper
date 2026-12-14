@@ -1,4 +1,4 @@
-"""The Feishu tool exposes only validated, official A-share reports."""
+"""The assistant reads archived materials without fetching new filings."""
 
 from unittest.mock import Mock
 
@@ -25,65 +25,17 @@ def report_bot(tmp_path):
     bot.stop()
 
 
-def test_report_tool_is_advertised_for_natural_language_requests(report_bot):
-    tools = report_bot.tool_schema()
-    tool = next(
-        item["function"]
-        for item in tools
-        if item["function"]["name"] == "fetch_a_share_report"
-    )
-    assert tool["parameters"]["required"] == ["code", "report_type"]
-    assert "DeepSeek 视觉" in tool["description"]
-    assert any(item["function"]["name"] == "search_report_text" for item in tools)
-
-
-def test_report_tool_validates_inputs_before_discovery(report_bot):
-    with pytest.raises(ValueError, match="六位"):
+def test_report_tool_keeps_archive_reads_and_rejects_investment_research(report_bot):
+    names = {tool["function"]["name"] for tool in report_bot.tool_schema()}
+    assert {"data_read", "data_search", "report_attachment_parse"} <= names
+    assert "fetch_a_share_report" not in names
+    with pytest.raises(ValueError, match="未开放"):
         report_bot.call_tool(
             "chat",
             "sender",
             "fetch_a_share_report",
-            {"code": "123", "report_type": "annual"},
+            {"code": "002594", "report_type": "half_year", "year": 2025},
         )
-    with pytest.raises(ValueError, match="未知"):
-        report_bot.call_tool(
-            "chat",
-            "sender",
-            "fetch_a_share_report",
-            {
-                "code": "600519",
-                "report_type": "annual",
-                "url": "https://evil.test/a.pdf",
-            },
-        )
-
-
-def test_report_tool_routes_to_server_discovery_and_returns_indexed_result(
-    report_bot, monkeypatch
-):
-    from src.data import cninfo_reports
-
-    fetch = Mock(
-        return_value={
-            "status": "succeeded",
-            "code": "002594",
-            "report_year": 2025,
-            "text_file_id": "file_report_text",
-        }
-    )
-    service = Mock()
-    service.fetch = fetch
-    monkeypatch.setattr(
-        cninfo_reports, "CninfoReportService", Mock(return_value=service)
-    )
-    result = report_bot.call_tool(
-        "chat",
-        "sender",
-        "fetch_a_share_report",
-        {"code": "002594", "report_type": "half_year", "year": 2025},
-    )
-    fetch.assert_called_once_with("002594", "half_year", 2025)
-    assert result["text_file_id"] == "file_report_text"
 
 
 def test_vision_client_sends_page_images_to_flash_as_user_content(monkeypatch):

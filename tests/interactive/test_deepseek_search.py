@@ -1,4 +1,4 @@
-"""DS search uses one authenticated API and keeps immutable evidence."""
+"""The shared data transport retains its guards after Bot search retirement."""
 
 import json
 import threading
@@ -8,9 +8,6 @@ from unittest.mock import Mock
 import pytest
 
 from src.data_hub import public_web
-from src.data_hub.materials import DataHub
-from src.interactive.assistant.data_tools import BusinessDataTools
-from src.interactive.assistant.web_search import search_web
 from src.shared_contracts import AuthorityRef
 
 
@@ -43,22 +40,21 @@ def transport(monkeypatch):
     return client, response
 
 
-def acquire(authority, **kwargs):
-    return search_web(
-        "IFRS 18", authority=authority, api_key="fixture-secret", **kwargs
+def acquire(authority, *, query="IFRS 18", api_key="fixture-secret", limit=5):
+    return public_web.search_public(
+        query,
+        authority,
+        api_key=api_key,
+        limit=limit,
+        deadline=time.monotonic() + 10,
+        cancel=threading.Event(),
     )
 
 
-def test_api_auth_post_and_cross_session_archive(authority, transport):
-    from src.data.dataset_catalog import DatasetCatalog
-
-    catalog = DatasetCatalog(authority.root.parent, material_authority=authority)
-    result = acquire(authority, register_material=catalog.register_material)
+def test_api_auth_and_discovery_only(authority, transport):
+    raw, metadata = acquire(authority)
     client, response = transport
-    assert result["provider"] == "deepseek"
-    assert result["original"]["status"] == "saved"
-    assert result["parse"]["status"] == "complete"
-    assert result["catalog"]["status"] == "registered"
+    assert metadata["provider"] == "deepseek"
     args, options = client.post.call_args
     assert args == ("https://api.deepseek.com/v1/tools/search",)
     assert options["json"] == {"query": "IFRS 18", "count": 5, "need_content": False}
@@ -68,14 +64,10 @@ def test_api_auth_post_and_cross_session_archive(authority, transport):
     }
     response.close.assert_called_once()
     client.close.assert_called_once()
-    assert result["results"][0]["status"] == "discovery_only_not_primary_evidence"
-    assert "fixture-secret" not in json.dumps(result)
-    hub = DataHub(AuthorityRef(authority.root, isolated=True))
-    raw = hub.resolve(result["sha256"])
-    assert "fixture-secret" not in json.dumps(raw)
-    tools = BusinessDataTools(authority.root.parent, material_authority=hub.authority)
-    read = tools.read(result["material_id"])
-    assert "Original source" in json.dumps(read)
+    results = public_web.search_results(raw)
+    assert results[0]["status"] == "discovery_only_not_primary_evidence"
+    assert "fixture-secret" not in json.dumps(metadata)
+    assert "fixture-secret" not in json.dumps(results)
 
 
 @pytest.mark.parametrize("status", [401, 402, 403, 429, 500, 504, 302])
@@ -85,56 +77,29 @@ def test_http_failure_never_retries_or_leaks_provider_body(
     client, response = transport
     response.status_code = status
     response.text = "fixture-secret"
-    result = acquire(authority)
-    assert result["original"] == {
-        "status": "failed",
-        "error": f"deepseek_search_http_{status}",
-    }
-    assert result["discovery"]["status"] == "not_attempted"
-    assert "fixture-secret" not in json.dumps(result)
+    with pytest.raises(ValueError, match=f"deepseek_search_http_{status}") as failure:
+        acquire(authority)
+    assert "fixture-secret" not in str(failure.value)
+    client.close.assert_called_once()
+    response.close.assert_called_once()
     client.post.assert_called_once()
     response.iter_content.assert_not_called()
 
 
 @pytest.mark.parametrize("raw", [b"<html>shell</html>", b"{}", b'{"results": null}'])
-def test_malformed_success_retained_but_not_claimed_empty(authority, transport, raw):
-    transport[1].iter_content.return_value = [raw, b""]
-    result = acquire(authority)
-    assert result["original"]["status"] == "saved"
-    assert result["discovery"]["status"] == "failed"
-    assert DataHub(authority).resolve(result["sha256"])
+def test_malformed_success_is_not_claimed_empty(raw):
+    with pytest.raises(ValueError, match="deepseek_search_invalid"):
+        public_web.search_results(raw)
 
 
-def test_valid_empty_response_is_explicit_gap(authority, transport):
-    transport[1].iter_content.return_value = [b'{"results": []}', b""]
-    result = acquire(authority)
-    assert result["results"] == []
-    assert result["discovery"] == {
-        "status": "unavailable",
-        "reason": "no_usable_search_results",
-    }
-    assert result["coverage_gaps"]
-
-
-def test_cached_search_has_no_second_charge_and_refresh_retains_old(
-    authority, transport
-):
-    first = acquire(authority, refresh=False)
-    cached = acquire(authority, refresh=False)
-    assert cached["cache_hit"] is True
-    assert first["material_id"] == cached["material_id"]
-    transport[0].post.assert_called_once()
-    transport[1].iter_content.return_value = [b'{"results": []}', b""]
-    refreshed = acquire(authority, refresh=True)
-    assert refreshed["material_id"] != first["material_id"]
-    assert DataHub(authority).resolve(first["sha256"])
-    assert transport[0].post.call_count == 2
+def test_valid_empty_response_returns_no_discoveries():
+    assert public_web.search_results(b'{"results": []}') == []
 
 
 def test_missing_key_stopped_and_oversize_never_pretend_success(authority, transport):
     client, response = transport
-    failed = search_web("query", authority=authority, api_key="")
-    assert failed["original"]["error"] == "deepseek_search_api_key_missing"
+    with pytest.raises(ValueError, match="deepseek_search_api_key_missing"):
+        acquire(authority, api_key="")
     client.post.assert_not_called()
     cancel = threading.Event()
     cancel.set()
@@ -148,8 +113,8 @@ def test_missing_key_stopped_and_oversize_never_pretend_success(authority, trans
         )
     client.post.assert_not_called()
     response.iter_content.return_value = [b"x" * (2 * 1024 * 1024 + 1)]
-    result = acquire(authority)
-    assert result["original"]["error"] == "search_response_size_limit"
+    with pytest.raises(ValueError, match="search_response_size_limit"):
+        acquire(authority)
 
 
 @pytest.mark.parametrize(
@@ -157,8 +122,25 @@ def test_missing_key_stopped_and_oversize_never_pretend_success(authority, trans
 )
 def test_contract_limits_reject_before_transport(authority, transport, query, limit):
     with pytest.raises(ValueError):
-        search_web(query, limit=limit, authority=authority, api_key="fixture")
+        acquire(authority, query=query, limit=limit)
     transport[0].post.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    "url",
+    [
+        "http://example.org",
+        "https://user:pass@example.org",
+        "https://example.org:444/a",
+        "https://example.org/\nheader",
+    ],
+)
+def test_invalid_source_url_rejected_before_fetch(url, monkeypatch):
+    lookup = Mock(side_effect=AssertionError("address resolution was unexpected"))
+    monkeypatch.setattr(public_web.socket, "getaddrinfo", lookup)
+    with pytest.raises(ValueError, match="public_https_source_required"):
+        public_web.public_address(url)
+    lookup.assert_not_called()
 
 
 def test_json_parse_failure_is_retained_without_implicit_retry(tmp_path):
@@ -187,17 +169,17 @@ def test_raw_transport_failure_is_sanitized(authority, transport, error_kind):
         else ProtocolError("fixture-secret")
     )
     transport[1].iter_content.side_effect = error
-    result = acquire(authority)
-    assert result["original"]["error"] == "deepseek_search_transport_failed"
-    assert "fixture-secret" not in json.dumps(result)
+    with pytest.raises(TimeoutError, match="deepseek_search_transport_failed") as failure:
+        acquire(authority)
+    assert "fixture-secret" not in str(failure.value)
     transport[0].post.assert_called_once()
     transport[1].close.assert_called_once()
 
 
 def test_encoded_response_is_rejected_before_read(authority, transport):
     transport[1].headers = {"Content-Encoding": "gzip"}
-    result = acquire(authority)
-    assert result["original"]["error"] == "search_encoded_body_not_supported"
+    with pytest.raises(ValueError, match="search_encoded_body_not_supported"):
+        acquire(authority)
     transport[1].iter_content.assert_not_called()
 
 

@@ -1,4 +1,4 @@
-"""Telegram 命令解析器 — 将用户消息解析为命令对象。"""
+"""飞书和 Telegram 共享命令解析器。"""
 
 from __future__ import annotations
 
@@ -12,13 +12,11 @@ class CommandType(Enum):
     LIST = auto()
     ADD = auto()
     REMOVE = auto()
-    BACKTEST = auto()
     SAVE = auto()
     BRIEF = auto()
     DAILY = auto()
     DAILY_REPORT_FREQUENCY = auto()
     SCHEDULE = auto()
-    MODE = auto()
     REF_DATE = auto()
     REF_POSITION = auto()
     ERROR = auto()
@@ -53,14 +51,6 @@ class RemoveCommand:
     @property
     def stock_code(self) -> str:
         return self.codes[0] if self.codes else ""
-
-
-@dataclass
-class BacktestCommand:
-    stock_code: str
-    start_date: str
-    end_date: str
-    cmd_type: CommandType = CommandType.BACKTEST
 
 
 @dataclass
@@ -108,12 +98,6 @@ class ErrorCommand:
 
 
 @dataclass
-class ModeCommand:
-    mode: str = ""  # "frac" / "position" / "" = view
-    cmd_type: CommandType = CommandType.MODE
-
-
-@dataclass
 class RefPositionCommand:
     """Set or adjust one bound reference portfolio position."""
 
@@ -126,7 +110,6 @@ class RefPositionCommand:
 
 
 _STOCK_CODE_RE = re.compile(r"^[A-Za-z0-9]{1,8}(\.[A-Za-z]{1,4})?$")
-_MARKET_GROUPS = {"a_share", "hk", "us"}
 _MARKET_GROUP_ALIASES = {
     "a": "a_share",
     "a_share": "a_share",
@@ -137,7 +120,7 @@ _MARKET_GROUP_ALIASES = {
 
 
 def _validate_stock_code(code: str) -> str | None:
-    """单个股票代码验证（backtest 用）。"""
+    """验证参考持仓的证券代码。"""
     if not code:
         return "缺少股票代码"
     if not _STOCK_CODE_RE.match(code):
@@ -162,33 +145,8 @@ def _validate_codes(raw: str) -> tuple[list[str], str | None]:
     return codes, None
 
 
-_DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
-
-
-def _validate_date(date_str: str) -> str | None:
-    """验证日期格式 YYYY-MM-DD，返回错误消息或 None。"""
-    if not _DATE_RE.match(date_str):
-        return f"日期格式无效: {date_str}，应为 YYYY-MM-DD"
-    try:
-        from datetime import datetime
-
-        # Calendar-only input: retain naive dates for validation/day differences.
-        datetime.strptime(date_str, "%Y-%m-%d")  # noqa: DTZ007
-    except ValueError:
-        return f"日期不存在: {date_str}"
-    return None
-
-
 def parse_command(text: str):
-    """将用户消息解析为命令对象。
-
-    Args:
-        text: 用户消息原文，如 "/add 601728"
-
-    Returns:
-        HelpCommand | ListCommand | AddCommand | RemoveCommand |
-        BacktestCommand | ErrorCommand
-    """
+    """将用户消息解析为命令对象，无法识别时返回 ErrorCommand。"""
     if not text or not text.strip():
         return ErrorCommand(message="请输入命令。发送 /help 查看可用命令")
 
@@ -281,31 +239,5 @@ def parse_command(text: str):
         if len(parts) < 2:
             return ErrorCommand(message=f"缺少时间。格式: /schedule {task_id} 20:00")
         return ScheduleCommand(action="set", task_id=task_id, time_str=parts[1])
-
-    if cmd_name == "backtest":
-        arg_parts = args.split()
-        if len(arg_parts) < 3:
-            return ErrorCommand(
-                message="缺少参数。格式: /backtest 601919 2023-01-01 2024-12-31"
-            )
-        code = arg_parts[0].upper()
-        start = arg_parts[1]
-        end = arg_parts[2]
-        for name, val in [("股票代码", code), ("开始日期", start), ("结束日期", end)]:
-            if name == "股票代码":
-                err = _validate_stock_code(val)
-            else:
-                err = _validate_date(val)
-            if err:
-                return ErrorCommand(message=err)
-        return BacktestCommand(stock_code=code, start_date=start, end_date=end)
-
-    if cmd_name == "mode":
-        mode = args.strip().lower()
-        if mode in ("frac", "fraction", "fixed"):
-            return ModeCommand(mode="frac")
-        if mode in ("position", "position_target", "pt"):
-            return ModeCommand(mode="position_target")
-        return ModeCommand(mode="")  # view current
 
     return ErrorCommand(message=f"未知命令: /{cmd_name}。发送 /help 查看可用命令")

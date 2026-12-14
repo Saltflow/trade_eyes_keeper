@@ -11,25 +11,16 @@ from pathlib import Path
 # Read the deployment's own documents; local unpublished designs are not synced.
 DOC_PATHS = (
     "README.md",
-    "docs/architecture.md",
+    "docs/README.md",
+    "docs/architecture_overview.md",
     "docs/configuration.md",
     "docs/guide/quickstart.md",
     "docs/guide/feishu_telegram_setup.md",
     "docs/guide/announcements.md",
     "docs/guide/dataset_catalog.md",
-    "docs/llm/mainline_strategy_search_backtest.md",
-    "docs/llm/design_decisions.md",
-    "docs/llm/point_in_time_data.md",
-    "docs/llm/reference_universe_backfill.md",
-    "docs/llm/relative_strategy_promotion.md",
-    "docs/llm/capm_dcf_entry_calibration.md",
-    "docs/llm/fundamental_panel_contract.md",
-    "docs/development/failed_quant_experiments_retirement_20261030.md",
-    "docs/llm/valuation_context_contract.md",
-    "docs/llm/valuation_context_quant_bridge.md",
-    "docs/llm/capco_industry_history.md",
-    "docs/design/strategy_v2_framework.md",
-    "docs/design/cache_design.md",
+    "docs/guide/reusable_platform.md",
+    "docs/guide/xborder_feishu.md",
+    "docs/design/pi_xborder_agent.md",
 )
 MAX_BYTES = 1024 * 1024
 MAX_EXCERPT_CHARS = 6000

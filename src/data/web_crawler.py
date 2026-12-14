@@ -1112,7 +1112,7 @@ class StockWebCrawler:
 
         腾讯单次请求最多返回约 600-1000 根 K 线；超过上限时接口返回
         ``{"code":0,"msg":"param error","data":[]}``（data 为 list），
-        因此大 lookback（如优化器 2006 天）从今天起按 2 个日历年的窗口
+        因此大 lookback从今天起按 2 个日历年的窗口
         逐段回退请求，窗口内交易日约 480-500 根，稳低于接口上限。
         qfq 复权锚定最新数据（实测不同窗口结束日价格完全一致），
         窗口拼接不会产生价格断层。
@@ -1199,7 +1199,7 @@ class StockWebCrawler:
 
             # 腾讯单次最多返回约 600-1000 根 K 线；超出上限会返回
             # {"code":0,"msg":"param error","data":[]}（data 为 list），
-            # 大 lookback（如优化器 2006 天）必须按日历窗口分页拉取后合并。
+            # 大 lookback必须按日历窗口分页拉取后合并。
             # qfq 复权锚定最新数据（实测跨窗口价格一致），拼接不会产生断层。
             rows = self._qq_kline_windows(url, headers, symbol, days)
             if not rows:

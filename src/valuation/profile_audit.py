@@ -7,7 +7,7 @@ from math import isclose
 from statistics import median
 
 from . import Rejected
-from .profiles import FIELD, MODEL_VERSION, SCENARIOS, digest
+from .profiles import FIELD, PROFILE_MODELS, SCENARIOS, digest
 
 # XBorder 1.6.0 export_profile._records and docs/export-profile-v2.md.
 PRICE_RTOL = 1e-14
@@ -87,7 +87,7 @@ def verify_audit(
             audit["model_version"]
             == env["stock"]["model_version"]
             == recipe["model_version"]
-            == MODEL_VERSION
+            == PROFILE_MODELS[env["producer_version"]]
             and recipe["model_id"] == panel["profile"] == model["profile"] == "oil_gas"
             and not panel.get("profile_conflict")
             and model["status"] == "ok"

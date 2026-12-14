@@ -37,6 +37,7 @@ def offline_report(monkeypatch, tmp_path):
     )
     session = SimpleNamespace(
         session_id="offline-ke-report",
+        created_at=datetime.now(timezone.utc),
         config=config,
         stocks_data={code: object() for code in UNIVERSE},
         errors=[],
@@ -94,24 +95,13 @@ def offline_report(monkeypatch, tmp_path):
     )
     monkeypatch.setattr("src.data.web_crawler.StockWebCrawler", Mock())
     resolver = Mock()
-    resolver.resolve.return_value = [{"code": "601088", "event_type": "cash_dividend"}]
+    resolver.public_schedule.return_value = []
+    resolver.pending_events.return_value = [{"code": "601088", "event_type": "cash_dividend"}]
     monkeypatch.setattr(
         "src.data.dividend_events.DailyDividendEventResolver",
         Mock(return_value=resolver),
     )
 
-    forbidden = {}
-    for name in (
-        "evaluate_all_groups",
-        "load_latest_strategy_run",
-    ):
-        forbidden[name] = Mock(
-            side_effect=AssertionError(f"retired technical path: {name}")
-        )
-        module = (
-            "src.backtest" if name == "evaluate_all_groups" else "src.search.artifacts"
-        )
-        monkeypatch.setattr(module + "." + name, forbidden[name])
     execution = SimpleNamespace(
         lot_sizes={"a_share": 100, "hk": 100, "us": 1},
         fx_rates={"a_share": 1, "hk": 0.9, "us": 7},
@@ -119,9 +109,9 @@ def offline_report(monkeypatch, tmp_path):
     )
     monkeypatch.setattr(
         main,
-        "get_market_optimizer_configs",
+        "load_reference_profiles",
         lambda *args, **kwargs: {
-            group: SimpleNamespace(execution=execution)
+            group: execution
             for group in ("a_share", "hk", "us")
         },
     )
@@ -155,7 +145,6 @@ def offline_report(monkeypatch, tmp_path):
     return SimpleNamespace(
         config=config,
         session=session,
-        forbidden=forbidden,
         accounts=accounts,
         notifier=notifier,
         snapshots=snapshots,
@@ -212,5 +201,3 @@ def test_real_report_entrypoints_skip_technical_calls_but_keep_events_snapshots_
     fixture.snapshots.assert_called_once_with(fixture.config, fixture.session, kind)
     assert fixture.accounts.apply_corporate_actions.call_count == 3
     assert fixture.accounts.save.call_count == 3
-    for forbidden in fixture.forbidden.values():
-        forbidden.assert_not_called()

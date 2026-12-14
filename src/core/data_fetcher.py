@@ -228,8 +228,7 @@ class StockDataFetcher:
         # 2. 获取业绩增长数据（暂时返回None，后续可通过web_crawler实现）
         # 保留为None，避免使用不可靠的API
 
-        # 3. 获取行情源估值指标。ROE 不再由 PB/PE 伪造；完整画像由
-        # InstrumentAuditService 使用财报利润和平均净资产计算。
+        # 3. 获取行情源估值指标。ROE 不再由 PB/PE 伪造。
         valuation_data = self._fetch_valuation_from_web_crawler(stock_code)
         if valuation_data:
             pe = valuation_data.get("pe_ratio")

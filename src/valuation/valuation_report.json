@@ -4,17 +4,22 @@
   "additionalProperties": false,
   "required": ["op"],
   "properties": {
-    "op": {"enum": ["prepare", "find", "resend_preview", "confirm_send"]},
+    "op": {"enum": ["read", "prepare", "find", "resend_preview", "confirm_send"]},
+    "original": {"type": "boolean"},
+    "offset": {"type": "integer", "minimum": 0},
     "snapshot_id": {"type": "string", "minLength": 1},
     "symbol": {"type": "string", "minLength": 1},
     "report_id": {"type": "string", "minLength": 1},
     "include_html": {"type": "boolean", "default": false},
     "confirmation_token": {"type": "string", "minLength": 1}
   },
+  "if": {"required": ["original"]},
+  "then": {"properties": {"op": {"const": "prepare"}, "include_html": false}},
   "oneOf": [
-    {"properties": {"op": {"const": "prepare"}, "symbol": false, "report_id": false, "confirmation_token": false}, "required": ["snapshot_id"]},
-    {"properties": {"op": {"const": "find"}, "snapshot_id": false, "report_id": false, "include_html": false, "confirmation_token": false}, "required": ["symbol"]},
-    {"properties": {"op": {"const": "resend_preview"}, "snapshot_id": false, "symbol": false, "confirmation_token": false}, "required": ["report_id"]},
-    {"properties": {"op": {"const": "confirm_send"}, "snapshot_id": false, "symbol": false, "report_id": false, "include_html": false}, "required": ["confirmation_token"]}
+    {"properties": {"op": {"const": "read"}, "symbol": false, "report_id": false, "include_html": false, "confirmation_token": false}, "required": ["snapshot_id"]},
+    {"properties": {"offset": false, "op": {"const": "prepare"}, "symbol": false, "report_id": false, "confirmation_token": false}, "required": ["snapshot_id"]},
+    {"properties": {"offset": false, "op": {"const": "find"}, "snapshot_id": false, "report_id": false, "include_html": false, "confirmation_token": false}, "required": ["symbol"]},
+    {"properties": {"offset": false, "op": {"const": "resend_preview"}, "snapshot_id": false, "symbol": false, "confirmation_token": false}, "required": ["report_id"]},
+    {"properties": {"offset": false, "op": {"const": "confirm_send"}, "snapshot_id": false, "symbol": false, "report_id": false, "include_html": false}, "required": ["confirmation_token"]}
   ]
 }

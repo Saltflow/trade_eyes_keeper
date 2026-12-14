@@ -26,45 +26,6 @@ def _make_notifier():
     )
 
 
-def _make_report(
-    group="a_share",
-    total_return=15.0,
-    excess_return=10.0,
-    max_drawdown=-5.0,
-    sharpe_ratio=1.2,
-    composition=None,
-    quarterly_holdings=None,
-    benchmark_returns=None,
-    benchmark_win_rates=None,
-    weekly_nav_ohlc=None,
-    final_holdings=None,
-):
-    from src.strategy import EvaluationReport
-
-    return EvaluationReport(
-        group=group,
-        engine_name="percentile",
-        strategy_label="分位评分",
-        timestamp="2026-01-01T00:00:00",
-        total_return=total_return,
-        excess_return=excess_return,
-        max_drawdown=max_drawdown,
-        sharpe_ratio=sharpe_ratio,
-        trade_count=8,
-        avg_cash_pct=30.0,
-        benchmark_returns=benchmark_returns or {"risk_free": 1.0, "510300": 5.0},
-        benchmark_win_rates=benchmark_win_rates or {"risk_free": 70.0, "510300": 55.0},
-        composition=composition or ["601088"],
-        quarterly_holdings=quarterly_holdings or [],
-        weekly_nav_ohlc=weekly_nav_ohlc or {},
-        final_asset=108000.0,
-        final_cash=68000.0,
-        final_holdings_value=40000.0,
-        final_position_pct=37.04,
-        final_holdings=final_holdings or [],
-    )
-
-
 class TestDailyModeEmail:
     def test_daily_mode_hides_alert_section(self):
         notifier = _make_notifier()
@@ -141,25 +102,6 @@ class TestDailyModeEmail:
 
     def test_daily_email_omits_weekly_nav_and_hides_holdings(self):
         notifier = _make_notifier()
-        position = {
-            "code": "601728",
-            "shares": 1000,
-            "cost": 10.0,
-            "price": 12.0,
-            "value": 12000,
-            "pnl": 2000,
-            "pnl_pct": 20.0,
-        }
-        _make_report(
-            weekly_nav_ohlc={
-                "labels": ["2026-W01", "2026-W02"],
-                "open": [100000.0, 100500.0],
-                "high": [101000.0, 101500.0],
-                "low": [99000.0, 100000.0],
-                "close": [100500.0, 101000.0],
-            },
-            final_holdings=[position],
-        )
         html = notifier._build_email_body(pd.DataFrame())
 
         assert "周 NAV 箱线图" not in html

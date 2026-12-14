@@ -6,7 +6,6 @@ from unittest.mock import Mock
 import pytest
 
 from src.data.dataset_catalog import DatasetCatalog
-from src.interactive.assistant.research import ResearchRunner
 from src.interactive.assistant.service import FeishuAssistant
 from src.interactive.assistant.store import ProposalStore
 
@@ -64,7 +63,6 @@ def catalog_bot(tmp_path):
         Mock(return_value=(True, "ok")),
         project_root=tmp_path,
         configuration=Mock(),
-        research=ResearchRunner(tmp_path, {"stock_data_auto_backfill": False}),
         client=Mock(),
         store=ProposalStore(tmp_path / "bot.sqlite3"),
         start_workers=False,
@@ -95,27 +93,9 @@ def test_bot_discovers_and_reads_a_nondefault_dataset(catalog_bot):
     assert files["total"] >= 4
     assert files["items"][0]["file_id"]
     selected = bot.call_tool(
-        "chat",
-        "owner",
-        "query_research_data",
-        {
-            "codes": ["000001"],
-            "dataset_id": dataset_id,
-        },
+        "chat", "owner", "get_dataset_details", {"dataset_id": dataset_id}
     )
     assert selected["dataset_id"] == dataset_id
-    assert selected["instruments"][0]["market"]["rows"] == 1
-    assert selected["instruments"][0]["fundamentals"]["statements"] == 1
-    assert selected["completeness_checked"] is False
-    default = bot.call_tool(
-        "chat",
-        "owner",
-        "query_research_data",
-        {
-            "codes": ["000001"],
-        },
-    )
-    assert default["instruments"][0]["market"]["status"] == "missing"
     bot.configuration.apply.assert_not_called()
     bot.send_file = Mock()
     docs = bot.call_tool(
@@ -128,50 +108,6 @@ def test_bot_discovers_and_reads_a_nondefault_dataset(catalog_bot):
     )
     assert docs["total"] >= 1
     bot.send_file.assert_not_called()
-
-
-def test_stock_fundamental_tool_searches_indexed_dataset_without_dataset_prompt(catalog_bot):
-    bot, _catalog, dataset_id, _before = catalog_bot
-    result = bot.call_tool(
-        "chat", "owner", "query_stock_fundamentals", {"code": "000001"}
-    )
-    assert result["searched_all_indexed_datasets"] is True
-    assert result["datasets_checked"] == 1
-    assert result["selected"]["dataset_id"] == dataset_id
-    assert result["selected"]["status"] == "available"
-    assert result["selected"]["statement_count"] == 1
-    assert result["selected"]["price_date"] == "2024-01-02"
-    metrics = result["selected"]["metrics"]
-    assert "roe_ttm" in metrics and "pb" in metrics
-    json.dumps(result)
-    schema_names = {
-        row["function"]["name"] for row in bot.tool_schema()
-    }
-    assert {"query_stock_fundamentals", "search_web"} <= schema_names
-
-
-def test_stock_lookup_distinguishes_reference_code_metadata_from_market_data(
-    catalog_bot,
-):
-    bot, catalog, _dataset_id, _before = catalog_bot
-    metadata = bot.root / "data/reference_universe/reference_batches/2026/codes/600150.json"
-    metadata.parent.mkdir(parents=True)
-    metadata.write_text(json.dumps({"code": "600150", "name": "示例公司"}), encoding="utf-8")
-    catalog.build()
-
-    result = bot.research.query_stock_fundamentals("600150")
-
-    assert result["selected"] is None
-    assert result["datasets_checked"] == 1
-    assert result["dataset_results"][0]["status"] == "reference_metadata_only"
-    assert result["matched_file_inventory"] == [
-        {
-            "dataset_id": result["dataset_results"][0]["dataset_id"],
-            "relative_path": "data/reference_universe/reference_batches/2026/codes/600150.json",
-            "kind": "metadata",
-            "extension": ".json",
-        }
-    ]
 
 
 def test_model_dataset_pages_keep_paths_once_and_fit_conversation_budget(catalog_bot):

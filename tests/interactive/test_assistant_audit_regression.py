@@ -1,7 +1,6 @@
 """Regression checks for structured redaction and persistent turn diagnostics."""
 
 import json
-import threading
 from unittest.mock import Mock
 
 import pytest
@@ -26,27 +25,17 @@ def service(tmp_path, real_pi_bridge):
     value.stop()
 
 
-def test_research_result_redaction_does_not_corrupt_serialized_json(service, tmp_path):
-    item = service.store.create("research", "chat", "owner", {"job_dir": str(tmp_path)})
-    service.store.activate(item["id"])
-    item = service.store.claim(item["id"], "chat", "owner")
-    service.research.run.return_value = {
-        "status": "completed",
-        "summary": "Generated script correctly rejected password=unknown-secret",
+def test_result_redaction_does_not_corrupt_serialized_json(service):
+    result = service.redact_value({
+        "status": "failed",
+        "summary": "Request rejected password=unknown-secret",
         "artifacts": [],
-        "exit_code": 0,
-    }
-    service._jobs.put((item, threading.Event()))
-    worker = threading.Thread(target=service._research_worker, daemon=True)
-    worker.start()
-    service._jobs.join()
-    service._stop.set()
-    worker.join(2)
-    saved = service.store.get(item["id"], "chat", "owner")
-    assert saved["status"] == "succeeded"
-    assert "unknown-secret" not in json.dumps(saved["result"])
-    assert saved["result"]["artifacts"] == []
-    assert saved["result"]["exit_code"] == 0
+        "exit_code": 1,
+    })
+    saved = json.loads(json.dumps(result))
+    assert "unknown-secret" not in saved["summary"]
+    assert saved["artifacts"] == []
+    assert saved["exit_code"] == 1
 
 
 def test_document_json_remains_parseable_when_it_describes_credential_settings(service):

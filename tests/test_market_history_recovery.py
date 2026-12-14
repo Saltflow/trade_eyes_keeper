@@ -4,8 +4,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.data.backtest_data import validate_market_bundle
 from src.data.market_history import BaostockMarketHistoryProvider, CorporateAction
+from src.data.market_validation import validate_market_bundle
 from src.data.price_adjustments import apply_disclosed_adjustments
 from src.data.tencent_market_history import TencentMarketHistoryProvider
 

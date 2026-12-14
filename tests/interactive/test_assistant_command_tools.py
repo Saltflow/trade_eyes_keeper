@@ -155,7 +155,7 @@ def test_schedule_tool_uses_existing_preview_without_enabling_reports(tools):
         )
     )
     with pytest.raises(ValueError, match="trigger_manage"):
-        prepare_command(tools.project_root, tools, "/schedule daily 20:00")
+        prepare_command(tools.project_root, "/schedule daily 20:00")
     assert raw(tools)["scheduler"]["run_time"] == "19:00"
     assert raw(tools)["scheduler"] == {
         "daily_enabled": False,
@@ -294,9 +294,9 @@ def test_natural_management_uses_real_pi_tool_loop_without_model_payment(
 
 def test_command_errors_and_native_add_share_the_same_guard(tools, monkeypatch):
     with pytest.raises(ValueError):
-        prepare_command(tools.project_root, tools, "/list\n/save")
+        prepare_command(tools.project_root, "/list\n/save")
     with pytest.raises(ValueError):
-        prepare_command(tools.project_root, tools, "/optimize")
+        prepare_command(tools.project_root, "/optimize")
     from src.interactive.commands import handlers
 
     monkeypatch.setattr(

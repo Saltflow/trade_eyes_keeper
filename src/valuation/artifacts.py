@@ -15,7 +15,8 @@ from .snapshots import utcnow
 
 # Manual archive policy, Pi/XBorder §4.2, 2026-12-13. P2 evidence is independent.
 RETENTION = timedelta(days=90)
-MARKDOWN_TEMPLATES = (reference.SCHEMA, funds.TEMPLATE)
+NATIVE_STOCK = "xborder.stock.markdown/1"
+MARKDOWN_TEMPLATES = (reference.SCHEMA, funds.TEMPLATE, NATIVE_STOCK)
 FILES = {
     "report.md",
     "report.html",

@@ -55,7 +55,6 @@ def make_bot(tmp_path):
             capabilities=capabilities,
             start_workers=False,
         )
-        bot.research.query_stock_fundamentals.return_value = {}
         bots.append(bot)
         return bot
 
@@ -696,7 +695,7 @@ def _oil_turn(bot, message, text, args, sender="sender"):
 
 def test_assumption_bridge(make_bot, real_pi_bridge, monkeypatch):
     bot = make_bot()
-    check = Mock()
+    check = Mock(return_value="f4b0c06a44113ed7")
     monkeypatch.setattr(bot.valuation.runner, "check_capabilities", check)
     ambiguous = _oil_turn(bot, "oil-a", "油价50的时候告诉我00883的估值", OIL)
     assert ambiguous["state"] == "needs_clarification"

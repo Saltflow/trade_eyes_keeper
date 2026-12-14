@@ -2,13 +2,12 @@ from __future__ import annotations
 
 import json
 import re
-from datetime import date, timedelta
+from datetime import date
 
 import numpy as np
 import pandas as pd
 import pytest
 
-import main
 from src.data.market_history import (
     CorporateAction,
     MarketHistoryProvider,
@@ -360,45 +359,6 @@ def test_a_share_rejects_yahoo_dividend_without_causal_publication_date():
     assert corporate_action_issues(fallback.bundle.actions) == (
         "cash dividend lacks causal publication date: 601398 2020-01-02",
     )
-
-
-def test_optimizer_preflight_excludes_bad_bundle_without_mutating_symbol_pool(
-    tmp_path,
-):
-    today = pd.Timestamp.now().normalize().date()
-    dates = (
-        (today - timedelta(days=3100)).isoformat(),
-        (today - timedelta(days=1)).isoformat(),
-    )
-    store = PointInTimeMarketStore(tmp_path)
-    store.write(_bundle("GOOD", dates=dates))
-    store.write(
-        _bundle(
-            "BAD",
-            dates=dates,
-            actions=[
-                CorporateAction(
-                    code="BAD",
-                    action_type="adjustment_factor_change",
-                    ex_date=today - timedelta(days=100),
-                    raw_adjustment_factor=0.8,
-                    source="baostock_adjust_factor",
-                )
-            ],
-        )
-    )
-    config = {"point_in_time_data": {"output_dir": str(tmp_path)}}
-    codes = ["GOOD", "BAD"]
-
-    bundles, errors = main._load_backtest_market_bundles_with_errors(
-        config,
-        codes,
-        3102,
-    )
-
-    assert codes == ["GOOD", "BAD"]
-    assert set(bundles) == {"GOOD"}
-    assert errors and errors[0].startswith("BAD: unresolved corporate action factor")
 
 
 def test_a_share_partial_history_survives_fallback_failure():

@@ -79,7 +79,7 @@ TRIGGER_PROMPT = """
 personal_monitor仅保留持仓事实及历史记录；普通提醒、投资条件和到期事件使用trigger_manage触发已有报告链路。
 估值线只能走专用预览确认，禁止用普通规则、报告申请或命令替代。
 触发通知只有这一种设计：完整报告按notification配置向全部启用渠道投递，不能创建仅会话消息的提醒，也不能让用户二选一。
-报表类型只有daily、brief、optimize三种；daily/brief生效，optimize仅预留且禁止创建执行任务。
+报表类型只有 daily 和 brief。
 未明确报告类型的资金到期、条件或定时事件默认daily，明确要求简报时用brief；不得创建独立提醒动作。
 先用catalog查询真实字段。条件支持递归all/any及field/op/value/max_age_seconds，禁止代码表达式。
 数值遵循catalog.unit：percent_0_100字段的5%=5，ratio_0_1字段的5%=0.05；未知单位不能自行换算。
@@ -196,8 +196,8 @@ def trigger_tool_schema() -> list[dict]:
                                         "properties": {
                                             "kind": {
                                                 "type": "string",
-                                                "enum": ["daily", "brief", "optimize"],
-                                                "description": "daily/brief调用现有报告链路；optimize仅预留，尚未启用。",
+                                                "enum": ["daily", "brief"],
+                                                "description": "daily 和 brief 调用现有报告链路。",
                                             },
                                             "payload": {
                                                 "type": "object",
@@ -523,14 +523,12 @@ class TriggerTools:
             value.setdefault("actions", [{"kind": "daily"}])
         actions = value.get("actions")
         if not isinstance(actions, list) or not 1 <= len(actions) <= 10:
-            raise ValueError("请提供1至10个daily或brief报告动作；optimize仅预留")
+            raise ValueError("请提供1至10个daily或brief报告动作")
         for action in actions:
             if not isinstance(action, dict) or set(action) - {"kind", "payload"}:
                 raise ValueError("动作仅允许kind和payload")
-            if action.get("kind") == "optimize":
-                raise ValueError("optimize仅预留，尚未启用；当前只能创建daily或brief")
             if action.get("kind") not in {"brief", "daily"}:
-                raise ValueError("动作必须是daily或brief；optimize仅预留")
+                raise ValueError("动作必须是daily或brief")
             payload = action.setdefault("payload", {})
             if not isinstance(payload, dict):
                 raise TypeError("动作payload必须是对象")
@@ -1062,7 +1060,6 @@ class TriggerTools:
         kinds = {
             "brief": "简报（完整监控池）",
             "daily": "日报（完整监控池）",
-            "optimize": "优化报告（预留，未启用）",
         }
         actions = "、".join(
             kinds.get(item["kind"], "历史动作（不再执行）") for item in spec["actions"]
@@ -1086,7 +1083,7 @@ class TriggerTools:
             ):
                 recent = recent.replace("已送达", "已发送", 1)
         else:
-            names = {"brief": "简报", "daily": "日报", "optimize": "优化报告（预留）"}
+            names = {"brief": "简报", "daily": "日报"}
             parts = []
             for item in action_results:
                 name = names.get(item["kind"], "历史动作")

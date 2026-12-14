@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-CI/CD Deployment Script for Stock Quantitative System
+CI/CD Deployment Script for Trade Eyes Keeper
 
 用法:
   python ci_cd_deploy.py                    # 部署（git push + SSH验证）
@@ -462,8 +462,8 @@ def _pre_deploy_checks(dry_run):
         sys.executable, "-c",
         "import importlib,sys; "
         "[importlib.import_module(m) for m in "
-        "['src.search.config','src.search.artifacts',"
-        "'src.backtest.engine','src.strategy.api',"
+        "['src.core.reference_config','src.interactive.assistant.service',"
+        "'src.triggers.runtime','src.triggers.announcement_runtime',"
         "'src.notification.manager','src.core.runtime_service']]; "
         "print('OK')",
         timeout=15,
@@ -499,12 +499,11 @@ def _pre_deploy_checks(dry_run):
     # 3. Core main-path and notification tests (no LLM).
     _info("Running core main-path and notification tests...")
     ok, out, err = _run_workspace_pytest(
-        "tests/test_portfolio_strategy.py",
+        "tests/test_scope_boundary.py",
         "tests/test_import_smoke.py",
-        "tests/test_cash_tier_trade_plan.py",
-        "tests/test_backtest_recovery.py",
-        "tests/test_make_signals.py",
-        "tests/test_score_engine.py",
+        "tests/test_market_history_recovery.py",
+        "tests/test_fixed_report_retirement.py",
+        "tests/interactive/test_command_parser.py",
         "tests/test_email_daily_mode.py",
         "tests/test_telegram_notifier.py",
         "tests/test_vanguard_identity_cache.py",
@@ -554,12 +553,13 @@ def _build_execution_config_validation_command() -> str:
 from pathlib import Path
 try:
     from src.core.config_store import load_config
-    from src.search.config import get_execution_config
+    from src.core.reference_config import load_reference_profile
     for filename in ("config/config.yaml", "config/optimizer_constraints.yaml"):
         if not Path(filename).is_file():
             raise ValueError("configuration file not found: " + filename)
-    load_config("config/config.yaml")
-    get_execution_config("config/optimizer_constraints.yaml")
+    config = load_config("config/config.yaml")
+    for market in ("a_share", "hk", "us"):
+        load_reference_profile(market, config, "config/optimizer_constraints.yaml")
 except Exception as exc:
     print("[EXECUTION_CONFIG_ERROR] " + str(exc), file=sys.stderr)
     sys.exit(1)

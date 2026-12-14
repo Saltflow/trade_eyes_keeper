@@ -991,12 +991,11 @@ def test_approximate_notice_requires_record_cash_and_issuer(changed):
 
 
 @pytest.mark.parametrize("notice_url", [OFFICIAL_URL, OFFICIAL_URL + "?file=20240301"])
-def test_long_notice_diagnostic_survives_backtest_readiness(
+def test_long_notice_diagnostic_survives_price_adjustment(
     monkeypatch, tmp_path, notice_url
 ):
     import pandas as pd
 
-    from src.data import backtest_data
     from src.data.market_history import PriceHistoryBundle
     from src.data.price_adjustments import apply_disclosed_adjustments
 
@@ -1011,48 +1010,13 @@ def test_long_notice_diagnostic_survives_backtest_readiness(
     source = _picc_rmb_only()
     raw = PriceHistoryBundle(code="01339", prices=pd.DataFrame(), actions=[])
 
-    def fetch(code, start, end):
-        actions = provider.refine([source])
-        assert actions[0].published_at is None
-        return apply_disclosed_adjustments(raw, actions, evidence="official HKEX")
-
-    class Store:
-        def __init__(self, root):
-            pass
-
-        def read(self, code):
-            return None
-
-        def write(self, bundle):
-            pytest.fail("Unverified actions must never be cached")
-
-    monkeypatch.setattr(backtest_data, "PointInTimeMarketStore", Store)
-    monkeypatch.setattr(
-        backtest_data,
-        "MarketHistoryProvider",
-        lambda config: SimpleNamespace(fetch=fetch),
-    )
-    monkeypatch.setattr(
-        backtest_data,
-        "resolve_market_data_cutoff",
-        lambda code, end, **kw: SimpleNamespace(effective_end=end, as_dict=dict),
-    )
-    result = backtest_data.prepare_backtest_data(
-        {"point_in_time_data": {"output_dir": str(tmp_path)}},
-        ["01339"],
-        date(2020, 1, 1),
-        date(2020, 11, 3),
-        purpose="interactive_backtest",
-    )
-    assert not result.ready
-    assert result.bundles == {}
-    assert result.fetched_codes == []
-    assert "unresolved corporate action factor" in result.issues[0].reason
-    assert notice_url in result.issues[0].reason
-    assert result.issues[0].category == "corporate_action_evidence_missing"
-    assert "hkex_cash_evidence_unavailable=" in result.issues[0].reason
-    assert "32-page evidence limit" in result.issues[0].reason
-    assert result.issues[0].reason.endswith(result.fetch_attempts[-1].reason)
+    actions = provider.refine([source])
+    assert actions[0].published_at is None
+    with pytest.raises(ValueError, match="unresolved corporate action factor") as exc:
+        apply_disclosed_adjustments(raw, actions, evidence="official HKEX")
+    assert notice_url in str(exc.value)
+    assert "hkex_cash_evidence_unavailable=" in str(exc.value)
+    assert "32-page evidence limit" in str(exc.value)
     assert source.published_at is None
 
 

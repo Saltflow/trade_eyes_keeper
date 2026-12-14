@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
+import stat
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
@@ -17,6 +18,27 @@ from ...data.dataset_catalog import (
     eligibility_reason,
 )
 from .data_tools import MAX_BYTES, _safe, paginate_rows
+
+def _safe_path(path: Path, root: Path, *, regular: bool = False) -> Path:
+    """Reject symlink/junction escapes, including links in ancestor directories."""
+    root = root.absolute()
+    path = path.absolute()
+    try:
+        path.relative_to(root)
+        path.resolve().relative_to(root.resolve())
+    except ValueError as exc:
+        raise ValueError("report path escapes its managed root") from exc
+    for item in (path, *path.parents):
+        if item.is_symlink() or (
+            item.exists() and getattr(item.lstat(), "st_file_attributes", 0) & 0x400
+        ):
+            raise ValueError("report paths cannot use symbolic links or junctions")
+        if item == root:
+            break
+    if regular and (not path.is_file() or not stat.S_ISREG(path.stat().st_mode)):
+        raise ValueError("report input/artifact must be a regular file")
+    return path
+
 
 # Interactive local parsing budget, not a financial/model policy. Refuse (never
 # clip) PDFs above 200 pages or this text bound. Parsed JSON keeps text twice;
@@ -234,7 +256,7 @@ class ReportTools:
                 continue
             try:
                 if private_attachment:
-                    from .research import _safe_path
+
 
                     checked = _safe_path(path, self.root, regular=True)
                     if checked.stat().st_nlink != 1:
@@ -289,7 +311,7 @@ class ReportTools:
 
     def _attachment(self, data_id):
         """Resolve only receipt-pinned bytes after authenticating this caller."""
-        from .research import _safe_path
+
 
         match = re.fullmatch(r"report_artifact:([^:]{1,128}):([0-9a-f]{64})", data_id)
         if match is None:
@@ -311,7 +333,7 @@ class ReportTools:
     def _attachment_cache(self, path, digest):
         from ...data_hub.parsing import ParsedCache
         from ...data_hub.pdf import read_pdf_material
-        from .research import _safe_path
+
 
         # Reuse the existing content-addressed parser inside the private archive.
         # Never register the attachment or its text in the public material store.
@@ -386,7 +408,7 @@ class ReportTools:
         from ...data_hub.materials import DataHub
         from ...platform_composition import authority_for
         from .data_tools import _read_evidence_rows, read_path
-        from .research import _safe_path
+
 
         path, linked = self._attachment(data_id)
         if (

@@ -507,13 +507,13 @@ def estimated_bundle(action, start, end, *, code="00700", close=100.0):
 def estimate_execution(monkeypatch):
     from types import SimpleNamespace
 
-    import src.search.config
+    import src.core.reference_config
 
     execution = SimpleNamespace(withholding_rates={"hk": 0.20}, commission_rate=0.005)
     monkeypatch.setattr(
-        src.search.config,
-        "get_market_optimizer_config",
-        lambda market, config: SimpleNamespace(execution=execution),
+        src.core.reference_config,
+        "load_reference_profile",
+        lambda market, config: execution,
     )
 
 
@@ -572,8 +572,8 @@ def test_authorized_stock_connect_estimate_keeps_actual_receipt_unknown(monkeypa
 
 
 def test_stock_connect_tiered_cash_uses_no_us_price_or_fake_delivery(monkeypatch):
-    from src.backtest.in_kind import tiered_allocation
     from src.data.in_kind_estimation import resolve_in_kind_estimates
+    from src.data.in_kind_ledger import tiered_allocation
 
     estimate_execution(monkeypatch)
     action = declaration("tme_declaration", date(2018, 12, 13), date(2018, 12, 28))
@@ -724,19 +724,17 @@ def test_changed_lag_rejects_cache_even_when_this_event_dates_and_prices_are_sam
 def test_changed_execution_tax_rejects_old_cache_without_a_price_change(monkeypatch):
     from types import SimpleNamespace
 
-    import src.search.config
+    import src.core.reference_config
     from src.data.in_kind_estimation import validate_cached_in_kind_estimates
 
     bundle, config = cached_nominee_estimate(monkeypatch)
     original = bundle.actions[0].json()
     monkeypatch.setattr(
-        src.search.config,
-        "get_market_optimizer_config",
+        src.core.reference_config,
+        "load_reference_profile",
         lambda market, config: SimpleNamespace(
-            execution=SimpleNamespace(
-                withholding_rates={"hk": 0.10},
-                commission_rate=0.005,
-            )
+            withholding_rates={"hk": 0.10},
+            commission_rate=0.005,
         ),
     )
     with pytest.raises(ValueError, match="estimated policy changed; reprepare"):

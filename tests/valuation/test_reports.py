@@ -387,3 +387,32 @@ def test_no_preview_activation_on_failed_thumbnail(service, archived):
             "r",
         )
     assert "未激活" in bot._reply.call_args.args[1]
+
+
+def test_native_report_read_is_bounded_private_and_never_sends(service, monkeypatch):
+    monkeypatch.setattr("src.valuation.reports.REPORT_PAGE_CHARS", 2)
+    args = {"op": "read", "snapshot_id": service.key}
+    first = service.query("chat", "alice", "read", args, "r")["data"]
+    assert first["next_offset"] == 2
+    assert len(first["markdown"]) == 2
+    assert first["identity"]["symbol"] == "601318.SS"
+    second = service.query("chat", "alice", "next", dict(args, offset=2), "r")["data"]
+    assert second["offset"] == 2
+    assert second["report_sha256"] == first["report_sha256"]
+    with pytest.raises(Rejected, match="snapshot_invalid"):
+        service.query("chat", "bob", "read", args, "r")
+    for key in ("include_html", "confirmation_token", "report_id"):
+        assert not VALIDATOR.is_valid({**args, key: True})
+    assert not VALIDATOR.is_valid({"op": "prepare", "snapshot_id": service.key, "offset": 1})
+    service.transport.assert_not_called()
+
+
+def test_native_stock_preview_is_the_validated_markdown(service):
+    response = prepare(service, original=True)
+    assert response["state"] == "requires_confirmation"
+    data = response["data"]
+    assert [item["name"] for item in data["attachments"]] == ["report.md"]
+    _, files, _ = service.archive.read(SCOPE, data["report_id"])
+    assert files["report.md"] == (service.jobs.runner.root / service.key / "report.md").read_bytes()
+    assert not VALIDATOR.is_valid(dict(op="prepare", original=True, include_html=True, snapshot_id=service.key))
+    service.transport.assert_not_called()

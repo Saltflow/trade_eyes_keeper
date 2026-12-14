@@ -64,9 +64,9 @@ def _resolve_current_policy(
         raise ValueError("unsupported in-kind estimation account profile")
     if policy.get("disposal_policy") not in {"hold", "sell_on_delivery"}:
         raise ValueError("unsupported in-kind estimated disposal policy")
-    from ..search.config import get_market_optimizer_config
+    from ..core.reference_config import load_reference_profile
 
-    execution = get_market_optimizer_config("hk", config).execution
+    execution = load_reference_profile("hk", config)
     tax = float(execution.withholding_rates.get("hk", policy["withholding_rate"]))
     commission = float(execution.commission_rate)
     if not 0 <= tax < 1 or not 0 <= commission < 1:

@@ -1,6 +1,5 @@
 """Typed instrument profiles and point-in-time fundamental auditing."""
 
-from .audit import InstrumentAuditService
 from .models import (
     CompanyFundamentals,
     FinancialStatementSnapshot,
@@ -21,7 +20,6 @@ __all__ = [
     "FundProfile",
     "GrowthMetric",
     "InstrumentAuditReport",
-    "InstrumentAuditService",
     "InstrumentProfile",
     "InstrumentType",
     "MetricStatus",

@@ -29,7 +29,7 @@ DOCUMENT_COUNTS_NOTICE = (
     "available仅表示有已登记内容，可能只有文字或JSON，绝不代表PDF与文字齐备。"
     "documents_with_pdf/text/pdf_and_text分别按文档去重统计实际存在的PDF、文字、二者配对；"
     "同一文档的多个文件或来源不重复计数。缺口维度可重叠，不可相加。"
-    "缺PDF不自动等于不能回测；回测就绪须由实际策略数据合同验证。"
+    "资料是否完整需按原件、文字和时间覆盖分别核对。"
 )
 DATA_EXTENSIONS = {
     ".csv",

@@ -13,7 +13,7 @@ from jsonschema import Draft202012Validator
 
 from ..core.execution import JobSpec, ModuleDisabled, RunResult
 from . import FOREGROUND_SECONDS, TIMEOUT_SECONDS, Rejected, funds, reference
-from .artifacts import MARKDOWN_TEMPLATES, Archive, attachments, encode, sha
+from .artifacts import MARKDOWN_TEMPLATES, NATIVE_STOCK, Archive, attachments, encode, sha
 from .contracts import result
 from .identity import fund_product, resolve
 from .report_view import build_view
@@ -26,6 +26,8 @@ RENDER = "valuation.render"
 SEND = "valuation.send"
 # Pi/XBorder §2.6 (2026-12-13), starts only after the host displays the proposal.
 TTL = timedelta(minutes=15)
+# One bounded tool response. Expose continuation so omitted material is explicit.
+REPORT_PAGE_CHARS = 6000
 
 
 def scope_for(chat: str, sender: str) -> str:
@@ -90,7 +92,12 @@ class Reports:
                     from .renderer import render
 
                     view = build_view(context.run_id, snapshot, **inputs)
-                    render(view, folder, deadline, context.cancel_event.is_set)
+                    if payload.get("original"):
+                        view["template_version"] = NATIVE_STOCK
+                        view["summary"] = "XBorder 原版 Markdown\n" + view["summary"]
+                        (folder / "report.md").write_bytes(inputs["markdown"].encode())
+                    else:
+                        render(view, folder, deadline, context.cancel_event.is_set)
                 timing = {
                     "input_seconds": fetched - start,
                     "render_seconds": time.monotonic() - fetched,
@@ -127,6 +134,39 @@ class Reports:
         if not VALIDATOR.is_valid(args):
             raise Rejected("invalid_request", "parse")
         op = args["op"]
+        if op == "read":
+            inputs = {}
+            snapshot = _validate_snapshot(self.jobs, scope, args["snapshot_id"], inputs)
+            text = inputs["markdown"]
+            start = args.get("offset", 0)
+            if type(start) is not int or not 0 <= start < len(text):
+                raise Rejected("invalid_request", "parse")
+            end = min(start + REPORT_PAGE_CHARS, len(text))
+            headings = []
+            cursor = 0
+            for line in text.splitlines(keepends=True):
+                if line.startswith(("## ", "### ")) and len(headings) < 48:
+                    headings.append({"offset": cursor, "heading": line.strip()[:120]})
+                cursor += len(line)
+            return result(
+                request,
+                "ready",
+                {
+                    "snapshot_id": args["snapshot_id"],
+                    "identity": snapshot["identity"],
+                    "quote_as_of": snapshot["quote_as_of"],
+                    "producer_version": snapshot["producer_version"],
+                    "currency": snapshot["currency"],
+                    "gaps": snapshot["gaps"],
+                    "report_sha256": sha(text.encode()),
+                    "offset": start,
+                    "next_offset": end if end < len(text) else None,
+                    "total_chars": len(text),
+                    "sections": headings,
+                    "markdown": text[start:end],
+                },
+                warnings=snapshot["warnings"],
+            )
         if op == "confirm_send":
             if not digest or sha(args["confirmation_token"].encode()) != digest:
                 raise Rejected("confirmation_required", "permission")
@@ -147,6 +187,7 @@ class Reports:
             "message": message,
             "snapshot_id": args["snapshot_id"],
             "include_html": html,
+            "original": args.get("original", False),
         }
         try:
             run = self.runtime.submit(

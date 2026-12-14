@@ -1,4 +1,4 @@
-"""Evidence admission and real Pi execution for factual research answers."""
+"""Evidence admission and real Pi execution for archived evidence."""
 
 import json
 import threading
@@ -11,7 +11,7 @@ from src.interactive.assistant.harness import ConversationHarness
 from src.interactive.assistant.settings import AssistantSettings
 
 
-def tool(name="search_web"):
+def tool(name="data_search"):
     return {
         "type": "function",
         "function": {
@@ -27,7 +27,7 @@ def tool(name="search_web"):
     }
 
 
-def request(name="search_web"):
+def request(name="data_search"):
     return {
         "role": "assistant",
         "content": "",
@@ -45,7 +45,7 @@ def request(name="search_web"):
     }
 
 
-def answer(text="有来源的分析"):
+def answer(text="已查到公告原文"):
     return {"role": "assistant", "content": text, "reasoning_content": "已核对。"}
 
 
@@ -60,7 +60,7 @@ def harness(root, replies):
 
 def run(instance, invoke, audit, *, evidence_ready=False, require_retrieval=True):
     return instance.run(
-        [{"role": "user", "content": "查询最新公告并分析"}],
+        [{"role": "user", "content": "查询已归档的公告"}],
         [tool(), tool("repository_map")],
         invoke,
         audit,
@@ -75,9 +75,9 @@ def test_unsupported_answer_is_withheld_until_real_retrieval(tmp_path, real_pi_b
     bot, client = harness(tmp_path, [answer("未经检索的结论"), request(), answer()])
     invoke = Mock(return_value={"results": [{"url": "https://example.test/source"}]})
     audit = Mock()
-    assert run(bot, invoke, audit) == "有来源的分析"
+    assert run(bot, invoke, audit) == "已查到公告原文"
     assert client.complete.call_count == 3
-    invoke.assert_called_once_with("search_web", {"query": "evidence"})
+    invoke.assert_called_once_with("data_search", {"query": "evidence"})
     assert any(c.args[0] == "retrieval_required" for c in audit.call_args_list)
     assert audit.call_args_list[0].args == ("harness_start", {"backend": "pi"})
     assert bot._process is None
@@ -108,12 +108,12 @@ def test_failed_search_is_given_back_to_model_for_limited_answer(
     tmp_path, real_pi_bridge
 ):
     bot, client = harness(tmp_path, [request(), answer("检索失败，无法核实最新公告。")])
-    assert run(bot, Mock(side_effect=RuntimeError("HTTP 503")), Mock()) == (
+    assert run(bot, Mock(side_effect=RuntimeError("archive unavailable")), Mock()) == (
         "检索失败，无法核实最新公告。"
     )
     messages = client.complete.call_args.args[0]
     assert any("实际尝试和失败" in m.get("content", "") for m in messages)
-    assert any(m["role"] == "tool" and "503" in m["content"] for m in messages)
+    assert any(m["role"] == "tool" and "archive unavailable" in m["content"] for m in messages)
 
 
 def test_current_prefetched_data_is_analyzed_without_duplicate_lookup(
@@ -121,7 +121,7 @@ def test_current_prefetched_data_is_analyzed_without_duplicate_lookup(
 ):
     bot, client = harness(tmp_path, [answer()])
     invoke = Mock()
-    assert run(bot, invoke, Mock(), evidence_ready=True) == "有来源的分析"
+    assert run(bot, invoke, Mock(), evidence_ready=True) == "已查到公告原文"
     assert client.complete.call_count == 1
     invoke.assert_not_called()
 

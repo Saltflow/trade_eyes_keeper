@@ -4,8 +4,6 @@ import base64
 import itertools
 import json
 import os
-import shutil
-import subprocess
 import sys
 import types
 from pathlib import Path
@@ -41,20 +39,27 @@ def test_rejects_paths_outside_explicit_assistant_scope(path):
         deploy.safe_relative_path(path)
 
 
-def test_assistant_sources_and_docker_context_are_allowlisted():
+def test_assistant_sources_are_allowlisted_without_research_images():
     for path in (
         "src/interactive/assistant/service.py",
         "tools/feishu-pi/bridge.mjs",
         "tools/feishu-pi/shared-runtime.mjs",
         "tools/feishu-pi/framing.mjs",
         "src/interactive/feishu_app.py",
-        "docker/feishu-research/Dockerfile",
-        "scripts/check_feishu_research.py",
         "src/data/baostock_access.py",
         "src/data/market_history.py",
         "src/instruments/point_in_time.py",
     ):
         assert deploy.safe_relative_path(path) == path
+    for retired in (
+        "src/interactive/assistant/research.py",
+        "src/interactive/assistant/research_worker.py",
+        "src/interactive/assistant/web_search.py",
+        "docker/feishu-research/Dockerfile",
+        "scripts/check_feishu_research.py",
+    ):
+        with pytest.raises(ValueError):
+            deploy.safe_relative_path(retired)
 
 
 @pytest.fixture
@@ -88,6 +93,16 @@ def candidate(monkeypatch, tmp_path):
     )
     calls.clear()
     return workspace, root, source, manifest, calls
+
+
+def test_changed_assistant_limits_fail_before_remote_access(candidate):
+    _, _, _, manifest, calls = candidate
+    saved = json.loads(manifest.read_text())
+    saved["settings"]["max_tool_calls"] += 1
+    manifest.write_text(json.dumps(saved), encoding="utf-8")
+    with pytest.raises(ValueError, match="reviewed server limits"):
+        deploy.main(["--apply", "--manifest", str(manifest)])
+    assert not calls
 
 
 def test_candidate_root_and_contents_are_bound_in_manifest(candidate):
@@ -264,7 +279,6 @@ def remote(monkeypatch, tmp_path):
             flock=lambda *_: None,
         ),
     )
-    monkeypatch.setattr(shutil, "which", lambda name: "/usr/bin/docker")
     monkeypatch.setattr(
         requests,
         "get",
@@ -274,19 +288,6 @@ def remote(monkeypatch, tmp_path):
         ),
     )
 
-    def docker(args, **kwargs):
-        stdout = (
-            "24.0.4"
-            if "version" in args
-            else json.dumps(
-                [
-                    {"Id": "sha256:" + "a" * 64, "Os": "linux"},
-                ]
-            )
-        )
-        return types.SimpleNamespace(returncode=0, stdout=stdout)
-
-    monkeypatch.setattr(subprocess, "run", docker)
     relative = "src/interactive/assistant/client.py"
     content = b"new\n"
     files = [
@@ -300,13 +301,7 @@ def remote(monkeypatch, tmp_path):
         "mode": "apply",
         "root": str(tmp_path.resolve()),
         "files": files,
-        "settings": {
-            "enabled": True,
-            "model": "deepseek-flash",
-            "docker_image": "trade-eyes-research:local",
-            "cpus": 1,
-            "memory_mb": 768,
-        },
+        "settings": deploy.REVIEWED_SETTINGS.copy(),
         "baseline": {
             "files": {relative: deploy.digest(source.read_bytes())},
             "config_sha256": deploy.digest(
@@ -339,7 +334,7 @@ def test_remote_apply_preserves_unrelated_config_env_and_backs_up(remote, capsys
     assert current["scheduler"] == original["scheduler"]
     assert current["interactive"]["feishu"]["allowed_chat_ids"] == ["*"]
     assert current["interactive"]["feishu"]["assistant"]["timeout_seconds"] == 99
-    assert current["interactive"]["feishu"]["assistant"]["memory_mb"] == 768
+    assert current["interactive"]["feishu"]["assistant"]["max_tool_rounds"] == 16
     assert (root / "config/.env").read_bytes() == credentials
     backup = next((root / "data/deployments").iterdir()) / "backup"
     assert (backup / request["files"][0]["path"]).read_text() == "old\n"

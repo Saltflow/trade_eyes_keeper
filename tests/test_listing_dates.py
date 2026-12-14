@@ -10,7 +10,6 @@ import pandas as pd
 import pytest
 import requests
 
-from src.data.backtest_data import validate_market_bundle
 from src.data.listing_dates import (
     SSE_ELIGIBLE_URL,
     SSE_FUND_QUERY_URL,
@@ -26,6 +25,7 @@ from src.data.listing_dates import (
     _szse_stock,
 )
 from src.data.market_history import PointInTimeMarketStore, PriceHistoryBundle
+from src.data.market_validation import validate_market_bundle
 
 
 def _response(url, *, payload=None, content=b""):

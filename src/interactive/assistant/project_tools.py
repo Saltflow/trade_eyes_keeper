@@ -36,18 +36,15 @@ MATERIAL_TOOLS = frozenset(
         "list_dataset_files",
         "query_dataset_documents",
         "read_dataset_text",
-        "fetch_a_share_report",
         "search_report_text",
-        "search_web",
-        "fetch_web_source",
     }
 )
 GROUPS = (
     "报告与邮件",
     "触发器",
     "持仓与账户",
-    "财务与投研",
-    "资料与联网取证",
+    "XBorder 估值",
+    "资料与归档",
     "项目管理",
 )
 
@@ -61,11 +58,13 @@ def tool_group(name):
         return GROUPS[1]
     if name.startswith("personal_monitor_") or name == "reference_portfolio":
         return GROUPS[2]
+    if name.startswith("valuation_"):
+        return GROUPS[3]
     if name in MATERIAL_TOOLS:
         return GROUPS[4]
     if name in PROJECT_TOOLS:
         return GROUPS[5]
-    return GROUPS[3]
+    raise ValueError(f"unknown tool group for {name}")
 
 
 def tool_allowed(name, capabilities):
@@ -168,7 +167,7 @@ def query_tasks(store, chat, sender, *, readers, source="all", limit=20, offset=
         or offset < 0
     ):
         raise ValueError("invalid task page")
-    if source not in {"all", "proposals", "reports", "triggers", "research"}:
+    if source not in {"all", "proposals", "reports", "triggers"}:
         raise ValueError("unknown task source")
     if source not in {"all", "proposals", *readers}:
         return {

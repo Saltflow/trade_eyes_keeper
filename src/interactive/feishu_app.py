@@ -240,7 +240,7 @@ class FeishuApp:
             }
         from ..notification.feishu_notifier import _build_interactive_card
 
-        card = _build_interactive_card("股票量化助手", text)
+        card = _build_interactive_card("TEK 监控助手", text)
         try:
             response = requests.post(
                 f"{FEISHU_API}/im/v1/messages?receive_id_type=chat_id",

@@ -2,7 +2,6 @@
 
 import json
 import os
-import re
 from datetime import datetime, timezone
 from pathlib import Path
 from unittest.mock import Mock
@@ -62,27 +61,6 @@ def test_each_conversation_includes_business_reading_guide(business_bot, text):
     bot.handle("chat", "owner", text, "guide")
     messages = bot.harness.run.call_args.args[0]
     assert DATA_GUIDE in messages[0]["content"]
-
-
-def test_fundamental_as_of_schema_accepts_and_forwards_a_real_date(business_bot):
-    bot = business_bot(None)
-    schema = next(
-        tool["function"] for tool in bot.tool_schema()
-        if tool["function"]["name"] == "query_stock_fundamentals"
-    )
-    pattern = schema["parameters"]["properties"]["as_of"]["pattern"]
-    assert re.fullmatch(pattern, "2026-11-04")
-    bot.research.query_stock_fundamentals.return_value = {"selected": None}
-    bot.call_tool("chat", "owner", "query_stock_fundamentals", {
-        "code": "BRK.B", "as_of": "2026-11-04",
-    })
-    bot.research.query_stock_fundamentals.assert_called_once_with(
-        "BRK.B", as_of="2026-11-04", dataset_id=None, _allow_backfill=False,
-    )
-    with pytest.raises(ValueError, match="YYYY-MM-DD"):
-        bot.call_tool("chat", "owner", "query_stock_fundamentals", {
-            "code": "BRK.B", "as_of": "2026/11/04",
-        })
 
 
 def test_personal_read_binds_identity_and_retains_only_authenticated_positions(
@@ -223,6 +201,13 @@ def test_capability_answer_matches_actual_callable_tools(business_bot, profile):
     actual = {tool["function"]["name"] for tool in bot.tool_schema()}
     assert listed == actual
     assert len(result["groups"]) == 6
+    assert {"XBorder 估值", "资料与归档"} <= result["groups"].keys()
+    assert not any(name.startswith("research_pipeline_") for name in listed)
+    assert listed.isdisjoint({
+        "prepare_research", "query_research_data", "query_stock_fundamentals",
+        "fetch_stock_fundamentals", "fetch_web_source", "search_web",
+        "calculate_gordon_ke_sensitivity", "research_catalog",
+    })
     assert ("search_repository" in actual) == (profile is None or bool({"repository", "research"} & profile))
     if profile == {"repository"}:
         assert "prepare_research" not in actual
@@ -231,6 +216,28 @@ def test_capability_answer_matches_actual_callable_tools(business_bot, profile):
             bot.call_tool("chat", "owner", "prepare_research", {})
     with pytest.raises(ValueError, match="未开放"):
         bot.call_tool("chat", "owner", "unregistered_action", {})
+
+
+def test_legacy_research_permission_no_longer_allows_local_research(business_bot):
+    bot = business_bot({"research"})
+    for name in (
+        "prepare_research",
+        "research_pipeline_prepare",
+        "fetch_stock_fundamentals",
+        "query_stock_fundamentals",
+        "calculate_gordon_ke_sensitivity",
+        "fetch_web_source",
+        "search_web",
+    ):
+        with pytest.raises(ValueError, match="未开放"):
+            bot.call_tool("chat", "owner", name, {})
+    task_schema = next(
+        tool["function"] for tool in bot.tool_schema()
+        if tool["function"]["name"] == "query_tasks"
+    )
+    assert "research" not in task_schema["parameters"]["properties"]["source"]["enum"]
+    with pytest.raises(ValueError):
+        bot.call_tool("chat", "owner", "query_tasks", {"source": "research"})
 
 
 def test_project_status_does_not_treat_stale_or_missing_heartbeat_as_live(business_bot):
@@ -267,29 +274,6 @@ def test_actual_tool_queries_keep_report_failure_and_proposal_relationship(busin
     with pytest.raises(PermissionError):
         bot.call_tool("chat", "other", "report_get", {"run_id": run_id})
     assert not bot.call_tool("chat", "other", "query_tasks", {"source": "reports"})["sources"]["reports"]["items"]
-
-
-def test_web_source_is_registered_searchable_and_read_without_second_fetch(business_bot, monkeypatch):
-    from src.data_hub import public_web
-    bot = business_bot(None)
-    download = Mock(return_value=("<html><body>会计政策重述证据 original evidence</body></html>".encode(), {"url": "https://example.org/report", "content_type": "text/html"}))
-    monkeypatch.setattr(public_web, "fetch_public", download)
-    result = bot.call_tool("chat", "owner", "fetch_web_source", {"url": "https://example.org/report", "title": "重述报告"})
-    assert result["catalog"]["status"] == "registered"
-    material_id = result["material_id"]
-    found = bot.call_tool("chat", "owner", "data_search", {"query": "政策重述"})
-    assert any(row["data_id"] == material_id for row in found["results"])
-    reread = bot.call_tool("chat", "owner", "data_read", {"data_id": material_id})
-    assert "政策重述" in str(reread)
-    assert download.call_count == 1
-
-
-def test_structured_read_and_explicit_fetch_have_distinct_effects(business_bot):
-    bot = business_bot(None)
-    bot.call_tool("chat", "owner", "query_stock_fundamentals", {"code": "01339"})
-    assert bot.research.query_stock_fundamentals.call_args.kwargs["_allow_backfill"] is False
-    bot.call_tool("chat", "owner", "fetch_stock_fundamentals", {"code": "01339"})
-    assert bot.research.query_stock_fundamentals.call_args.kwargs["_allow_backfill"] is True
 
 
 def test_task_source_failures_do_not_hide_proposals_and_expiry_is_read_only(business_bot, monkeypatch):

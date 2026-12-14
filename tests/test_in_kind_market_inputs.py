@@ -61,18 +61,15 @@ def _resolved_action():
 
 
 @pytest.mark.parametrize("complete", [False, True])
-def test_explicit_receipt_import_survives_full_preparation_without_estimate_repair(
+def test_explicit_receipt_import_preserves_confirmed_evidence(
     tmp_path,
     monkeypatch,
     complete,
 ):
     import hashlib
     import json
-    from datetime import datetime, timezone
-    from unittest.mock import Mock
 
     from scripts.import_in_kind_settlement import import_settlement
-    from src.data.backtest_data import prepare_backtest_data
     from src.data.market_history import PointInTimeMarketStore
 
     parent = _bundle("00700")
@@ -120,42 +117,15 @@ def test_explicit_receipt_import_survives_full_preparation_without_estimate_repa
     assert imported["settlement_basis"] == "confirmed"
     assert imported["action_executable"] is complete
     before = {name: path.read_bytes() for name, path in paths.items()}
-    provider = Mock()
-    monkeypatch.setattr(
-        "src.data.backtest_data.MarketHistoryProvider", lambda config: provider
-    )
     config = {
         "point_in_time_data": {
             "output_dir": str(store.root),
             "market_history": {"in_kind_estimation": {"enabled": True}},
         }
     }
-    prepared = prepare_backtest_data(
-        config,
-        ["00700"],
-        date(2022, 1, 3),
-        date(2022, 1, 6),
-        purpose="interactive_backtest",
-        as_of=datetime(2022, 1, 7, tzinfo=timezone.utc),
-    )
-    provider.fetch.assert_not_called()
+    reloaded = store.read("00700", config=config)
+    assert reloaded.actions[0].in_kind_terms.settlement_basis == "confirmed"
     assert {name: path.read_bytes() for name, path in paths.items()} == before
-    if complete:
-        assert prepared.ready_codes == ("00700",)
-        assert prepared.issues == []
-        assert (
-            prepared.bundles["00700"].actions[0].in_kind_terms.settlement_basis
-            == "confirmed"
-        )
-    else:
-        assert prepared.ready_codes == ()
-        assert len(prepared.issues) == 1
-        assert prepared.issues[0].category == "confirmed_reconciliation_pending"
-        assert "additional actual receipts" in prepared.issues[0].reason
-        assert prepared.fetch_attempts[0].status == "confirmed_reconciliation_pending"
-        assert (
-            store.read("00700").actions[0].in_kind_terms.settlement_basis == "confirmed"
-        )
 
 
 def test_external_dividend_and_share_action_remain_explicit_gross_inputs():

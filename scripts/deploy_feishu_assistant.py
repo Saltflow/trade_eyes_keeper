@@ -4,8 +4,7 @@
 ``--check --file PATH ... --manifest PATH`` records a read-only remote preflight.
 ``--source-root PATH`` selects a reviewed candidate tree inside this workspace.
 ``--apply --manifest PATH`` rechecks every source/destination, backs up touched
-files, and enables only the assistant settings. Build the dedicated Docker image
-and run its acceptance checks before apply. This helper never installs packages,
+files, and enables only the assistant settings. This helper never installs packages,
 changes Git, stops services, or sends notifications.
 """
 
@@ -43,21 +42,19 @@ EXACT_FILES = {
     "src/instruments/point_in_time.py",
     "scripts/deploy_feishu_assistant.py",
     "src/data/dataset_catalog.py",
-    "scripts/build_feishu_research_image.py",
-    "scripts/preflight_feishu_assistant.py",
-    "scripts/feishu_assistant_preflight.py",
-    "scripts/feishu_research_worker.py",
-    "scripts/check_feishu_research.py",
     *PI_RUNTIME_FILES,
-    "docker/feishu-research/Dockerfile",
-    "docker/feishu-research/requirements.txt",
-    "docker/feishu-research/.dockerignore",
-    "docker/feishu_research/Dockerfile",
-    "docker/feishu_research/requirements.txt",
-    "docker/feishu_research/.dockerignore",
-    "docker/research/Dockerfile",
-    "docker/research/requirements.txt",
-    "docker/research/.dockerignore",
+}
+
+
+REVIEWED_SETTINGS = {
+    "enabled": True,
+    "model": "deepseek-flash",
+    "reasoning_effort": "high",
+    "request_timeout_seconds": 90,
+    "max_tokens": 16384,
+    "max_tool_rounds": 16,
+    "max_tool_calls": 48,
+    "conversation_timeout_seconds": 300,
 }
 
 
@@ -69,6 +66,8 @@ def safe_relative_path(value: str) -> str:
     if path.is_absolute() or ".." in path.parts or path.as_posix() != value:
         raise ValueError("deployment path is not canonical")
     source = value.startswith("src/interactive/assistant/") and path.suffix == ".py"
+    if source and path.name in {"research.py", "research_worker.py", "web_search.py"}:
+        raise ValueError(f"file is outside the assistant deployment scope: {value}")
     if not source and value not in EXACT_FILES:
         raise ValueError(f"file is outside the assistant deployment scope: {value}")
     if any(part.startswith(".") for part in path.parts) and value not in EXACT_FILES:
@@ -205,28 +204,9 @@ def preflight():
                 models['available'] = request['settings']['model'] in ids
         except Exception as exc:
             models['error_type'] = type(exc).__name__
-    docker = {'available': False, 'image_present': False}
-    if shutil.which('docker'):
-        try:
-            version = subprocess.run(['docker', 'version', '--format', '{{.Server.Version}}'],
-                capture_output=True, text=True, timeout=15)
-            docker['available'] = version.returncode == 0
-            if docker['available']:
-                docker['server_version'] = version.stdout.strip()
-                image = subprocess.run(['docker', 'image', 'inspect', request['settings']['docker_image']],
-                    capture_output=True, text=True, timeout=15)
-                docker['image_present'] = image.returncode == 0
-                if image.returncode == 0:
-                    metadata = json.loads(image.stdout)[0]
-                    docker['image_id'] = metadata.get('Id')
-                    docker['image_os'] = metadata.get('Os')
-        except Exception as exc:
-            docker['error_type'] = type(exc).__name__
     free = shutil.disk_usage(root).free
-    return {'models': models, 'docker': docker, 'disk_free_bytes': free,
-            'ready': bool(models['available'] and docker['available'] and
-                          docker['image_present'] and docker.get('image_os') == 'linux' and
-                          free >= 512 * 1024**2)}
+    return {'models': models, 'disk_free_bytes': free,
+            'ready': bool(models['available'] and free >= 512 * 1024**2)}
 
 files = request['files']
 baselines = {item['path']: file_hash(item['path']) for item in files}
@@ -238,7 +218,7 @@ if request['mode'] == 'check':
                       'env_sha256': env_hash, 'preflight': probe}))
 else:
     if not probe['ready']:
-        raise ValueError('DeepSeek model or dedicated Linux Docker image preflight failed')
+        raise ValueError('DeepSeek model preflight failed')
     expected = request['baseline']
     def verify():
         for item in files:
@@ -372,7 +352,6 @@ def parser() -> argparse.ArgumentParser:
     result.add_argument("--file", action="append", default=[])
     result.add_argument("--manifest", type=Path)
     result.add_argument("--source-root", type=Path)
-    result.add_argument("--image", default="trade-eyes-research:local")
     return result
 
 
@@ -391,28 +370,12 @@ def main(argv: list[str] | None = None) -> int:
             }
             for path in paths
         ]
-        settings = {
-            "enabled": True,
-            "model": "deepseek-flash",
-            "reasoning_effort": "high",
-            "request_timeout_seconds": 90,
-            "max_tokens": 16384,
-            "max_tool_rounds": 16,
-            "max_tool_calls": 48,
-            "conversation_timeout_seconds": 300,
-            "stock_data_auto_backfill": True,
-            "stock_data_backfill_cooldown_seconds": 1800,
-            "stock_data_backfills_per_hour": 6,
-            "docker_image": args.image,
-            "cpus": 1,
-            "memory_mb": 768,
-        }
         manifest = {
             "version": 2,
             "target_identity": target_identity(),
             "source_root": str(root),
             "source_identity": digest(str(root).encode("utf-8")),
-            "settings": settings,
+            "settings": REVIEWED_SETTINGS,
             "files": files,
         }
         manifest["baseline"] = remote_request(
@@ -420,7 +383,7 @@ def main(argv: list[str] | None = None) -> int:
                 "mode": "check",
                 "root": deploy.REMOTE_DIR,
                 "files": files,
-                "settings": settings,
+                "settings": REVIEWED_SETTINGS,
             }
         )
         if args.manifest:
@@ -449,7 +412,7 @@ def main(argv: list[str] | None = None) -> int:
         from src.interactive.assistant.settings import AssistantSettings
 
         settings = AssistantSettings.parse_obj(manifest["settings"])
-        if not settings.enabled or settings.cpus != 1 or settings.memory_mb != 768:
+        if not settings.enabled or manifest["settings"] != REVIEWED_SETTINGS:
             raise ValueError("manifest does not contain the reviewed server limits")
         files = []
         if not isinstance(manifest.get("files"), list) or not manifest["files"]:

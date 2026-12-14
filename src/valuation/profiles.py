@@ -1,4 +1,4 @@
-"""Pinned XBorder 1.6.0 export-capabilities and host-owned immutable requests."""
+"""Pinned XBorder export-capabilities and host-owned immutable requests."""
 
 from __future__ import annotations
 
@@ -10,12 +10,15 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from . import PROFILE_VERSION, Rejected
+from . import FUND_VERSION, PROFILE_VERSION, Rejected
 from .identity import resolve
 
 PROFILE = "xborder.profile/1"
 EXPORT = "xborder.export/2"
 MODEL_VERSION = "f4b0c06a44113ed7"
+# Official export-capabilities for 1.6.0 and the 1.7.2 Git archive at be2fe58.
+# The workbench hashes file bytes. A different model requires a new audit.
+PROFILE_MODELS = {PROFILE_VERSION: MODEL_VERSION, FUND_VERSION: "8a6f6e655d1ef04d"}
 SCENARIOS = ("low", "base", "high")
 FIELD = "realized_oil_price_usd_bbl"
 HERE = Path(__file__).parent
@@ -61,15 +64,17 @@ _REQUEST = _validator(PROFILE, "xborder_profile_v1.schema.json")
 EXPORT_VALIDATOR = _validator(EXPORT, "xborder_export_v2.schema.json")
 
 
-def verify_capabilities(caps: dict) -> None:
+def verify_capabilities(caps: dict, version: str = PROFILE_VERSION) -> None:
+    if version not in PROFILE_MODELS:
+        raise Rejected("profile_unsupported")
     expected = {
         "capability_version": 1,
-        "producer_version": PROFILE_VERSION,
+        "producer_version": version,
         "profile_schema": PROFILE,
         "export_schema": EXPORT,
         "product": "stock",
         "model_profile": "oil_gas",
-        "model_version": MODEL_VERSION,
+        "model_version": PROFILE_MODELS[version],
         "field": FIELD,
         "unit": "USD/bbl",
         "scenarios": list(SCENARIOS),
@@ -145,7 +150,10 @@ class Profiles:
         text: str,
         op: str,
         profile: dict,
+        model_version: str = MODEL_VERSION,
     ) -> dict:
+        if model_version not in PROFILE_MODELS.values():
+            raise Rejected("profile_unsupported")
         body = json.dumps(profile, ensure_ascii=False, allow_nan=False)
         with self.store.connection() as db:
             db.execute(
@@ -162,7 +170,7 @@ class Profiles:
                     op,
                     body,
                     digest(profile),
-                    MODEL_VERSION,
+                    model_version,
                 ),
             )
             row = db.execute(
@@ -172,6 +180,7 @@ class Profiles:
             if (
                 row["hash"] != digest(profile)
                 or row["original_text"] != text
+                or row["model_version"] != model_version
                 or row["op"] != op
             ):
                 raise Rejected("profile_mismatch")
@@ -193,7 +202,7 @@ class Profiles:
         validate_profile(profile, identity["symbol"])
         if (
             digest(profile) != row["hash"]
-            or row["model_version"] != MODEL_VERSION
+            or row["model_version"] not in PROFILE_MODELS.values()
             or row["capability_version"] != 1
         ):
             raise Rejected("profile_mismatch")

@@ -118,8 +118,8 @@ def prepare_configuration_save(root):
     }
 
 
-def prepare_command(root, configuration, text, market=None):
-    """Compatibility for queries/backtests only; management has typed tools."""
+def prepare_command(root: Path, text: str) -> dict:
+    """Only expose read-only slash commands through this compatibility tool."""
     if not isinstance(text, str):
         raise TypeError("command必须是字符串")
     if len(text) > 512 or any(x in text for x in "\r\n"):
@@ -137,7 +137,6 @@ def prepare_command(root, configuration, text, market=None):
         command,
         (
             commands.HelpCommand,
-            commands.ModeCommand,
             commands.ScheduleCommand,
             commands.DailyReportFrequencyCommand,
         ),
@@ -148,20 +147,6 @@ def prepare_command(root, configuration, text, market=None):
         ):
             raise ValueError("查询根目录与共享命令执行器不一致")
         return {"kind": "read", "result": {"response": dispatch_command(command)}}
-    if not isinstance(command, commands.BacktestCommand):
-        raise ValueError(  # noqa: TRY004 - retired command kind
-            "该管理命令已迁入 watchlist_manage、reference_portfolio 或 configuration_save；请重新预览"
-        )
-    from ...instruments.resolver import InstrumentResolver
-
-    config = ConfigStore(Path(root) / "config/config.yaml").load_runtime()
-    code = InstrumentResolver(config).resolve(command.stock_code, market)["code"]
-    text = f"/backtest {code} {command.start_date} {command.end_date}"
-    return {
-        "kind": "command",
-        "payload": {
-            "command": text,
-            "config_sha256": configuration_hash(root),
-            "preview": {"command": text, "effect": "确认后执行现有单票回测"},
-        },
-    }
+    raise ValueError(
+        "该管理命令已迁入 watchlist_manage、reference_portfolio 或 configuration_save；请重新预览"
+    )

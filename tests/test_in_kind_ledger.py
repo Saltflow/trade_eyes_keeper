@@ -7,19 +7,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from src.backtest.engine import FastEvaluator, buy_and_hold_nav, simulate_portfolio
-from src.backtest.execution import ExecutionPriceSlice, build_corporate_action_schedule
-from src.backtest.in_kind import (
+from src.core.ref_portfolio import Holding, RefPortfolio, RefPortfolioManager
+from src.data.corporate_action_schedule import build_corporate_action_schedule
+from src.data.in_kind_distributions import InKindDistributionTerms
+from src.data.in_kind_ledger import (
     advance_in_kind,
-    in_kind_concentration,
     merge_in_kind_prices,
     tiered_allocation,
 )
-from src.core.ref_portfolio import Holding, RefPortfolio, RefPortfolioManager
-from src.data.in_kind_distributions import InKindDistributionTerms
 from src.data.market_history import CorporateAction
-from src.search.config import ExecutionConfig
-from src.strategy import StrategyMarketData, TradePlan
 
 
 def _inputs(**overrides):
@@ -82,33 +78,6 @@ def _schedule(**overrides):
     )
 
 
-def _plan(model="cash_cap", *, sell_day=None, buy_day=0):
-    entries = np.zeros((7, 1), dtype=bool)
-    exits = np.zeros_like(entries)
-    entries[buy_day] = True
-    if sell_day is not None:
-        exits[sell_day] = True
-    return TradePlan(
-        buy_signals=entries,
-        sell_signals=exits,
-        buy_priority=np.ones((7, 1)),
-        sell_priority=np.ones((7, 1)),
-        buy_cash_limit=1_000,
-        sell_cash_limit=1_000,
-        warmup_rows=0,
-        entry_events=entries,
-        exit_events=exits,
-        conviction=np.ones((7, 1)),
-        target_weights=np.ones((7, 1)),
-        date_ordinals=np.arange(7),
-        execution={
-            "model": model,
-            "per_symbol_cap": 1.0,
-            "total_exposure_cap": 1.0,
-        },
-    )
-
-
 def test_ex_date_receivable_is_not_cash_until_actual_delivery():
     schedule = _schedule().in_kind
     quantity = np.zeros(1)
@@ -128,40 +97,8 @@ def test_ex_date_receivable_is_not_cash_until_actual_delivery():
     assert values == [0, 200, 200, 200, 0, 0, 0]
 
 
-def test_cash_target_batch_static_and_reference_nav_reconcile():
+def test_reference_nav_reconciles_after_reloading():
     action, dates, external = _inputs()
-    actions = _schedule()
-    prices = np.array([[10.0]] + [[8.0]] * 6)
-    execution = ExecutionPriceSlice(
-        prices, prices, prices, np.ones((7, 1), bool), actions
-    )
-    evaluator = FastEvaluator(
-        ExecutionConfig(
-            initial_capital=1000,
-            commission_rate=0,
-            min_holding_days=0,
-            lot_sizes={"hk": 1},
-            fx_rates={"hk": 1},
-            withholding_rates={"hk": 0.2},
-        ),
-        "hk",
-    )
-    inputs = {
-        "indicator_matrix": np.zeros((7, 1, 1)),
-        "price_matrix": prices,
-        "cash_baseline": np.full(7, 1000.0),
-        "execution_prices": execution,
-    }
-    plans = [_plan(), _plan("target_weight")]
-    results = [evaluator.evaluate(trade_plan=p, **inputs) for p in plans]
-    results.extend(evaluator.evaluate_batch([plans[0], plans[0]], workers=1, **inputs))
-    for result in results:
-        assert result.final_asset == pytest.approx(1000)
-        assert result.final_cash == pytest.approx(200)
-        assert result.final_shares.tolist() == [100]
-    static = buy_and_hold_nav(prices, prices, 1000, 1, 0, corporate_actions=actions)
-    np.testing.assert_allclose(static, 1000)
-
     pf = RefPortfolio(inception_date="2026-01-01", cash=0)
     pf.holdings["PARENT"] = Holding("PARENT", 100, 10)
     manager = RefPortfolioManager()
@@ -382,81 +319,15 @@ def test_parent_same_day_bonus_does_not_recalculate_captured_rights():
         ex_date=date(2026, 1, 2),
         share_multiplier=2.0,
     )
-    schedule = build_corporate_action_schedule(
-        [bonus, action], dates, ["PARENT"], external_prices=external
-    )
-    prices = np.array([[10.0]] + [[4.0]] * 6)
-    nav = buy_and_hold_nav(prices, prices, 1000, 1, 0, corporate_actions=schedule)
-    np.testing.assert_allclose(nav, 1000)
-
-
-def test_donated_equity_consumes_target_exposure_budget_and_hhi():
-    action, dates, external = _inputs(disposal_policy="hold")
-    schedule = build_corporate_action_schedule(
-        [action], dates, ["PARENT", "OTHER"], external_prices=external
-    )
-    prices = np.column_stack(([10.0] + [8.0] * 6, np.full(7, 10.0)))
-    entries, exits = np.zeros((7, 2), bool), np.zeros((7, 2), bool)
-    entries[0, 0] = True
-    entries[2, 1] = True
-    weights = np.full((7, 2), 0.4)
-    weights[:2] = [0.8, 0]
-    plan = TradePlan(
-        buy_signals=entries,
-        sell_signals=exits,
-        buy_priority=np.ones((7, 2)),
-        sell_priority=np.ones((7, 2)),
-        buy_cash_limit=1000,
-        sell_cash_limit=1000,
-        entry_events=entries,
-        exit_events=exits,
-        conviction=np.ones((7, 2)),
-        target_weights=weights,
-        date_ordinals=np.arange(7),
-        warmup_rows=0,
-        execution={
-            "model": "target_weight",
-            "per_symbol_cap": 1.0,
-            "total_exposure_cap": 0.8,
-        },
-    )
-    evaluator = FastEvaluator(
-        ExecutionConfig(
-            initial_capital=1000,
-            commission_rate=0,
-            min_holding_days=0,
-            lot_sizes={"hk": 1},
-            fx_rates={"hk": 1},
-            withholding_rates={"hk": 0.2},
-        ),
-        "hk",
-    )
-    result = evaluator.evaluate(
-        trade_plan=plan,
-        indicator_matrix=np.zeros((7, 2, 1)),
-        price_matrix=prices,
-        cash_baseline=np.full(7, 1000.0),
-        execution_prices=ExecutionPriceSlice(
-            prices, prices, prices, np.ones((7, 2), bool), schedule
-        ),
-    )
-    donated = sum(item["value"] for item in result.in_kind_positions)
-    assert donated == 160
-    assert result.final_position_pct <= 80
-    assert result.final_cash >= 200
-    assert result.final_cash + prices[-1].dot(result.final_shares) + donated == 1000
-    single = _schedule(disposal_policy="hold").in_kind
-    assert in_kind_concentration(
-        np.array([100.0]),
-        np.array([8.0]),
-        single.events,
-        single.prices,
-        single.fx_rates,
-        np.array([10.0]),
-        np.zeros(1),
-        2,
-        1000.0,
-    ) == pytest.approx(0.8**2 + 0.2**2)
+    pf = RefPortfolio(inception_date="2026-01-01", cash=0)
+    pf.holdings["PARENT"] = Holding("PARENT", 100, 10)
+    manager = RefPortfolioManager()
+    for day in dates[1:]:
+        pf, _ = manager.apply_corporate_actions(
+            pf, [bonus, action], day.date(), withholding_rate=0.2,
+            external_prices=external,
+        )
+        assert pf.nav({"PARENT": 4.0, "EXTERNAL": 20.0}) == pytest.approx(1000)
 
 
 def test_truncated_external_history_is_not_extended_into_future_exposure():
@@ -618,63 +489,15 @@ def test_tiered_disclosed_formula_is_not_linear_or_globally_thresholded(
 
 
 @pytest.mark.parametrize("eligible,gross", [(True, 114), (False, 104)])
-def test_tiered_native_cash_leg_reconciles_scalar_batch_benchmark_and_reference(
+def test_tiered_native_cash_leg_reconciles_reference(
     eligible,
     gross,
 ):
     action, dates, external = _tiered_inputs(eligible=eligible)
-    actions = build_corporate_action_schedule(
-        [action], dates, ["PARENT"], external_prices=external
-    )
     # The native cash is HKD although the declared ADS is quoted in USD.
     # Account FX=2 must scale HKD cash exactly once, without needing USD quotes.
     initial = 4400 * 10 * 2
     prices = np.array([[10.0]] + [[10.0 - gross / 4400]] * 6)
-    execution = ExecutionPriceSlice(
-        prices, prices, prices, np.ones((7, 1), bool), actions
-    )
-    evaluator = FastEvaluator(
-        ExecutionConfig(
-            initial_capital=initial,
-            commission_rate=0,
-            min_holding_days=0,
-            lot_sizes={"hk": 1},
-            fx_rates={"hk": 2},
-            withholding_rates={"hk": 0.2},
-        ),
-        "hk",
-    )
-    plan = _plan()
-    plan.buy_cash_limit = initial
-    plan.sell_cash_limit = initial
-    inputs = {
-        "indicator_matrix": np.zeros((7, 1, 1)),
-        "price_matrix": prices,
-        "cash_baseline": np.full(7, initial),
-        "execution_prices": execution,
-    }
-    results = [evaluator.evaluate(trade_plan=plan, **inputs)]
-    results += evaluator.evaluate_batch([plan], workers=1, **inputs)
-    for result in results:
-        assert result.final_cash == pytest.approx((gross - 3) * 2)
-        assert result.final_asset == pytest.approx(initial - 6, abs=0.01)
-        assert (
-            sum(
-                item["amount"]
-                for item in result.in_kind_cashflows
-                if item["affects_cash"]
-            )
-            == result.final_cash
-        )
-    static = buy_and_hold_nav(
-        prices * 2,
-        prices * 2,
-        initial,
-        1,
-        0,
-        corporate_actions=actions.scaled(2),
-    )
-    assert static[-1] == pytest.approx(initial - 6)
     pf = RefPortfolio(inception_date="2026-01-01", cash=0)
     pf.holdings["PARENT"] = Holding("PARENT", 4400, 20)
     manager = RefPortfolioManager()
@@ -778,77 +601,11 @@ def test_estimated_stock_connect_cash_policy_is_explicit_and_taxed_once(quantity
     terms.cash_settlement_source_sha256 = None
     terms.cash_settlement_fee = None
     terms.cash_settlement_withholding_amount = None
-    actions = build_corporate_action_schedule(
-        [action], dates, ["PARENT"], external_prices=external
-    )
     gross = quantity * 101 / 3900
     if quantity == 100:
         assert gross == pytest.approx(2.58974358, abs=2e-8)
     initial = quantity * 10 * 2
     prices = np.array([[10.0]] + [[10 - gross / quantity]] * 6)
-    execution = ExecutionPriceSlice(
-        prices, prices, prices, np.ones((7, 1), bool), actions
-    )
-    evaluator = FastEvaluator(
-        ExecutionConfig(
-            initial_capital=initial,
-            commission_rate=0,
-            min_holding_days=0,
-            lot_sizes={"hk": 1},
-            fx_rates={"hk": 2},
-            withholding_rates={"hk": 0.2},
-        ),
-        "hk",
-    )
-    results = []
-    for model in ("cash_cap", "target_weight"):
-        plan = _plan(model)
-        plan.buy_cash_limit = initial
-        result = evaluator.evaluate(
-            trade_plan=plan,
-            indicator_matrix=np.zeros((7, 1, 1)),
-            price_matrix=prices,
-            cash_baseline=np.full(7, initial),
-            execution_prices=execution,
-        )
-        results.append(result)
-        assert result.final_cash == pytest.approx(gross * 0.8 * 2)
-        assert result.final_asset == pytest.approx(initial - gross * 0.2 * 2, abs=0.01)
-        assert (
-            result.in_kind_positions[0]["settlement_basis"] == "stock_connect_estimate"
-        )
-        assert result.in_kind_cashflows[-1]["policy_hash"] == terms.estimation_policy_id
-        assert result.in_kind_positions[0]["allocation_rule"] == "nominee_pro_rata_cash"
-        assert terms.allocation_rule == "tiered_ads_election"
-        if model == "cash_cap":
-            batched = evaluator.evaluate_batch(
-                [plan],
-                workers=1,
-                indicator_matrix=np.zeros((7, 1, 1)),
-                price_matrix=prices,
-                cash_baseline=np.full(7, initial),
-                execution_prices=execution,
-            )[0]
-            assert batched.final_cash == result.final_cash
-            assert batched.final_asset == result.final_asset
-        trace = simulate_portfolio(
-            plan,
-            StrategyMarketData(
-                indicator_matrix=np.zeros((7, 1, 1)),
-                prices=prices,
-                dates=[str(day.date()) for day in dates],
-                symbols=["PARENT"],
-            ),
-            initial,
-            1,
-            0,
-            execution_price_scale=2,
-            dividend_withholding_rate=0.2,
-            execution_prices=execution,
-        )
-        assert trace.final_cash == result.final_cash
-        assert trace.nav_series[-1] == result.final_asset
-        assert trace.total_return_pct == trace.selected_basket_hold_return
     assert terms.actual_delivery_date is None
     assert terms.cash_settlement_date is None
     pf = RefPortfolio(inception_date="2026-01-01", cash=0)
@@ -867,142 +624,3 @@ def test_estimated_stock_connect_cash_policy_is_explicit_and_taxed_once(quantity
             initial - gross * 0.2 * 2
         )
     assert pf.cash == pytest.approx(gross * 0.8 * 2)
-
-
-def test_no_event_concentration_retains_allocation_free_fast_path(monkeypatch):
-    import src.backtest.in_kind as ledger
-
-    shares = np.array([80.0, 20.0])
-    prices = np.array([10.0, 10.0])
-    events = np.empty((0, 30))
-    empty = np.empty((1, 0))
-    empty_quantities = np.empty(0)
-
-    def unexpected_allocation(*args, **kwargs):
-        raise AssertionError("ordinary markets must not allocate per-day HHI state")
-
-    monkeypatch.setattr(ledger.np, "zeros", unexpected_allocation)
-    assert in_kind_concentration(
-        shares,
-        prices,
-        events,
-        empty,
-        empty,
-        empty_quantities,
-        empty_quantities,
-        0,
-        1000.0,
-    ) == pytest.approx(0.8**2 + 0.2**2)
-
-
-@pytest.mark.parametrize("declared", [True, False])
-@pytest.mark.parametrize("distribution_ratio", [0.1, 2.0])
-def test_target_symbol_cap_includes_same_security_donated_rights(
-    declared,
-    distribution_ratio,
-):
-    action, dates, external = _inputs(
-        disposal_policy="hold",
-        shares_per_parent_share=distribution_ratio,
-    )
-    schedule = build_corporate_action_schedule(
-        [action],
-        dates,
-        ["PARENT", "EXTERNAL"],
-        external_prices=external,
-    )
-    prices = np.column_stack(([10.0] + [8.0] * 6, np.full(7, 20.0)))
-    entries, exits = np.zeros((7, 2), bool), np.zeros((7, 2), bool)
-    entries[0, 0], entries[1, 1] = True, True
-    weights = np.full((7, 2), 0.2)
-    weights[0, 1] = 0
-    labels = [str(day.date()) for day in dates]
-    plan = TradePlan(
-        buy_signals=entries,
-        sell_signals=exits,
-        buy_priority=np.ones((7, 2)),
-        sell_priority=np.ones((7, 2)),
-        buy_cash_limit=1000,
-        sell_cash_limit=1000,
-        entry_events=entries,
-        exit_events=exits,
-        conviction=np.ones((7, 2)),
-        target_weights=weights if declared else None,
-        date_ordinals=np.arange(7),
-        warmup_rows=0,
-        dates=labels,
-        symbols=["PARENT", "EXTERNAL"],
-        execution={
-            "model": "target_weight",
-            "per_symbol_cap": 0.2,
-            "total_exposure_cap": 0.8,
-        },
-    )
-    market = StrategyMarketData(
-        indicator_matrix=np.zeros((7, 2, 1)),
-        prices=prices,
-        dates=labels,
-        symbols=["PARENT", "EXTERNAL"],
-        highs=prices,
-        lows=prices,
-        tradable=np.ones((7, 2), bool),
-    )
-    evaluator = FastEvaluator(
-        ExecutionConfig(
-            initial_capital=1000,
-            commission_rate=0,
-            min_holding_days=0,
-            lot_sizes={"hk": 1},
-            fx_rates={"hk": 1},
-            withholding_rates={"hk": 0.2},
-        ),
-        "hk",
-    )
-    result = evaluator.evaluate(
-        trade_plan=plan,
-        indicator_matrix=market.indicator_matrix,
-        price_matrix=prices,
-        cash_baseline=np.full(7, 1000.0),
-        execution_prices=ExecutionPriceSlice(
-            prices,
-            prices,
-            prices,
-            np.ones((7, 2), bool),
-            schedule,
-        ),
-    )
-    forced_shares = 20 * distribution_ratio
-    forced_value = forced_shares * 20
-    direct_value = result.final_shares[1] * 20
-    active_budget = max(result.final_asset * 0.2 - forced_value, 0)
-    assert direct_value <= active_budget + 1e-8
-    assert result.in_kind_positions[0]["quantity"] == forced_shares
-    if distribution_ratio == 0.1:
-        assert (
-            direct_value == 160
-        )  # Previously bought 200, yielding a 24% total weight.
-    else:
-        assert forced_value > result.final_asset * 0.2
-        assert direct_value == 0  # A passive breach cannot authorize another buy.
-
-    pf = RefPortfolio(
-        inception_date="2026-01-01",
-        cash=800,
-        market_group="hk",
-        strategy_run_id="run",
-        strategy_id="strategy",
-        last_rebalance_date="2026-01-01",
-    )
-    pf.holdings["PARENT"] = Holding("PARENT", 20, 10, "2026-01-01")
-    manager = RefPortfolioManager()
-    captured, _ = manager.apply_corporate_actions(
-        pf,
-        [action],
-        "2026-01-02",
-        withholding_rate=0.2,
-        external_prices=external,
-    )
-    status = manager.get_status(captured, {"PARENT": 8, "EXTERNAL": 20})
-    assert set(captured.holdings) == {"PARENT"}
-    assert status["in_kind_positions"][0]["quantity"] == forced_shares
-    assert status["in_kind_positions"][0]["delivered"] is False

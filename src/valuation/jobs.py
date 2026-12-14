@@ -124,6 +124,10 @@ class ValuationJobs:
                     and saved["profile_hash"] != payload["profile_hash"]
                 ):
                     raise Rejected("profile_mismatch")
+                from .profiles import PROFILE_MODELS
+
+                if saved["model_version"] != PROFILE_MODELS.get(fingerprint.partition(":")[0]):
+                    raise Rejected("profile_mismatch")
                 profile = saved["requested"]
             elif not payload["refresh"]:
                 cached = self.snapshots.latest(scope, symbol, fingerprint, utcnow())

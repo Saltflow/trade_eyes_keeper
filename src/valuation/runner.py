@@ -19,12 +19,11 @@ from . import (
     ADMISSION_SECONDS,
     EXPORT_VERSIONS,
     FUND_VERSION,
-    PROFILE_VERSION,
     Rejected,
 )
 from .contracts import decode_object, read_receipt
 from .identity import fund_product, resolve
-from .profiles import digest, validate_profile, verify_capabilities
+from .profiles import PROFILE_MODELS, digest, validate_profile, verify_capabilities
 
 
 def check_budget(deadline: float, cancelled: Callable[[], bool]) -> None:
@@ -79,8 +78,9 @@ class ExportRunner:
             raise Rejected("version_mismatch")
         return match[1]
 
-    def check_capabilities(self) -> None:
-        if self._verify_installation() != PROFILE_VERSION:
+    def check_capabilities(self) -> str:
+        version = self._verify_installation()
+        if version not in PROFILE_MODELS:
             raise Rejected("profile_unsupported")
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         rc, stdout = self._run(
@@ -89,7 +89,8 @@ class ExportRunner:
         try:
             if rc or len(stdout.splitlines()) != 1:
                 raise ValueError
-            verify_capabilities(decode_object(stdout))
+            verify_capabilities(decode_object(stdout), version)
+            return PROFILE_MODELS[version]
         except (ValueError, RecursionError):
             raise Rejected("profile_unsupported") from None
 

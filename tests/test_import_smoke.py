@@ -26,18 +26,6 @@ def test_reference_portfolio_keeps_manual_management_without_auto_rebalance():
     assert not hasattr(RefPortfolioManager, "rebalance_plan")
 
 
-def test_extension_package_imports():
-    """Strategy and explicit backtest APIs remain after search retirement."""
-    import src.backtest
-    import src.search
-    import src.strategy
-
-    assert src.strategy.list_strategy_ids()
-    assert not hasattr(src.search, "run_optimizer")
-    assert not hasattr(src.search, "create_solver")
-    assert src.backtest.Backtester
-
-
 def test_service_components_import_without_http_server():
     """Bot SDKs stay lazy and the service imports without retired HTTP code."""
     from src.core.config_store import ConfigStore
@@ -50,11 +38,10 @@ def test_service_components_import_without_http_server():
 def test_all_key_modules():
     """关键模块批量导入"""
     modules = [
-        # analysis
-        "src.search.config",
-        "src.strategy",
-        "src.backtest.engine",
-        "src.search.workflow",
+        "src.core.reference_config",
+        "src.triggers.runtime",
+        "src.triggers.announcement_runtime",
+        "src.valuation.jobs",
         "src.markets",
         # core
         "src.core.ref_portfolio",
@@ -93,10 +80,8 @@ def test_project_structure():
     # A clean checkout must contain source directories, not historic outputs.
     required_dirs = [
         "config",
-        "src/strategy",
-        "src/search",
-        "src/backtest",
-        "src/experiments",
+        "src/triggers",
+        "src/valuation",
         "src/core",
         "src/data",
         "src/models",
@@ -117,7 +102,7 @@ def test_retired_optimizer_cli_flags_fail_before_config_or_runtime(monkeypatch):
 
     monkeypatch.setattr(main, "load_config", unexpected_config)
     for arguments in (
-        ["--optimize"], ["--activate-run", "old-run"],
+        ["--audit-instruments"], ["--backtest"], ["--optimize"], ["--activate-run", "old-run"],
         ["--group", "a_share"], ["--universe-robustness"],
     ):
         with pytest.raises(SystemExit) as error:

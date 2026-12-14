@@ -1,7 +1,6 @@
 """Management operations retain confirmation without replaying command text."""
 
 # ruff: noqa: F811 - imported pytest fixtures
-from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
@@ -54,6 +53,8 @@ def test_old_reset_string_with_valid_plan_is_not_upgraded(assistant, reset_proje
         "/add 600036",
         "/remove 600036",
         "/save",
+        "/backtest 600036 2023-01-01 2026-01-01",
+        "/mode",
         "/schedule daily 20:00",
         "/report_frequency weekly",
     ],
@@ -96,22 +97,12 @@ def test_reference_reset_has_no_text_parse_or_command_executor(
 
 
 def test_structured_and_slash_position_share_real_portfolio_business(
-    assistant, reset_project, monkeypatch
+    assistant, reset_project
 ):
     from src.core.ref_portfolio import apply_reference_reset, prepare_reference_reset
 
     path = reset_project.path
     apply_reference_reset(path, prepare_reference_reset(path, "2026-11-09"))
-    monkeypatch.setattr(
-        "src.search.config.get_market_optimizer_config",
-        lambda *args, **kwargs: SimpleNamespace(
-            execution=SimpleNamespace(
-                commission_rate=0.0,
-                lot_sizes={"a_share": 100},
-                fx_rates={"a_share": 1.0},
-            ),
-        ),
-    )
     action = assistant.call_tool(
         "chat",
         "alice",
@@ -126,16 +117,19 @@ def test_structured_and_slash_position_share_real_portfolio_business(
     )["proposal_ids"][0]
     manager = reset_project.managers[0]
     assert not manager.load().holdings
+    initial_cash = manager.load().cash
     with pytest.raises(ValueError):
         assistant._control("chat", "mallory", "确认", action)
     assistant._control("chat", "alice", "确认", action)
     assert manager.load().holdings["600036"].shares == 100
-    assert manager.load().cash == 9000
+    after_buy = manager.load()
+    assert after_buy.cash == initial_cash - 1000 - after_buy.trade_log[-1].commission
     assert handlers.handle_ref_position("set", "a_share", "600036", 200, 10).startswith(
         "✅"
     )
     assert manager.load().holdings["600036"].shares == 200
-    assert manager.load().cash == 8000
+    after_set = manager.load()
+    assert after_set.cash == after_buy.cash - 1000 - after_set.trade_log[-1].commission
     with pytest.raises(ValueError):
         assistant._control("chat", "alice", "确认", action)
     assert manager.load().holdings["600036"].shares == 200
@@ -168,6 +162,8 @@ def test_configuration_save_retains_confirmation_and_bypasses_command_text(
     [
         "/save",
         "/ref_position buy a_share 600036 100 10",
+        "/backtest 600036 2023-01-01 2026-01-01",
+        "/mode",
         "/schedule daily 20:00",
         "/report_frequency weekly",
     ],
@@ -203,15 +199,10 @@ def test_reference_root_is_explicit_not_current_directory(
 ):
     from src.core.ref_portfolio import prepare_reference_reset
 
-    load = Mock(return_value=reset_project.active)
-    monkeypatch.setattr("src.search.artifacts.load_latest_strategy_run", load)
     away = tmp_path / "unrelated"
     away.mkdir()
     monkeypatch.chdir(away)
     plan = prepare_reference_reset(reset_project.path, "2026-11-09")
-    load.assert_called_once_with(
-        root=reset_project.path.parent.parent / "data/optimizer"
-    )
     assert all(
         str(reset_project.path.parent.parent / "data") in target["path"]
         for target in plan["targets"]

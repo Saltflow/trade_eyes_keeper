@@ -6,9 +6,8 @@ import pytest
 import requests
 
 from scripts.check_baostock_access import refresh_official
-from scripts.fetch_industry_classification import fetch_classifications
 from src.data.baostock_access import BaostockAccessBlocked, BaostockAccessController
-from src.data.market_history import MarketHistoryProvider
+from src.data.market_history import MarketHistoryProvider, baostock_session
 from src.instruments.point_in_time import BaostockStatementProvider
 
 
@@ -60,7 +59,7 @@ def test_blacklisted_market_source_does_not_trigger_fallback():
     yahoo.fetch.assert_not_called()
 
 
-def test_industry_snapshot_uses_the_shared_breaker(tmp_path, monkeypatch):
+def test_market_session_uses_the_shared_breaker(tmp_path, monkeypatch):
     baostock = pytest.importorskip("baostock")
     login = Mock(side_effect=AssertionError("must not connect while blacklisted"))
     monkeypatch.setattr(baostock, "login", login)
@@ -68,7 +67,8 @@ def test_industry_snapshot_uses_the_shared_breaker(tmp_path, monkeypatch):
     BaostockAccessController(config).record_blacklist("already denied")
 
     with pytest.raises(BaostockAccessBlocked):
-        fetch_classifications({"688001"}, config=config)
+        with baostock_session(baostock, timeout_seconds=1, config=config):
+            pytest.fail("blacklisted session must not open")
 
     login.assert_not_called()
 

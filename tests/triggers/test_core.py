@@ -813,14 +813,14 @@ def test_explicit_event_symbol_uses_same_canonical_identity_as_facts(store):
     assert len(TriggerEvaluator(store).evaluate(snapshot, NOW)) == 1
 
 
-def test_report_action_contract_has_only_two_active_types_and_reserved_optimize():
+def test_report_action_contract_has_only_two_active_types_without_optimizer():
     from src.triggers.models import ACTION_KINDS
 
-    assert ACTION_KINDS == {"daily", "brief", "optimize"}
+    assert ACTION_KINDS == {"daily", "brief"}
     for kind in ("daily", "brief"):
         assert (
             normalize_spec(price_spec(actions=[{"kind": kind}]))["actions"][0]["kind"]
             == kind
         )
-    with pytest.raises(ValueError, match="reserv|预留|未启用"):
+    with pytest.raises(ValueError, match="daily or brief"):
         normalize_spec(price_spec(actions=[{"kind": "optimize"}]))

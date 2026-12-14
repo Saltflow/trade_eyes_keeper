@@ -47,11 +47,11 @@ def test_english_search_is_case_insensitive_and_prefers_matching_terms(knowledge
     write_doc(knowledge, "README.md", "# Overview\nThe project monitors stocks.\n")
     write_doc(
         knowledge,
-        "docs/architecture.md",
+        "docs/architecture_overview.md",
         "# Architecture\nThe solver evaluates Bayesian optimization candidates.\n",
     )
     result = knowledge.search("BAYESIAN optimization")
-    assert [row["path"] for row in result["results"]] == ["docs/architecture.md"]
+    assert [row["path"] for row in result["results"]] == ["docs/architecture_overview.md"]
     assert "Bayesian optimization" in result["results"][0]["text"]
 
 
@@ -292,13 +292,13 @@ def test_symbolic_links_are_rejected_even_when_target_is_inside_root(
     elif link_kind == "directory":
         target = knowledge.root / "redirected"
         target.mkdir()
-        (target / "architecture.md").write_text("private content", encoding="utf-8")
+        (target / "architecture_overview.md").write_text("private content", encoding="utf-8")
         link = knowledge.root / "docs"
     try:
         link.symlink_to(target, target_is_directory=link_kind == "directory")
     except (OSError, NotImplementedError) as exc:
         pytest.skip(f"OS does not permit creating test symlinks: {exc}")
-    requested = "docs/architecture.md" if link_kind == "directory" else "README.md"
+    requested = "docs/architecture_overview.md" if link_kind == "directory" else "README.md"
     with pytest.raises(ValueError, match="符号链接|目录重定向"):
         knowledge.read(requested)
     assert requested not in knowledge.search("private")["available_documents"]

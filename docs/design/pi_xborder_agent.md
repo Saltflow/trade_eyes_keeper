@@ -1,10 +1,10 @@
-# Pi Agent 按需调用 XBorder
+# 飞书 Pi 调用 XBorder
 
-2026-12-13 · 首版设计 · Q1–Q28 已采纳 · **P1–P5、P7、P8 已在本地和仓库实现，未生产部署、未实投**
+## 当前边界 · 2026-12-14
 
-当前实施基线为 TEK P8 `fb82ea10` 和 XBorder 1.7.2（`be2fe58`，标签 `v1.7.2`）。本机 DSH 已安装 1.7.2。下文保留首版设计与验收条件，原设计基线为 TEK `22a39bcc` 和 XBorder 1.5.1。
+TEK 负责请求、结果校验、归档、规则与投递。投研计算和估值假设的执行归 XBorder。只有用户明确请求或已确认的支持条件命中时，才可发起对应计算。未开启、缺数据、拒估或结果过期时返回实际状态，不启用 TEK 本地模型兜底。
 
-**首版须通过 P1–P5 全部验收。** 用户可以查询估值、挂静态价格线、取得专业报告、按指定假设试算，也可以在原油行情满足条件时才启动估值。P1–P5 表示依赖顺序。未打通正式配方导出或真实油价来源时，首版仍未完成。
+2026-12-13 核对的旧版本不含估值接口。当前接入与限制见[飞书原生研究指南](../guide/xborder_feishu.md)。代码配置 `interactive.feishu.assistant.valuation.enabled` 默认关闭，启用必须同时指定 `python` 和 `engine` 的绝对路径。估值查询、取报告和假设请求沿用 `research` 权限，按能力限制的会话挂线还需 `triggers` 或 `personal` 权限。详见[线上核对](../development/tek_feature_audit_20261213.md)。
 
 ## 实施状态
 
@@ -13,18 +13,14 @@
 | P1 `9e60ffac` | `valuation_get` 按需查询股票估值、查任务或取消 |
 | P2 `8ea80294` | `valuation_trigger_preview` 和 `valuation_trigger_confirm` 预览、确认静态价格线，按冻结阈值比较行情 |
 | P3 `c433d661` | `valuation_report` 生成专业报告草稿、查找归档、确认发送或重发 |
-| P4b `bc71f3aa` | `valuation_assumption` 保存固定实现油价配方或立即试算，核对 1.6.0 的逐期生效证据 |
+| P4b `bc71f3aa` | `valuation_assumption` 保存固定实现油价配方或立即试算，按 1.6.0 或 1.7.2 已核验模型指纹检查逐期生效证据 |
 | P5 `97495a31` | 复用 P2 两个工具管理 Brent/WTI 条件，首次有效命中后才为 00883 提交一次估值 |
 | P7 `30e55a67` | 接入 [xborder.reference/1](xborder_reference_v1.schema.json)，支持 BRK.B 参考估值查询、原版报告和逐档静态价格线 |
 | P8 `fb82ea10` | 12 只基金通过 `valuation_get` 估值查询、缓存复读和 `valuation_report` 报告验收。8 只使用 [xborder.export/3](xborder_export_v3.schema.json)，4 只境内 ETF 沿用 [xborder.export/1](xborder_export_v1.schema.json) |
 
-**BRK.B（BRK-B）** 在 P7 快照中已从 `unvalued` 变为 B 级参考估值（reference B），非完整内在价值。悲观、基准、乐观分别为 252.114038、286.419737、326.231372 USD/股，对应折现率 9%、7%、5%。只有基准档对应 7%，不能按统一的 7% `hurdle` 读取三档。
+**覆盖限制**　估值线仅支持符合准入条件的股票静态价格线和 00883 油价条件。ETF 和 REIT 可按支持范围查询和取报告，不能挂线。参考估值、完整估值和拒估必须区分。报告发送与挂线写入各自需要确认。
 
-**基金估值。** 508091 REIT 的 B 级参考估值为悲观 2.308552、基准 2.663208、乐观 3.119601 CNY/份。黄金 ETF 518660 仅有净值参考，返回 `not_valued`。历史不足或无估值时明确拒绝，不补价。
-
-**触发范围。** 监控池有 26 个标的，估值触发器仅支持股票静态价格线和 00883 油价条件。ETF、REIT 均未接入触发器。基金查询和报告标明 `trigger_supported=false`，不显示可挂线选项。挂线预览返回 `unsupported`（`fund_trigger_unsupported`），不生成提案或确认令牌。
-
-**生产状态。** TEK 未生产部署，`valuation` 默认关闭，生产未启用。XBorder 未部署到 Linux `/opt`。飞书、邮件和 Telegram 均未实投。P5 已回放，尚未观察到油价自然命中。各阶段证据与未完成项见[实施记录](../development/pi_xborder_implementation_20261213.md)。
+各阶段快照和实际验收结果见[实施记录](../development/pi_xborder_implementation_20261213.md)。下文是设计与验收约定，示例值不代表当前行情、估值或生产状态。
 
 ## 1. 已定决策与适用边界
 
@@ -37,7 +33,7 @@
 | 已确认的油价条件 | TEK 仅采约定原油序列，首次有效命中后启动一次指定估值 | 挂规则时试算、每天估值、重复命中重新计算 |
 | 定时任务、日报、简报、启动、缓存失效 | 正常执行原有工作，可读取已绑定的命中证据 | 创建每日估值批次、预热、静默刷新或全池估值附页 |
 
-首版仅支持股票，P8 将按需查询和报告扩展至 ETF、REIT。不做交易、策略调整、持仓写入、动态估值线，亦不恢复独立提醒。[日级整合草案](xborder_integration.md)中的日级消费和全池展示属于另一范围。v1 数据含义见[导出字段字典](xborder_export_v1.md)及 [v1 Schema](xborder_export_v1.schema.json)。24 小时复用、数据准入、90 天规则有效期是三项独立判断。
+首版仅支持股票，P8 将按需查询和报告扩展至 ETF、REIT。不做交易、策略调整、持仓写入、动态估值线，亦不恢复独立提醒。v1 数据含义见[导出字段字典](xborder_export_v1.md)及 [v1 Schema](xborder_export_v1.schema.json)。24 小时复用、数据准入、90 天规则有效期是三项独立判断。
 
 ### 1.2 三方职责
 

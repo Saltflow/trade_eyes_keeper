@@ -4,7 +4,6 @@ import pytest
 
 from src.interactive.command_parser import (
     AddCommand,
-    BacktestCommand,
     BriefCommand,
     CommandType,
     DailyCommand,
@@ -22,6 +21,10 @@ from src.interactive.command_parser import (
 @pytest.mark.parametrize(
     "text",
     [
+        "/backtest 601919 2024-01-01 2024-12-31",
+        "/BACKTEST",
+        "/mode",
+        "/mode frac",
         "/optimize a_share",
         "/switch_optimizer us percentile",
         "/skip search 600036",
@@ -70,22 +73,6 @@ class TestCommandParser:
     def test_parse_remove_missing_code(self):
         cmd = parse_command("/remove")
         assert cmd.cmd_type == CommandType.ERROR
-
-    def test_parse_backtest_valid(self):
-        cmd = parse_command("/backtest 601919 2024-01-01 2024-12-31")
-        assert isinstance(cmd, BacktestCommand)
-        assert cmd.stock_code == "601919"
-        assert cmd.start_date == "2024-01-01"
-        assert cmd.end_date == "2024-12-31"
-
-    def test_parse_backtest_missing_dates(self):
-        cmd = parse_command("/backtest 601919")
-        assert cmd.cmd_type == CommandType.ERROR
-
-    def test_parse_backtest_bad_date(self):
-        cmd = parse_command("/backtest 601919 2024-13-01 2024-12-31")
-        assert cmd.cmd_type == CommandType.ERROR
-        assert "日期" in cmd.message
 
     def test_parse_unknown_command(self):
         cmd = parse_command("/unknown")

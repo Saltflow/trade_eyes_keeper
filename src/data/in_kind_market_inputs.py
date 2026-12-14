@@ -8,9 +8,9 @@ from datetime import date, timedelta
 import numpy as np
 import pandas as pd
 
-from ..backtest.execution import build_corporate_action_schedule
-from ..backtest.in_kind import has_share_entitlement
 from ..instruments.classifier import detect_market
+from .corporate_action_schedule import build_corporate_action_schedule
+from .in_kind_ledger import has_share_entitlement
 from .market_history import PriceHistoryBundle, corporate_action_issues
 
 

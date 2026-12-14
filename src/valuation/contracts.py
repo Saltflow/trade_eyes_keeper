@@ -18,7 +18,6 @@ from . import (
     EXPORT_VERSIONS,
     FUND_VERSION,
     MAX_SYMBOLS,
-    PROFILE_VERSION,
     REFERENCE_VERSION,
     Rejected,
     funds,
@@ -100,6 +99,16 @@ def result(
             state == "ready"
             and (
                 isinstance(data.get("reports"), list)
+                or (
+                    data.get("snapshot_id")
+                    and data.get("identity")
+                    and re.fullmatch("[0-9a-f]{64}", data.get("report_sha256", ""))
+                    and isinstance(data.get("markdown"), str)
+                    and bool(data["markdown"])
+                    and "offset" in data
+                    and "next_offset" in data
+                    and "total_chars" in data
+                )
                 or (
                     data.get("profile_id")
                     and data.get("profile_hash")
@@ -226,7 +235,7 @@ def read_receipt(
         _require(
             producer in EXPORT_VERSIONS
             and (version is None or version == producer)
-            and (profile_hash is None or producer == PROFILE_VERSION),
+            and (profile_hash is None or producer in profiles.PROFILE_MODELS),
             "version_mismatch",
         )
         _require(
@@ -254,6 +263,8 @@ def read_receipt(
             _require(exit_code == (2 if usage else 1))
             if fund_product(symbol) and code in ("validation_error", "not_valued"):
                 raise funds.refusal([receipt["message"]])
+            if "403 Client Error" in receipt["message"] or "[source_unavailable]" in receipt["message"]:
+                raise Rejected(code, "calculation", "XBorder 无法访问上游资料源，本次未获得有效估值。请稍后重试。")
             raise Rejected(code, "calculation")
         _require(
             receipt["published"] is True

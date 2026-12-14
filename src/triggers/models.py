@@ -8,8 +8,7 @@ from datetime import date, datetime, timezone
 
 from zoneinfo import ZoneInfo
 
-ACTION_KINDS = frozenset({"daily", "brief", "optimize"})
-ACTIVE_ACTION_KINDS = frozenset({"daily", "brief"})
+ACTION_KINDS = frozenset({"daily", "brief"})
 OPERATORS = frozenset(
     {
         "lt",
@@ -210,9 +209,7 @@ def normalize_spec(spec: dict, *, oil_binding: bool = False) -> dict:
             raise ValueError("invalid trigger action")
         kind = action.get("kind", action.get("type"))
         if kind not in ACTION_KINDS:
-            raise ValueError("report kind must be daily, brief or optimize")
-        if kind not in ACTIVE_ACTION_KINDS:
-            raise ValueError("optimize is reserved and not enabled")
+            raise ValueError("report kind must be daily or brief")
         payload = action.get("payload", {})
         if not isinstance(payload, dict):
             raise TypeError("action payload must be an object")

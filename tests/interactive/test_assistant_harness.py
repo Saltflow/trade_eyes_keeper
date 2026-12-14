@@ -267,8 +267,8 @@ def test_model_520_is_not_retried_and_does_not_repeat_tools(
 
 @pytest.mark.parametrize("name,arguments", [
     ("data_search", {"query": "政策变更"}),
-    ("fetch_web_source", {"url": "https://example.org/report"}),
-    ("fetch_stock_fundamentals", {"code": "01339"}),
+    ("data_find", {}),
+    ("query_tasks", {"source": "reports"}),
     ("report_get", {"run_id": "known-run"}),
     ("report_find", {}),
     ("project_status", {}),
@@ -279,6 +279,7 @@ def test_new_project_tools_satisfy_real_pi_retrieval_boundary(tmp_path, real_pi_
 
     definition = object.__new__(FeishuAssistant)
     definition.capabilities = None
+    definition.valuation = None
     schema = next(tool for tool in definition.tool_schema() if tool["function"]["name"] == name)
     reply = call(name=name)
     reply["tool_calls"][0]["function"]["arguments"] = json.dumps(arguments)

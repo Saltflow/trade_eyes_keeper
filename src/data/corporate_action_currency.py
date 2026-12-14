@@ -95,12 +95,12 @@ class FixedCashValuation:
 
     def quote(self) -> dict:
         if self._proof is None:
-            from ..search.config import load_market_optimizer_config
+            from ..core.reference_config import load_reference_profile
 
-            resolved = load_market_optimizer_config(
+            resolved = load_reference_profile(
                 "hk", self.config, self.constraints_path
             )
-            rates = resolved.constraints.execution.fx_rates
+            rates = resolved.fx_rates
             record = {
                 "source": "optimizer_execution_profile",
                 "execution_profile": resolved.execution_profile,

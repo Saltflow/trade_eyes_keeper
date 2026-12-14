@@ -703,12 +703,12 @@ def test_explicit_daily_weekly_schedule(tools, kind, days, report_kind):
     assert [action["kind"] for action in saved["actions"]] == [report_kind]
 
 
-def test_reserved_optimize_cannot_create_a_live_rule(tools):
+def test_retired_optimize_cannot_create_a_live_rule(tools):
     spec = price_spec()
     spec["actions"] = [{"kind": "optimize"}]
     result = tools.execute({"action": "create", "spec": spec})
     assert result["status"] == "needs_clarification"
-    assert "预留" in result["message"] and "未启用" in result["message"]
+    assert "daily或brief" in result["message"]
     assert tools.store.list(tools.owner, include_inactive=True) == []
 
 
@@ -719,7 +719,7 @@ def test_schema_and_prompt_do_not_allow_authentication_or_arbitrary_jobs():
     assert not {"owner", "chat", "chat_id", "sender"} & set(props)
     assert set(
         props["spec"]["properties"]["actions"]["items"]["properties"]["kind"]["enum"]
-    ) == {"daily", "brief", "optimize"}
+    ) == {"daily", "brief"}
     assert "完整监控池" in TRIGGER_PROMPT
     assert "action_results逐动作" in TRIGGER_PROMPT
 

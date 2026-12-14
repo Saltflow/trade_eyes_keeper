@@ -1,7 +1,6 @@
 # 逐时点财务、原始行情与除权数据合同
 
-本合同补充 `proj4llm.md` 的标的画像约束。当前阶段只补数据，不改变活动策略、
-搜索参数或日报决策。
+本文说明监控与历史资料回填使用的数据口径。估值和研究由 XBorder 负责。
 
 ## 唯一价格语义
 
@@ -51,12 +50,12 @@
 - 配股会同时改变股本和净资产；缺少配股比例、价格或认购结果时，相关估值应保持
   缺失或过期，不能只按价格跳空反推。
 
-## 回填与策略边界
+## 回填与覆盖率
 
 运行：
 
 ```bash
-python scripts/backfill_point_in_time.py
+python main.py --backfill-point-in-time-data
 ```
 
 默认处理 `config/config.yaml` 全部标的，输出到 `data/point_in_time/`。其中市场文件
@@ -64,11 +63,6 @@ python scripts/backfill_point_in_time.py
 `latest_backfill.json` 明确列出每只标的的成功、缺失和失败原因。
 `statement_field_coverage` 以全部公司标的（包括明确缺失的市场）为分母，
 逐列输出填充数、总数和填充率，不能用“不适配/抓取失败”缩小分母。
-
-`FundamentalFeaturePanelBuilder` 只接受上述原始价和逐时点财务。它生成独立的数值
-矩阵与 availability mask；目前不接入 `technical_ensemble`，也不进入任何历史优化
-窗口，直到全量覆盖审计和防前视验收通过。
-
 
 ## Requested-window coverage
 

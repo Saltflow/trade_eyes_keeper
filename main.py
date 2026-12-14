@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-股票量化系统主程序
+股票监控和报告主程序
 功能：
 1. 获取自选股票天级别交易数据
 2. 生成完整日报与简报，通过配置渠道投递
@@ -42,137 +42,12 @@ from src.core.ref_portfolio import (
     RefPortfolioManager,
     reference_valuation_price,
 )
+from src.core.reference_config import MARKET_GROUPS, load_reference_profiles
 from src.core.report_quotes import prepare_report_quotes
 from src.data.announcement_fetcher import AnnouncementFetcher
-from src.instruments import InstrumentAuditService
 from src.instruments.audit import load_latest_audit
 from src.notification.manager import NotifierManager
-from src.search.config import get_market_optimizer_configs
 from src.session.session_manager import SessionManager
-
-MARKET_GROUPS = ("a_share", "hk", "us")
-
-
-def _stock_code(stock: object) -> str:
-    """Normalize a configured stock entry to the code used by data sources."""
-    if isinstance(stock, dict):
-        return str(stock.get("code", "")).strip()
-    return str(stock).strip()
-
-
-def _backtest_lookback_days(constraints) -> int:
-    """Return enough calendar history for every configured walk-forward window."""
-    wf = constraints.walk_forward
-    # The final test window ends after train + test + all preceding steps.
-    # Include a six-month calendar buffer for exchange holidays, date-set
-    # intersections, and rolling indicators.  A 90-day buffer left the A-share
-    # common calendar nine trading days short of the final full WF window.
-    required_months = wf.total_months_needed
-    configured_history_days = int(wf.data_years * 365.25) + 180
-    return max(730, int(required_months * 30.4375) + 180, configured_history_days)
-
-
-def _load_backtest_market_bundles(
-    config: dict,
-    codes: list[str],
-    days: int,
-    *,
-    label: str,
-) -> dict[str, object]:
-    """Load the strict raw/qfq/action contract for an explicit backtest universe.
-
-    Backtest input is deliberately not allowed to fall back to the legacy
-    adjusted-only cache.  A missing bundle or insufficient calendar coverage
-    makes this group fail closed so incomplete data cannot enter a backtest.
-    """
-    bundles, errors = _load_backtest_market_bundles_with_errors(
-        config, codes, days
-    )
-    if errors:
-        raise RuntimeError(
-            f"{label} point-in-time raw/qfq coverage validation failed: "
-            + "; ".join(errors)
-        )
-    return bundles
-
-
-def _load_backtest_market_bundles_with_errors(
-    config: dict,
-    codes: list[str],
-    days: int,
-) -> tuple[dict[str, object], list[str]]:
-    """Load bundles and retain per-symbol failures for explicit backtest readiness."""
-    from src.backtest.execution import build_corporate_action_schedule
-    from src.data.in_kind_estimation import validate_cached_in_kind_estimates
-    from src.data.market_history import (
-        PointInTimeMarketStore,
-        corporate_action_issues,
-    )
-
-    settings = config.get("point_in_time_data", {}) or {}
-    root = settings.get("output_dir", "data/point_in_time")
-    store = PointInTimeMarketStore(root)
-    today = pd.Timestamp.now().normalize()
-    requested_start = today - pd.Timedelta(days=max(1, int(days)))
-    bundles: dict[str, object] = {}
-    errors: list[str] = []
-    for code in dict.fromkeys(str(item) for item in codes):
-        try:
-            bundle = store.read(code, config=config)
-            if bundle is None:
-                raise ValueError("bundle is absent")
-            validate_cached_in_kind_estimates(bundle, config)
-            frame = bundle.prices
-            dates = pd.to_datetime(frame["date"], errors="coerce").dropna()
-            if dates.empty:
-                raise ValueError("bundle has no valid dates")
-            if dates.min().normalize() > requested_start + pd.Timedelta(days=31):
-                raise ValueError(
-                    f"coverage starts at {dates.min().date()}, requested {requested_start.date()}"
-                )
-            if dates.max().normalize() < today - pd.Timedelta(days=14):
-                raise ValueError(
-                    f"coverage ends at {dates.max().date()}, current data is stale"
-                )
-            for column in (
-                "raw_open", "raw_high", "raw_low", "raw_close",
-                "qfq_open", "qfq_high", "qfq_low", "qfq_close",
-                "qfq_factor",
-            ):
-                if pd.to_numeric(frame[column], errors="coerce").isna().any():
-                    raise ValueError(f"column {column} contains missing values")
-            action_issues = corporate_action_issues(bundle.actions)
-            if action_issues:
-                raise ValueError("; ".join(action_issues))
-            build_corporate_action_schedule(
-                bundle.actions,
-                frame["date"],
-                [code],
-                external_prices=bundle.external_prices,
-            )
-            bundles[code] = bundle
-        except Exception as exc:  # noqa: BLE001 - Preserve per-symbol readiness errors.
-            errors.append(f"{code}: {exc}")
-    return bundles, errors
-
-
-def _load_backtest_benchmark_bundles(
-    config: dict,
-    constraints,
-    group: str,
-    days: int,
-) -> dict[str, object]:
-    codes = [
-        code
-        for code in dict.fromkeys(constraints.benchmark_codes_for(group))
-        if code != "risk_free"
-    ]
-    return _load_backtest_market_bundles(
-        config,
-        codes,
-        days,
-        label=f"{group} benchmark",
-    )
 
 
 def _reference_portfolio_prices(
@@ -188,7 +63,7 @@ def _reference_portfolio_prices(
     Session prices and supplemental provider quotes are in native currency.
     Only complete, positive quotes are converted to the account's CNY basis.
     A failed lookup stays absent so the status reports incomplete valuation.
-    This function never changes holdings or the configured signal universe.
+    This function never changes holdings or the configured watchlist.
     """
     fx = reference_valuation_price(fx_rate)
     if fx is None:
@@ -278,7 +153,7 @@ def _reference_portfolio_actions(config: dict, portfolio) -> list[object]:
 
 def _reference_portfolio_external_prices(config: dict, portfolio) -> dict:
     """Retain external quotes for pending rights after the parent is sold."""
-    from src.backtest.in_kind import merge_in_kind_prices
+    from src.data.in_kind_ledger import merge_in_kind_prices
     from src.data.market_history import PointInTimeMarketStore
 
     settings = config.get("point_in_time_data", {}) or {}
@@ -489,7 +364,7 @@ def run_daily_task(
         fetcher.fetch_to_session(session, session_manager)
         logger.info(f"股票数据获取完成: {len(session.stocks_data)}只股票")
 
-        # 日报事件层只读取明确的除权/派息日期，不改变回测或交易数据合同。
+        # 日报事件层只读取明确的除权和派息日期。
         try:
             from src.data.dividend_events import DailyDividendEventResolver
 
@@ -504,9 +379,7 @@ def run_daily_task(
         except Exception as exc:  # noqa: BLE001
             logger.warning("日报分红/分派事件准备失败（非致命）: %s", exc)
 
-        # Current instrument profiles are reporting-only. Loading the latest
-        # completed audit avoids injecting current statements or current ETF
-        # constituents into historical optimization.
+        # Reports can read existing audit snapshots without launching research.
         audit_config = config.get("instrument_audit", {}) or {}
         if audit_config.get("show_in_daily_report", True):
             audit = load_latest_audit(
@@ -533,7 +406,7 @@ def run_daily_task(
 
         stock_data_df = session.get_all_dataframe()
         try:
-            reference_market_configs = get_market_optimizer_configs(
+            reference_market_configs = load_reference_profiles(
                 config, groups=MARKET_GROUPS
             )
         except ValueError as exc:
@@ -557,10 +430,8 @@ def run_daily_task(
                     pf,
                     _reference_portfolio_actions(config, pf),
                     today.strftime("%Y-%m-%d"),
-                    withholding_rate=market_config.execution.withholding_rates.get(
-                        group_key, 0.0
-                    ),
-                    fx_rate=market_config.execution.fx_rates.get(group_key, 1.0),
+                    withholding_rate=market_config.withholding_rates[group_key],
+                    fx_rate=market_config.fx_rates[group_key],
                     external_prices=_reference_portfolio_external_prices(config, pf),
                 )
                 mgr.save(pf)
@@ -571,12 +442,10 @@ def run_daily_task(
                     label,
                     exc,
                 )
-            fx = float(
-                market_config.execution.fx_rates.get(group_key, 1.0)
-            )
+            fx = market_config.fx_rates[group_key]
             prices = _reference_portfolio_prices(
                 pf, stock_data_df, fx, valuation_quote,
-                external_fx_rates=market_config.execution.fx_rates,
+                external_fx_rates=market_config.fx_rates,
             )
             status = mgr.get_status(pf, prices)
             status["_group"] = group_key
@@ -661,7 +530,7 @@ def run_brief_report(
         session = session_manager.create_session(config)
         logger.info(f"简报Session创建: {session.session_id}")
 
-        # 只获取股票数据，跳过 LLM/财报/回测/投资组合（使用实时行情模式）
+        # 简报只获取股票数据并刷新行情。
         if progress:
             progress("brief_stock_data")
         fetcher = StockDataFetcher(config)
@@ -679,7 +548,7 @@ def run_brief_report(
         if progress:
             progress("brief_reference_portfolio")
 
-        market_configs = get_market_optimizer_configs(
+        market_configs = load_reference_profiles(
             config, groups=MARKET_GROUPS
         )
         stock_data_df = session.get_all_dataframe()
@@ -687,23 +556,20 @@ def run_brief_report(
         POOLS = {
             "a_share": {
                 "file": "data/ref_portfolio_a.yaml",
-                "lot": market_configs["a_share"].execution.lot_sizes["a_share"],
-                "fx": market_configs["a_share"].execution.fx_rates["a_share"],
-                "execution": market_configs["a_share"].execution,
+                "fx": market_configs["a_share"].fx_rates["a_share"],
+                "execution": market_configs["a_share"],
                 "label": "A股",
             },
             "hk": {
                 "file": "data/ref_portfolio_hk.yaml",
-                "lot": market_configs["hk"].execution.lot_sizes["hk"],
-                "fx": market_configs["hk"].execution.fx_rates["hk"],
-                "execution": market_configs["hk"].execution,
+                "fx": market_configs["hk"].fx_rates["hk"],
+                "execution": market_configs["hk"],
                 "label": "港股",
             },
             "us": {
                 "file": "data/ref_portfolio_us.yaml",
-                "lot": market_configs["us"].execution.lot_sizes["us"],
-                "fx": market_configs["us"].execution.fx_rates["us"],
-                "execution": market_configs["us"].execution,
+                "fx": market_configs["us"].fx_rates["us"],
+                "execution": market_configs["us"],
                 "label": "美股",
             },
         }
@@ -723,9 +589,7 @@ def run_brief_report(
                     pf,
                     _reference_portfolio_actions(config, pf),
                     today.strftime("%Y-%m-%d"),
-                    withholding_rate=pool["execution"].withholding_rates.get(
-                        group_key, 0.0
-                    ),
+                    withholding_rate=pool["execution"].withholding_rates[group_key],
                     fx_rate=pool["fx"],
                     external_prices=_reference_portfolio_external_prices(config, pf),
                 )
@@ -814,8 +678,8 @@ def _send_restart_notification(config: dict, service):
 
 
 def _build_argument_parser() -> argparse.ArgumentParser:
-    """Build the CLI from the same registered strategy keys used by bots."""
-    parser = argparse.ArgumentParser(description="Stock quantitative system")
+    """Build the monitoring, reporting and data maintenance CLI."""
+    parser = argparse.ArgumentParser(description="Trade Eyes Keeper")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--once", action="store_true", help="run the daily report once")
     mode.add_argument(
@@ -826,16 +690,11 @@ def _build_argument_parser() -> argparse.ArgumentParser:
         help="run a brief report (default: morning_snapshot)",
     )
     mode.add_argument(
-        "--audit-instruments",
-        action="store_true",
-        help="audit typed company/fund/REIT profiles without running strategies",
-    )
-    mode.add_argument(
         "--backfill-point-in-time-data",
         action="store_true",
         help=(
             "backfill raw/qfq prices, corporate actions and dated financial "
-            "statements without changing the active strategy"
+            "statements for monitored instruments"
         ),
     )
     mode.add_argument("--service", action="store_true", help="run scheduler and outbound Bots")
@@ -896,15 +755,6 @@ def main(argv: list[str] | None = None):
             config_path=args.config or DEFAULT_CONFIG_PATH,
         )
         return 0 if record.get("status") in {"succeeded", "skipped"} else 1
-    elif args.audit_instruments:
-        report = InstrumentAuditService(config).run()
-        outputs = report.summary.get("output_files", {})
-        logger.info(
-            "Instrument audit complete: %s instruments, fill %.1f%%, HTML=%s",
-            len(report.profiles),
-            float(report.summary.get("fill_rate", 0.0)) * 100.0,
-            outputs.get("html", ""),
-        )
     elif args.backfill_point_in_time_data:
         from src.data.point_in_time_backfill import PointInTimeBackfillService
 

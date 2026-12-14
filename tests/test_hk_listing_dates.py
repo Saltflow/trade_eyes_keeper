@@ -11,8 +11,8 @@ import pandas as pd
 import pytest
 
 from src.data import listing_dates as ld
-from src.data.backtest_data import validate_market_bundle
 from src.data.market_history import PriceHistoryBundle
+from src.data.market_validation import validate_market_bundle
 
 FIXTURE = Path(__file__).parent / "fixtures/listing_dates/hkex_2020_page61.txt"
 META = json.loads(FIXTURE.with_suffix(".source.json").read_text(encoding="utf8"))

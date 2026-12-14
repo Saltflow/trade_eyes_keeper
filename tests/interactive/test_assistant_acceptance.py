@@ -93,44 +93,16 @@ def test_preview_delivery_failure_does_not_resurrect_cancelled_action(assistant)
     assert assistant.store.get(item["id"], "chat", "owner")["status"] == "cancelled"
 
 
-def test_stop_between_research_claim_and_queue_does_not_leave_queued_job(
-    assistant, monkeypatch, tmp_path
-):
-    item = assistant.store.create(
-        "research", "chat", "owner", {"job_dir": str(tmp_path)}
-    )
-    assistant.store.activate(item["id"])
-    claim = assistant.store.claim
-
-    def claim_then_stop(*args):
-        claimed = claim(*args)
-        assistant.stop()
-        return claimed
-
-    monkeypatch.setattr(assistant.store, "claim", claim_then_stop)
-    assistant.handle("chat", "owner", "确认 " + item["id"])
-    assert assistant._jobs.empty()
-    assert assistant.store.get(item["id"], "chat", "owner")["status"] in {
-        "cancelled",
-        "interrupted",
-    }
-
-
-def test_recovery_retries_after_crash_between_marking_and_reading_receipt(tmp_path):
+@pytest.mark.parametrize("previous_recovery", [False, True])
+def test_restart_does_not_resume_retired_jobs(tmp_path, previous_recovery):
     store = ProposalStore(tmp_path / "assistant.sqlite3")
     item = store.create("research", "chat", "owner", {"job_id": "123456abcdef"})
     store.activate(item["id"])
     store.claim(item["id"], "chat", "owner")
     store.update(item["id"], "running")
-    # The first recovering process exits after this durable state transition,
-    # before checking the trusted runner's already written result receipt.
-    store.recover()
+    if previous_recovery:
+        store.recover()
     runner = Mock()
-    runner.recover_result.return_value = {
-        "status": "completed",
-        "summary": "已核验落盘结果",
-        "artifacts": [],
-    }
     restarted = FeishuAssistant(
         {},
         Mock(return_value=(True, "ok")),
@@ -142,12 +114,10 @@ def test_recovery_retries_after_crash_between_marking_and_reading_receipt(tmp_pa
         start_workers=False,
     )
     try:
-        runner.recover_result.assert_called_once_with(item["payload"])
         restored = store.get(item["id"], "chat", "owner")
-        assert restored["status"] == "succeeded"
-        assert restored["result"]["status"] == "succeeded"
+        assert restored["status"] == "interrupted"
+        runner.recover_result.assert_not_called()
         runner.run.assert_not_called()
-        assert restarted._jobs.empty()
     finally:
         restarted.stop()
 

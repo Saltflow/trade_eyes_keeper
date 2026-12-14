@@ -1,4 +1,4 @@
-"""Natural-language valuation research must not be hijacked by retired archives."""
+"""Unavailable XBorder tools cannot be replaced by local investment research."""
 
 from unittest.mock import Mock
 
@@ -20,11 +20,6 @@ def assistant(tmp_path):
         store=ProposalStore(tmp_path / "assistant.sqlite3"),
         start_workers=False,
     )
-    bot.research.query_stock_fundamentals.return_value = {
-        "selected": None,
-        "status": "unavailable",
-        "code": "600036",
-    }
     bot.harness.run = Mock(return_value="本轮资料仍有缺口，不能据此判断买入。")
     yield bot
     bot.stop()
@@ -46,7 +41,7 @@ def assistant(tmp_path):
         "推荐便宜股票",
     ],
 )
-def test_valuation_question_enters_research_instead_of_retired_archive(
+def test_disabled_xborder_does_not_fall_back_to_local_valuation(
     assistant, question
 ):
     assistant.handle("chat", "owner", question)
@@ -54,9 +49,12 @@ def test_valuation_question_enters_research_instead_of_retired_archive(
     policy = assistant.harness.run.call_args.kwargs["require_retrieval"]
     assert (policy() if callable(policy) else policy) is True
     prompt = str(assistant.harness.run.call_args.args[0])
-    assert "不猜测数值" in prompt
-    assert "旧价投执行器退役" in prompt
-    assert "只能引用Fundamental Quant当前有效核验记录" not in prompt
+    assert "投研计算归 XBorder" in prompt
+    assert "不能自行推算" in prompt
+    assert "valuation_get" not in {
+        tool["function"]["name"] for tool in assistant.tool_schema()
+    }
+    assistant.research.query_stock_fundamentals.assert_not_called()
     reply = assistant.send_message.call_args.args[1]
     assert reply == "本轮资料仍有缺口，不能据此判断买入。"
     assert "价投研究已退役；查询仅返回历史" not in reply
@@ -79,7 +77,8 @@ def test_chat_and_proposals_still_use_existing_confirmation_path(assistant, ques
     assistant.handle("chat", "owner", question)
     assistant.harness.run.assert_called_once()
     assistant.configuration.apply.assert_not_called()
-    assert assistant._jobs.empty()
+    assert assistant.store.recent("chat", "owner") == []
+    assistant.research.run.assert_not_called()
 
 
 def test_clear_context_does_not_restore_old_research_topic(assistant):

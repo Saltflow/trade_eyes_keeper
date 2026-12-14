@@ -188,7 +188,7 @@ def _write_exports(db, staging: Path) -> dict:
             f"登记原文 {counts['documents.jsonl']:,} 条，"
             f"来源关联 {counts['document_sources.jsonl']:,} 条，"
             f"资料文件关联 {counts['document_artifacts.jsonl']:,} 条。\n\n"
-            "文件存在不代表通过回测就绪校验；运行中的构建尚未刷新此快照。\n\n"
+            "文件存在不代表资料完整。运行中的构建尚未刷新此快照。\n\n"
             "- [全部数据集与导出计数](datasets.json)\n"
             "- [全部业务文件](files.jsonl)\n"
             "- [全部已登记原文及补取状态](documents.jsonl)\n"

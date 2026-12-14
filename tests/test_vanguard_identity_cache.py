@@ -178,22 +178,3 @@ def test_cached_shell_even_with_matching_digest_is_rejected(tmp_path):
     with pytest.raises(ValueError, match="not backed") as caught:
         provider(tmp_path, Session())._fund_id("VOO")
     assert not isinstance(caught.value, us.USIssuerMetadataTransientError)
-
-
-def test_retry_contract_only_accepts_typed_transient(tmp_path):
-    from src.data.backtest_data import _retry_delay
-
-    with pytest.raises(us.USIssuerMetadataTransientError) as caught:
-        provider(tmp_path, Session(html("without_metadata")))._fund_id("VOO")
-    assert _retry_delay(caught.value, 1, datetime.now(timezone.utc)) == 1.0
-    assert (
-        _retry_delay(
-            ValueError("Vanguard issuer metadata does not match requested symbol"),
-            1,
-            datetime.now(timezone.utc),
-        )
-        is None
-    )
-    with pytest.raises(requests.HTTPError) as blocked:
-        provider(tmp_path, Session(status=403))._fund_id("VOO")
-    assert _retry_delay(blocked.value, 1, datetime.now(timezone.utc)) is None

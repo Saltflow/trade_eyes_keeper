@@ -7,6 +7,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from html import escape
@@ -124,21 +125,45 @@ def browser() -> str:
 def print_pdf(folder: Path, deadline: float, cancelled: Callable[[], bool]) -> None:
     pdf = folder / "report.pdf"
     with tempfile.TemporaryDirectory(dir=folder, ignore_cleanup_errors=True) as profile:
-        command = [
-            browser(),
-            "--headless",
-            "--disable-gpu",
-            "--disable-background-networking",
-            "--disable-extensions",
-            "--no-first-run",
-            "--no-pdf-header-footer",
-            "--host-resolver-rules=MAP * ~NOTFOUND",
-            "--user-data-dir=" + profile,
-            "--print-to-pdf=" + str(pdf),
-            (folder / "report.html").as_uri(),
-        ]
-        if os.name == "nt":
-            command[1:1] = ["--single-process", "--in-process-gpu"]
+        if sys.platform == "linux":
+            # The production systemd service has no browser. Render the same
+            # self-contained HTML in an isolated child with no external fetches.
+            command = [
+                sys.executable,
+                "-I",
+                "-B",
+                "-c",
+                """import sys
+from pathlib import Path
+from weasyprint import HTML, default_url_fetcher
+
+def image_only(url, *args, **kwargs):
+    if not url.startswith("data:image/png;base64,"):
+        raise ValueError("only embedded chart images are allowed")
+    return default_url_fetcher(url)
+
+source = Path(sys.argv[1]).read_text(encoding="utf-8")
+HTML(string=source, url_fetcher=image_only).write_pdf(sys.argv[2])
+""",
+                str(folder / "report.html"),
+                str(pdf),
+            ]
+        else:
+            command = [
+                browser(),
+                "--headless",
+                "--disable-gpu",
+                "--disable-background-networking",
+                "--disable-extensions",
+                "--no-first-run",
+                "--no-pdf-header-footer",
+                "--host-resolver-rules=MAP * ~NOTFOUND",
+                "--user-data-dir=" + profile,
+                "--print-to-pdf=" + str(pdf),
+                (folder / "report.html").as_uri(),
+            ]
+            if os.name == "nt":
+                command[1:1] = ["--single-process", "--in-process-gpu"]
         with subprocess.Popen(
             command,
             stdin=subprocess.DEVNULL,
@@ -158,6 +183,25 @@ def print_pdf(folder: Path, deadline: float, cancelled: Callable[[], bool]) -> N
                 raise RuntimeError("pdf_failed")
 
 
+def _has_embedded_fonts(pdf) -> bool:
+    """Follow PDF resources, including WeasyPrint compressed object streams."""
+    for page in pdf.pages:
+        fonts = page["/Resources"].get("/Font")
+        if not fonts:
+            continue
+        for ref in fonts.get_object().values():
+            font = ref.get_object()
+            children = font.get("/DescendantFonts")
+            for face in children.get_object() if children else (font,):
+                descriptor = face.get_object().get("/FontDescriptor")
+                if descriptor:
+                    for key in ("/FontFile", "/FontFile2", "/FontFile3"):
+                        stream = descriptor.get_object().get(key)
+                        if stream and stream.get_object().get_data():
+                            return True
+    return False
+
+
 def render(
     view: dict, folder: Path, deadline: float, cancelled: Callable[[], bool]
 ) -> None:
@@ -171,5 +215,5 @@ def render(
         view["snapshot_id"] not in page.extract_text() for page in pdf.pages
     ):
         raise RuntimeError("pdf_footer_missing")
-    if not re.search(rb"/FontFile[23]?\b", (folder / "report.pdf").read_bytes()):
+    if not _has_embedded_fonts(pdf):
         raise RuntimeError("pdf_fonts_missing")

@@ -1,47 +1,13 @@
-# Source architecture
+# TEK 源码导航
 
-The source tree is organized by runtime responsibility. Public contracts live
-at each package root; concrete plugins are always one level below them.
+从 [main.py](../main.py) 和 [架构概览](../docs/architecture_overview.md) 进入。
 
-```text
-strategy/       investment decisions: MarketData -> TradePlan
-  api.py         TradingStrategy and shared decision contracts
-  registry.py    automatic plugin discovery
-  plugins/       concrete trading strategies
-
-search/         parameter optimization: ask/tell over typed candidates
-  api.py         stable Solver and search-data imports
-  controller.py  solver-neutral orchestration
-  registry.py    automatic Solver discovery
-  solvers/       concrete optimization algorithms
-
-backtest/       fills, portfolio simulation and evaluation reports
-experiments/    offline comparisons; never activates production artifacts
-data/           market/fundamental acquisition and LLM extraction
-```
-
-Intended dependency direction:
-
-```text
-SearchController <-> Solver.ask/tell
-       |
-       v
-EvaluationService -> TradingStrategy -> TradePlan -> Backtester -> raw metrics
-       |
-       +-> CandidateGatePipeline / ValidationController / Search Artifacts
-```
-
-- A Solver never imports a strategy, Backtester, Gate Profile, or holdout data.
-- A strategy never searches parameters, executes trades, or calculates return.
-- The Backtester never branches on strategy ID or Solver ID.
-- Offline experiments may use the public APIs but are not production entry
-  points and cannot publish or activate optimizer artifacts.
-
-See [strategy/README.md](strategy/README.md) and
-[search/README.md](search/README.md) for extension instructions. The detailed
-[architecture audit](../docs/architecture.md) also records the remaining
-transitional dependency cycles. RuntimeService hosts the single ScheduleManager
-and shared SQLite executor for reports, Feishu conversations and personal-monitor
-tasks. Optimization and financial-research batches retain their own execution
-contracts. See the [standalone architecture diagrams](../docs/architecture_overview.md)
-and [documentation index](../docs/README.md) for the other subsystems.
+| 目录 | 职责 |
+|---|---|
+| `core/`、`session/` | 运行服务、报告工作进程、参考账户与会话 |
+| `data/`、`instruments/`、`data_hub/` | 行情、公司行为、时点资料、已有画像读取和原件索引 |
+| `triggers/`、`notification/` | 规则、事件、报告展示与投递 |
+| `personal_monitor/` | 账户、持仓和历史记录 |
+| `interactive/`、`agent_runtime/` | Bot、授权、预览确认与 Pi 桥接 |
+| `valuation/` | XBorder 调用、结果校验、报告交付和挂线 |
+| `task_runtime/`、`model_gateway/`、`shared_contracts/` | 任务、调用记录与共享边界 |

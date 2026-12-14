@@ -11,17 +11,12 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 
 from src.data.content_fetcher import ContentFetcher
-from src.data.dataset_catalog import DatasetCatalog
-from src.data.dataset_documents import DatasetDocumentWorker
 from src.data_hub import DataHub, MaterialError, ParsedCache
 from src.data_hub.storage import file_sha
-from src.research_pipeline.models import AnnualDocument, ResearchSpec
-from src.research_pipeline.sources import SourceService
 from src.shared_contracts import AuthorityRef
 
 
@@ -228,66 +223,6 @@ def test_old_complete_parse_is_referenced_not_copied_or_reparsed(tmp_path):
     assert file_sha(Path(parsed["cache_path"])) == before
     assert (
         ParsedCache(old).get(parsed["sha256"])["content"][0]["text"] == "immutable body"
-    )
-
-
-def test_source_archive_and_announcement_share_real_catalog_material(tmp_path):
-    project_a, project_b = tmp_path / "project-a", tmp_path / "project-b"
-    project_a.mkdir()
-    project_b.mkdir()
-    authority = AuthorityRef(tmp_path / "authority")
-    source_spec = ResearchSpec(
-        ("a_share:600938",),
-        project_a / "run",
-        repo=project_a,
-        store_root=project_a / "research",
-        authority_root=authority.root,
-    )
-    calls = []
-
-    def download(document, target):
-        calls.append(document.url)
-        return b"%PDF-1.7 provider fixture"
-
-    source = SourceService(
-        source_spec, SimpleNamespace(root=source_spec.store_root), downloader=download
-    )
-    url = "https://static.cninfo.com.cn/financial-chain.pdf"
-    document = AnnualDocument(
-        "a_share:600938", "a_share:600938", 2025, "cninfo:1", url=url
-    )
-    original = source.acquire(document)
-    parsed = DataHub(
-        authority,
-        pdf_reader=lambda _: ([{"type": "text", "text": "Real source body"}], 1),
-    ).ensure_parsed(original.local_path)
-    catalog = DatasetCatalog(project_b, material_authority=authority)
-    catalog.register_document_source(
-        "cninfo_" + "a" * 64, url, "Annual 2025", "2026-03-01", "600938"
-    )
-    worker = DatasetDocumentWorker(catalog)
-    # This is the real archive and SQLite/reference path; its extractor reads
-    # the verified complete cache, so no external parser/network is needed.
-    worker._initialize()
-    result = worker._archive(catalog.document_jobs()["items"][0], time.monotonic() + 30)
-    assert result["original_pdf_available"]
-    assert result["pdf_path"].endswith(".material-ref.json")
-    assert catalog.resolve_artifact(result["pdf_path"]) == Path(original.local_path)
-    assert not list((project_b / "data/dataset_documents").rglob("*.pdf"))
-    fetcher = ContentFetcher(
-        {
-            "project_root": str(project_b),
-            "storage": {"authority_root": str(authority.root)},
-        }
-    )
-    fetcher.extract_max_length = 5
-    announcement = fetcher.fetch_content(url, "600938", "2026-03-01")
-    assert announcement["success"] and announcement["metadata"]["preview_truncated"]
-    assert announcement["metadata"]["parse_ref"] == parsed["cache_path"]
-    assert len(calls) == 1
-    assert (
-        DataHub(authority).parsed.get(original.sha256)["content"][0]["text"]
-        == "Real source body"
     )
 
 

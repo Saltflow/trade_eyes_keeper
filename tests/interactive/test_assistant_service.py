@@ -1,7 +1,6 @@
-"""Proposal-to-confirmation integration and actual runner result vocabulary."""
+"""Proposal confirmation and owner-scoped conversations after research retirement."""
 
 import json
-import threading
 from unittest.mock import Mock
 
 import pytest
@@ -28,7 +27,6 @@ def assistant(tmp_path, real_pi_bridge):
     ]
     configuration.apply.return_value = {"status": "applied", "effect": "下次日报生效"}
     research = Mock()
-    research.describe.return_value = {"scripts": ["current_strategy"]}
     client = Mock()
     send = Mock(return_value=(True, "ok"))
     upload = Mock(return_value=(True, "ok"))
@@ -91,80 +89,17 @@ def test_project_docs_are_supplied_and_full_turn_is_persisted(assistant):
     assert assistant.store.recent_turns("chat", "other") == []
 
 
-def test_stock_code_is_looked_up_before_model_and_result_is_in_context(assistant):
-    assistant.research.query_stock_fundamentals.return_value = {
-        "code": "600150",
-        "datasets_checked": 2,
-        "selected": {"dataset_id": "ds_sample", "status": "available"},
-    }
-    assistant.client.complete.return_value = {
-        "role": "assistant",
-        "content": "本地索引找到该标的基本面记录。",
-    }
-
-    assistant.handle("chat", "owner", "我在仓库文档看到600150，数据文件如何查找？")
-
-    assistant.research.query_stock_fundamentals.assert_called_once_with(
-        "600150", _allow_backfill=False
-    )
-    messages = assistant.client.complete.call_args.args[0]
-    lookup_index = next(
-        index
-        for index, item in enumerate(messages)
-        if item.get("role") == "assistant"
-        and any(
-            call["function"]["name"] == "query_stock_fundamentals"
-            for call in item.get("tool_calls", [])
-        )
-    )
-    result = json.loads(messages[lookup_index + 1]["content"])
-    assert result["selected"]["dataset_id"] == "ds_sample"
+def test_stock_code_never_runs_automatic_investment_research(assistant):
+    assistant.client.complete.side_effect = [
+        call("data_search", {"query": "600150"}),
+        {"role": "assistant", "content": "已核对归档资料。"},
+    ]
+    assistant.handle("chat", "owner", "600150 的资料如何查找？")
+    assistant.research.query_stock_fundamentals.assert_not_called()
     turn = assistant.store.recent_turns("chat", "owner")[0]
-    assert any(event["kind"] == "automatic_stock_lookup" for event in turn["events"])
-
-
-def test_stock_query_is_analyzed_by_pi_instead_of_returning_template(assistant):
-    assistant.research.query_stock_fundamentals.return_value = {
-        "code": "600150",
-        "as_of": "2026-10-01",
-        "datasets_checked": 1,
-        "selected": {
-            "dataset_id": "ds_sample",
-            "price_date": "2026-09-30",
-            "raw_close": 12.5,
-            "statement_published_at": "2026-08-29",
-            "currency": "CNY",
-            "metrics": {
-                "pb": {"value": 1.2, "status": "derived"},
-                "roe_ttm": {"value": 8.4, "status": "observed"},
-            },
-        },
-        "automatic_backfill": {
-            "status": "completed",
-            "market_status": "success",
-            "market_end": "2026-09-30",
-            "market_source": "fixture-provider",
-            "fundamental_status": "success",
-        },
-    }
-
-    assistant.client.complete.return_value = {
-        "role": "assistant",
-        "content": "依据 ds_sample 的已披露指标，PB 为 1.2，ROE 为 8.4%；这是模型分析正文。",
-        "reasoning_content": "核对日期、口径和指标，避免把估值倍数等同投资回报。",
-    }
-    assistant.handle("chat", "owner", "查一下 600150 的基本面指标")
-
-    assistant.client.complete.assert_called_once()
-    answer = assistant.send_message.call_args.args[1]
-    assert answer == assistant.client.complete.return_value["content"]
-    messages = assistant.client.complete.call_args.args[0]
-    assert any("ds_sample" in str(item.get("content")) for item in messages)
-    turn = assistant.store.recent_turns("chat", "owner")[0]
-    events = {event["kind"]: event["data"] for event in turn["events"]}
-    assert events["harness_start"]["backend"] == "pi"
-    assert events["model_request"]["thinking"] == "enabled"
-    assert "automatic_stock_answer" not in events
+    assert turn["status"] == "completed"
+    assert all(e["kind"] != "automatic_stock_lookup" for e in turn["events"])
+    assert any(e["kind"] == "tool_result" for e in turn["events"])
 
 
 def test_research_about_holdings_is_not_replaced_by_status_template(assistant):
@@ -176,55 +111,6 @@ def test_research_about_holdings_is_not_replaced_by_status_template(assistant):
     assert (
         assistant.send_message.call_args.args[1] == "研究分析正文，当前资料仍有缺口。"
     )
-
-
-def test_missing_stock_data_attempts_web_and_reports_network_failure(assistant):
-    assistant.research.query_stock_fundamentals.return_value = {
-        "code": "600150",
-        "datasets_checked": 2,
-        "selected": None,
-        "dataset_results": [
-            {
-                "dataset_id": "ds_meta",
-                "status": "not_materialized",
-                "reason": "metadata only",
-            }
-        ],
-        "matched_file_inventory": [
-            {
-                "dataset_id": "ds_meta",
-                "relative_path": "reference_batches/codes/600150.json",
-                "kind": "reference_metadata",
-            }
-        ],
-    }
-    assistant.call_tool = Mock(side_effect=OSError("Network is unreachable"))
-    assistant.client.complete.side_effect = [
-        call(
-            "search_web",
-            {"query": "600150 公司基本面 最新年报 财务指标 公告", "limit": 5},
-        ),
-        {
-            "role": "assistant",
-            "content": "本地仅有 reference_batches/codes/600150.json 元数据；联网查询失败，不能确认当前指标。",
-        },
-    ]
-
-    assistant.handle("chat", "owner", "查一下 600150 的基本面指标")
-
-    assert assistant.client.complete.call_count == 2
-    assistant.call_tool.assert_called_once_with(
-        "chat",
-        "owner",
-        "search_web",
-        {"query": "600150 公司基本面 最新年报 财务指标 公告", "limit": 5},
-    )
-    answer = assistant.send_message.call_args.args[1]
-    assert "reference_batches/codes/600150.json" in answer
-    assert "联网查询失败" in answer
-    turn = assistant.store.recent_turns("chat", "owner")[0]
-    assert turn["status"] == "completed"
-    assert any(e["kind"] == "tool_error" for e in turn["events"])
 
 
 def test_audit_redacts_question_reply_and_tool_events(assistant):
@@ -387,81 +273,33 @@ def test_config_runtime_reload_failure_is_not_reported_as_success(assistant):
     assert result["result"]["status"] == "applied_reload_failed"
 
 
-def test_failed_script_preview_blocks_execution_and_can_be_delivered_again(
-    assistant, tmp_path
-):
-    script = tmp_path / "script.py"
-    script.write_text("print('approved script')", encoding="utf-8")
-    assistant.research.prepare.return_value = {
-        "job_dir": str(tmp_path),
-        "preview": "运行已批准的脚本",
-        "preview_files": [str(script)],
-    }
-    assistant.send_file.return_value = (False, "permission denied")
-    outcome = assistant.call_tool("chat", "owner", "prepare_research", {})
-    action_id = outcome["proposal_id"]
-    assert assistant.store.get(action_id, "chat", "owner")["status"] == "preview_failed"
-    assistant.handle("chat", "owner", "确认 " + action_id)
-    assert assistant._jobs.empty()
-    assistant.send_file.return_value = (True, "ok")
-    assistant.handle("chat", "owner", "获取 " + action_id)
-    assert assistant.store.get(action_id, "chat", "owner")["status"] == "pending"
-
-
-def test_cancel_bypasses_pending_llm_queue_and_preserves_terminal_states(assistant):
-    item = assistant.store.create("research", "chat", "owner", {})
-    assistant.store.update(item["id"], "running")
-    cancel = threading.Event()
-    assistant._cancels[item["id"]] = cancel
-    assert assistant.submit("chat", "owner", "一个很慢的模型请求", "slow-model")
-    assert assistant.submit("chat", "owner", "取消 " + item["id"], "cancel-message")
-    assert cancel.is_set()
-    assert assistant.store.get(item["id"], "chat", "owner")["status"] == "cancelling"
-    assert not assistant.store.transition(
-        item["id"], "running", ("preparing", "running")
-    )
-    assistant.store.update(item["id"], "succeeded")
-    assistant.handle("chat", "owner", "取消 " + item["id"])
-    assert assistant.store.get(item["id"], "chat", "owner")["status"] == "succeeded"
-
-
-def test_result_vocabulary_completed_is_normalized_to_success(assistant, tmp_path):
-    # Use the actual runner's JobResult serialized output, not a fake success spelling.
-    from src.interactive.assistant.research import JobResult
-
+@pytest.mark.parametrize("kind", ["research", "research_pipeline_repair"])
+def test_legacy_proposals_never_execute_or_upload_artifacts(assistant, tmp_path, kind):
+    script = tmp_path / "private.py"
+    script.write_text("password=unknown-secret", encoding="utf-8")
     item = assistant.store.create(
-        "research", "chat", "owner", {"job_dir": str(tmp_path)}
+        kind, "chat", "owner",
+        {"job_dir": str(tmp_path), "preview_files": [str(script)]},
     )
     assistant.store.activate(item["id"])
-    item = assistant.store.claim(item["id"], "chat", "owner")
-    result = JobResult(
-        job_id=item["id"],
-        status="completed",
-        summary="actual metrics",
-        artifacts=[],
-        exit_code=0,
-    )
-    assistant.research.run.return_value = (
-        result.dict() if hasattr(result, "dict") else result
-    )
-    assistant._jobs.put((item, threading.Event()))
-    worker = threading.Thread(target=assistant._research_worker, daemon=True)
-    worker.start()
-    assistant._jobs.join()
-    assistant._stop.set()
-    worker.join(2)
-    assert assistant.store.get(item["id"], "chat", "owner")["status"] == "succeeded"
-
-
-def test_secret_bearing_or_outside_artifacts_are_never_uploaded(assistant, tmp_path):
-    secret_log = tmp_path / "prepare.log"
-    secret_log.write_text("error: very-secret-provider-key", encoding="utf-8")
-    assert not assistant._files("chat", [str(secret_log)], tmp_path)
-    safe = tmp_path / "result.json"
-    safe.write_text('{"status":"ok"}', encoding="utf-8")
-    assert not assistant._files("chat", [str(safe)], tmp_path / "other")
+    with pytest.raises(ValueError):
+        assistant._control("chat", "other", "确认", item["id"])
+    assistant._control("chat", "owner", "获取", item["id"])
+    assistant._control("chat", "owner", "确认", item["id"])
+    assert assistant.store.get(item["id"], "chat", "owner")["status"] == "failed"
     assistant.send_file.assert_not_called()
-    assert assistant._files("chat", [str(safe)], tmp_path)
+    assistant.research.run.assert_not_called()
+    assert "unknown-secret" not in str(assistant.send_message.call_args_list)
+
+
+def test_cancel_preserves_terminal_states(assistant):
+    item = assistant.store.create("config", "chat", "owner", {})
+    assistant.store.activate(item["id"])
+    assistant._control("chat", "owner", "取消", item["id"])
+    assert assistant.store.get(item["id"], "chat", "owner")["status"] == "cancelled"
+    with pytest.raises(ValueError):
+        assistant._control("chat", "owner", "确认", item["id"])
+    assistant.configuration.apply.assert_not_called()
 
 
 def test_context_does_not_leak_between_senders(assistant):
@@ -470,39 +308,6 @@ def test_context_does_not_leak_between_senders(assistant):
     assistant.handle("chat", "other", "新的问题")
     request = assistant.client.complete.call_args.args[0]
     assert all("独有的策略问题" not in str(message) for message in request)
-
-
-def test_startup_reconciles_sealed_result_without_rerunning(tmp_path):
-    store = ProposalStore(tmp_path / "assistant.sqlite3")
-    item = store.create("research", "chat", "owner", {"job_id": "123456abcdef"})
-    store.activate(item["id"])
-    store.claim(item["id"], "chat", "owner")
-    store.update(item["id"], "running")
-    runner = Mock()
-    runner.recover_result.return_value = {
-        "status": "completed",
-        "summary": "已核验保存的实际结果",
-        "artifacts": [],
-    }
-    restarted = FeishuAssistant(
-        {},
-        Mock(),
-        project_root=tmp_path,
-        configuration=Mock(),
-        research=runner,
-        client=Mock(),
-        store=store,
-        start_workers=False,
-    )
-    try:
-        recovered = store.get(item["id"], "chat", "owner")
-        assert recovered["status"] == "succeeded"
-        assert recovered["result"]["status"] == "succeeded"
-        runner.recover_result.assert_called_once_with(item["payload"])
-        runner.run.assert_not_called()
-        assert restarted._jobs.empty()
-    finally:
-        restarted.stop()
 
 
 @pytest.mark.parametrize("decision", ["确认", "取消"])

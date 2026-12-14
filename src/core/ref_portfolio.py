@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import copy
 import logging
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
 
@@ -19,6 +19,7 @@ import numpy as np
 import yaml
 
 from .config_store import ConfigStore
+from .reference_config import stable_hash
 
 logger = logging.getLogger(__name__)
 
@@ -48,40 +49,6 @@ def reference_valuation_price(value: object) -> float | None:
     except (TypeError, ValueError, OverflowError):
         return None
     return price if np.isfinite(price) and price > 0 else None
-
-
-def reference_execution_contract(
-    strategy_execution: dict,
-    execution_config,
-    market_group: str,
-) -> dict:
-    """Return the complete execution contract pinned by a manual reset."""
-    return {
-        "strategy_execution": dict(strategy_execution),
-        "initial_capital": float(execution_config.initial_capital),
-        "commission_rate": float(execution_config.commission_rate),
-        "min_holding_days": int(execution_config.min_holding_days),
-        "lot_size": int(execution_config.lot_sizes.get(market_group, 100)),
-        "fx_rate": float(execution_config.fx_rates.get(market_group, 1.0)),
-        "withholding_rate": float(
-            execution_config.withholding_rates.get(market_group, 0.0)
-        ),
-    }
-
-
-def reference_execution_binding_status(stored_hash: str, contract: dict) -> str:
-    """Diagnose an execution binding without relaxing the trading guard."""
-    from ..search.contracts import stable_hash
-
-    if stored_hash == stable_hash(contract):
-        return "current"
-    if "withholding_rate" in contract:
-        legacy_contract = {
-            key: value for key, value in contract.items() if key != "withholding_rate"
-        }
-        if stored_hash == stable_hash(legacy_contract):
-            return "legacy_missing_withholding"
-    return "mismatch"
 
 
 # ── 数据模型 ──────────────────────────────────────────────────
@@ -133,6 +100,7 @@ class RefPortfolio:
     strategy_timestamp: str = ""
     params_hash: str = ""
     execution_hash: str = ""
+    account_profile: str = ""
     gross_dividend_cash: float = 0.0
     dividend_tax_cost: float = 0.0
     net_dividend_cash: float = 0.0
@@ -140,6 +108,9 @@ class RefPortfolio:
 
     @property
     def is_bound(self) -> bool:
+        if self.account_profile:
+            return bool(self.market_group and self.execution_hash)
+        # Existing portfolios retain their original binding and trade receipts.
         return bool(
             self.market_group
             and self.strategy_run_id
@@ -213,6 +184,7 @@ class RefPortfolio:
             "strategy_timestamp": self.strategy_timestamp,
             "params_hash": self.params_hash,
             "execution_hash": self.execution_hash,
+            "account_profile": self.account_profile,
             "gross_dividend_cash": round(self.gross_dividend_cash, 2),
             "dividend_tax_cost": round(self.dividend_tax_cost, 2),
             "net_dividend_cash": round(self.net_dividend_cash, 2),
@@ -261,6 +233,7 @@ class RefPortfolio:
             strategy_timestamp=str(d.get("strategy_timestamp", "")),
             params_hash=str(d.get("params_hash", "")),
             execution_hash=str(d.get("execution_hash", "")),
+            account_profile=str(d.get("account_profile", "")),
             gross_dividend_cash=float(d.get("gross_dividend_cash", 0.0) or 0.0),
             dividend_tax_cost=float(d.get("dividend_tax_cost", 0.0) or 0.0),
             net_dividend_cash=float(d.get("net_dividend_cash", 0.0) or 0.0),
@@ -360,6 +333,7 @@ class RefPortfolioManager:
         strategy_timestamp: str = "",
         params_hash: str = "",
         execution_hash: str = "",
+        account_profile: str = "",
     ) -> RefPortfolio:
         """重置参考持仓：清空标的、恢复初始现金、设置期初日期。
 
@@ -387,11 +361,12 @@ class RefPortfolioManager:
             strategy_timestamp=strategy_timestamp,
             params_hash=params_hash,
             execution_hash=execution_hash,
+            account_profile=account_profile,
         )
         self.save(pf)
         logger.info(
             f"参考持仓已重置: 初始资金={initial_capital}, 期初={inception_date}, "
-            f"市场={market_group}, 运行={strategy_run_id}"
+            f"市场={market_group}, 账户配置={account_profile}"
         )
         return pf
 
@@ -423,6 +398,7 @@ class RefPortfolioManager:
             strategy_timestamp=pf.strategy_timestamp,
             params_hash=pf.params_hash,
             execution_hash=pf.execution_hash,
+            account_profile=pf.account_profile,
             gross_dividend_cash=pf.gross_dividend_cash,
             dividend_tax_cost=pf.dividend_tax_cost,
             net_dividend_cash=pf.net_dividend_cash,
@@ -441,9 +417,7 @@ class RefPortfolioManager:
     ) -> tuple[RefPortfolio, list[Trade]]:
         """Accrue causally-known dividends and share actions before trading.
 
-        Reference portfolios use the same raw-price, explicit-cash contract as
-        the backtester.  A cash dividend that was not public by its ex-date is
-        rejected rather than credited with hindsight.
+        Only cash dividends already public by the ex-date can be credited.
         """
         try:
             cutoff = (
@@ -584,12 +558,11 @@ class RefPortfolioManager:
         """
         import pandas as pd
 
-        from ..backtest.in_kind import (
+        from ..data.in_kind_ledger import (
             advance_in_kind,
             build_in_kind_schedule,
             execution_term,
         )
-        from ..search.contracts import stable_hash
 
         inception = _parse_date(pf.inception_date)
         for action in actions:
@@ -709,8 +682,7 @@ class RefPortfolioManager:
         ``price`` is entered in the instrument's native currency; the
         portfolio stores cash, trade costs and average cost in CNY. ``set``
         means target shares, while ``buy``/``sell`` mean a quantity delta.
-        This method deliberately bypasses signal timing and holding-period
-        rules because the operator supplied an explicit execution price.
+        The operator supplies the execution price for this ledger entry.
         """
         action = str(action).strip().lower()
         code = str(code).strip().upper()
@@ -939,6 +911,7 @@ class RefPortfolioManager:
             "strategy_timestamp": pf.strategy_timestamp,
             "params_hash": pf.params_hash,
             "execution_hash": pf.execution_hash,
+            "account_profile": pf.account_profile,
             "gross_dividend_cash": round(pf.gross_dividend_cash, 2),
             "dividend_tax_cost": round(pf.dividend_tax_cost, 2),
             "net_dividend_cash": round(pf.net_dividend_cash, 2),
@@ -962,7 +935,7 @@ def adjust_reference_position(
 ) -> str:
     """Modify one bound reference position from an explicit bot instruction."""
     from ..markets import _detect_fine_group
-    from ..search.config import get_market_optimizer_config
+    from .reference_config import load_reference_profile
 
     labels = {"a_share": "A股", "hk": "港股", "us": "美股"}
     files = {
@@ -986,16 +959,16 @@ def adjust_reference_position(
         return f"❌ {labels[group]}参考持仓尚未初始化；请先通过飞书对话提案设置基期。"
     if not pf.is_bound:
         return (
-            f"❌ {labels[group]}参考持仓未绑定已激活运行，未修改；"
+            f"❌ {labels[group]}参考持仓未绑定账户，未修改；"
             "请先通过飞书对话提案重置基期。"
         )
 
     try:
-        execution = get_market_optimizer_config(
+        execution = load_reference_profile(
             group, application_config=ConfigStore(config_path).load_runtime()
-        ).execution
+        )
     except ValueError as exc:
-        return f"❌ 市场优化配置无效，未修改参考持仓：{exc}"
+        return f"❌ 市场账户配置无效，未修改参考持仓：{exc}"
     trade_date = datetime.now().astimezone().strftime("%Y-%m-%d")
     try:
         new_pf, trades = mgr.adjust_position(
@@ -1059,13 +1032,8 @@ def reference_status(config_path: Path, date_str: str | None = None) -> str:
             f"\n<b>{label}</b>: 现金 {pf.cash:,.2f} | "
             f"持仓 {len(pf.holdings)} 只 | 交易日 {pf.trading_days}"
         )
-        if pf.is_bound:
-            lines.append(
-                f"  策略: <code>{pf.strategy_id}</code> | "
-                f"固定运行: <code>{pf.strategy_run_id}</code>"
-            )
-        else:
-            lines.append("  ⚠️ 旧持仓未绑定运行；不会继续交易，须手动重置。")
+        if not pf.is_bound:
+            lines.append("  ⚠️ 旧持仓未绑定账户，须手动重置后才能修改。")
         if pf.holdings:
             for code, h in sorted(pf.holdings.items()):
                 lines.append(
@@ -1087,9 +1055,7 @@ def prepare_reference_reset(config_path: Path, date_str: str) -> dict:
     """Freeze the business inputs for the existing command proposal."""
     from datetime import date
 
-    from ..search.artifacts import load_latest_strategy_run
-    from ..search.config import get_market_optimizer_configs
-    from ..search.contracts import stable_hash
+    from .reference_config import load_reference_profiles
 
     try:
         if date.fromisoformat(date_str).isoformat() != date_str:
@@ -1097,34 +1063,21 @@ def prepare_reference_reset(config_path: Path, date_str: str) -> dict:
     except (TypeError, ValueError) as exc:
         raise ValueError("日期格式错误，请使用 YYYY-MM-DD；旧 confirm 已停用") from exc
     config = ConfigStore(config_path).load_runtime()
-    active = load_latest_strategy_run(root=config_path.parent.parent / "data/optimizer")
     groups = (("a_share", "a"), ("hk", "hk"), ("us", "us"))
-    if active is None or any(
-        active.strategy_for(group) is None or active.params_by_group.get(group) is None
-        for group, _ in groups
-    ):
-        raise ValueError("没有可绑定的三市场完整已激活运行；参考持仓未重置")
-    markets = get_market_optimizer_configs(config)
-    capital = float(markets["a_share"].execution.initial_capital)
+    markets = load_reference_profiles(config)
     targets, portfolios = [], []
     for group, suffix in groups:
         path = (config_path.parent.parent / f"data/ref_portfolio_{suffix}.yaml").resolve()
         portfolios.append(RefPortfolioManager(file_path=str(path)).load().to_dict())
-        params = active.params_by_group[group]
-        strategy = active.strategy_for(group)
+        profile = markets[group]
         targets.append({
             "path": str(path),
             "arguments": {
-                "initial_capital": capital,
+                "initial_capital": profile.initial_capital,
                 "inception_date": date_str,
                 "market_group": group,
-                "strategy_run_id": active.run_id_for(group),
-                "strategy_id": strategy.name,
-                "strategy_timestamp": active.timestamp,
-                "params_hash": stable_hash({"strategy_id": strategy.name, "values": params.values}),
-                "execution_hash": stable_hash(reference_execution_contract(
-                    params.execution_snapshot, markets[group].execution, group,
-                )),
+                "account_profile": profile.execution_profile,
+                "execution_hash": stable_hash(asdict(profile)),
             },
         })
     return {
@@ -1136,8 +1089,12 @@ def prepare_reference_reset(config_path: Path, date_str: str) -> dict:
             "date": date_str,
             "holdings_count": sum(len(pf["holdings"]) for pf in portfolios),
             "cash": sum(pf["cash"] for pf in portfolios),
-            "initial_capital_per_market": capital,
-            "strategy_runs": {group: active.run_id_for(group) for group, _ in groups},
+            "initial_capital_per_market": {
+                group: profile.initial_capital for group, profile in markets.items()
+            },
+            "account_profiles": {
+                group: profile.execution_profile for group, profile in markets.items()
+            },
         },
     }
 
@@ -1148,7 +1105,7 @@ def apply_reference_reset(config_path: Path, plan: dict) -> str:
     # Rebuild fixed paths and arguments; never write arbitrary payload paths.
     current = prepare_reference_reset(config_path, plan["date"])
     if current != plan:
-        raise ValueError("参考持仓或策略已变化，请重新预览")
+        raise ValueError("参考持仓或账户配置已变化，请重新预览")
     try:
         for target in current["targets"]:
             manager = RefPortfolioManager(file_path=target["path"])

@@ -1,7 +1,7 @@
 [project]
 name = "stock-quant-system"
 version = "1.23.3"
-description = "A股/美股/港股量化监控系统: 日报/简报 + 显式回测 + 飞书/Telegram Bot"
+description = "TEK 跨市场监控、持仓、报告、事件通知与 XBorder 估值接入"
 readme = "README.md"
 license = {text = "BSD-3-Clause"}
 requires-python = ">=3.10"
@@ -10,6 +10,7 @@ authors = [
 ]
 repository = "https://github.com/Saltflow/trade_eyes_keeper"
 dependencies = [
+    "weasyprint>=68,<69; sys_platform == 'linux'",
     "pandas>=2.0.0",
     "pyarrow>=18,<24",
     "exchange-calendars>=4.13.1,<5",
@@ -40,8 +41,6 @@ dependencies = [
     "bleach>=6,<7",
     "jsonschema>=4.18,<5",
     "pydantic>=1.10.0,<2.0.0",
-    "numba>=0.57.0",
-    "scipy>=1.10.0",
 ]
 classifiers = [
     "Development Status :: 4 - Beta",

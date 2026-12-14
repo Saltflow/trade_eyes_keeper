@@ -8,7 +8,7 @@ def test_data_recovery_regression_blocks_deployment(monkeypatch):
     calls = []
     required = {
         "tests/test_vanguard_identity_cache.py",
-        "tests/test_backtest_recovery.py",
+        "tests/test_market_history_recovery.py",
         "tests/test_us_market_history.py",
     }
     root = Path(__file__).resolve().parents[1]

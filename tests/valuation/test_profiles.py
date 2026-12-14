@@ -124,6 +124,12 @@ def test_schema_and_capabilities():
         == 0
     )
     caps = _caps()
+    newer = dict(caps, producer_version="1.7.2", model_version="8a6f6e655d1ef04d")
+    verify_capabilities(newer, "1.7.2")
+    with pytest.raises(Rejected, match="profile_unsupported"):
+        verify_capabilities(dict(newer, model_version="other"), "1.7.2")
+    with pytest.raises(Rejected, match="profile_unsupported"):
+        verify_capabilities(caps, "1.7.2")
     verify_capabilities(caps)
     for key in (
         "model_version",
@@ -379,6 +385,8 @@ def test_host_only_file_and_failure(runner, monkeypatch):
 def test_fixed_roundtrip(jobs, runner, monkeypatch):
     monkeypatch.setattr("src.valuation.snapshots.utcnow", lambda: NOW)
     monkeypatch.setattr("src.valuation.jobs.utcnow", lambda: NOW)
+    # Both fixture exports were produced by the same 1.6.0 model.
+    (runner.engine / "xborder/__init__.py").write_text('__version__="1.6.0"')
     profiles = jobs.snapshots.profiles
 
     def save(message="m", text=TEXT):

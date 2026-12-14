@@ -20,10 +20,6 @@ def dispatch_command(command, *, sender=None, chat_id=None, request_id=None) -> 
         return handlers.handle_add(command.codes)
     if isinstance(command, commands.RemoveCommand):
         return handlers.handle_remove(command.codes)
-    if isinstance(command, commands.BacktestCommand):
-        return handlers.handle_backtest(
-            command.stock_code, command.start_date, command.end_date
-        )
     if isinstance(command, commands.SaveCommand):
         return handlers.handle_save()
     if isinstance(command, commands.BriefCommand):
@@ -40,8 +36,6 @@ def dispatch_command(command, *, sender=None, chat_id=None, request_id=None) -> 
         return handlers.handle_schedule(
             command.action, command.task_id, command.time_str
         )
-    if isinstance(command, commands.ModeCommand):
-        return handlers.handle_mode(command.mode)
     if isinstance(command, commands.RefDateCommand):
         return handlers.handle_ref_date(command.date_str)
     if isinstance(command, commands.RefPositionCommand):
@@ -54,13 +48,12 @@ def dispatch_command(command, *, sender=None, chat_id=None, request_id=None) -> 
 
 
 class CommandExecutor:
-    """Keep long backtests off the receiver thread, with one active job per bot."""
+    """Dispatch commands and stop sending replies when the receiver shuts down."""
 
     def __init__(self, send_message: Callable):
         self._send_message = send_message
         self.project_root = handlers.CONFIG_PATH.parent.parent.resolve()
         self._stopped = threading.Event()
-        self._backtest_slot = threading.BoundedSemaphore(1)
 
     def execute(
         self, chat_id: str, command, *, on_result=None, sender=None, request_id=None
@@ -69,32 +62,6 @@ class CommandExecutor:
             if on_result:
                 on_result("❌ 命令执行器正在停止，未开始执行。")
             return
-        if isinstance(command, commands.BacktestCommand):
-            if not self._backtest_slot.acquire(blocking=False):
-                self._reply(chat_id, "⏳ 已有回测正在执行，请稍后再试。")
-                if on_result:
-                    on_result("❌ 已有回测正在执行，未提交新任务。")
-                return
-            self._reply(chat_id, f"⏳ 正在回测 <code>{command.stock_code}</code>…")
-            worker = threading.Thread(
-                target=self._run_backtest,
-                args=(chat_id, command, on_result),
-                name="bot-backtest",
-                daemon=True,
-            )
-            try:
-                worker.start()
-            except Exception:
-                self._backtest_slot.release()
-                raise
-            return
-        self._run_command(
-            chat_id, command, on_result, sender=sender, request_id=request_id
-        )
-
-    def _run_command(
-        self, chat_id: str, command, on_result=None, *, sender=None, request_id=None
-    ) -> None:
         try:
             response = dispatch_command(
                 command, sender=sender, chat_id=chat_id, request_id=request_id
@@ -105,12 +72,6 @@ class CommandExecutor:
         self._reply(chat_id, response)
         if on_result:
             on_result(response)
-
-    def _run_backtest(self, chat_id: str, command, on_result=None) -> None:
-        try:
-            self._run_command(chat_id, command, on_result)
-        finally:
-            self._backtest_slot.release()
 
     def _reply(self, chat_id: str, text: str) -> None:
         if not self._stopped.is_set():
