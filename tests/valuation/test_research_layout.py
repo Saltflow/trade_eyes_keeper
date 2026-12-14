@@ -36,6 +36,14 @@ def test_native_text_preserves_research_but_never_loads_upstream_markup():
     assert "https://example.org/data" in body and "body{color" not in body
 
 
+def test_visible_share_note_keeps_source_date_but_not_raw_ledger():
+    _, notes = unpack("""<!-- xborder-caveats:start -->
+<li>股数来源：港交所<details><summary>股数</summary>报告期 2026-11-30。原始来源：{"source":"HKEX","status":"ok","authority":"direct_disclosure","field":"HK_SHARES","nested":{"sha256":"abc"}}未核实至报价日。</details></li>
+<!-- xborder-caveats:end -->""")
+    assert notes.ledger
+    assert notes.notes == ["股数来源：港交所报告期 2026-11-30。未核实至报价日。"]
+
+
 def test_machine_receipts_stay_out_of_body_without_dropping_source_or_model():
     digest = "a" * 64
     assert unpack(f"配方 SHA-256 `{digest}`")[0] == [""]

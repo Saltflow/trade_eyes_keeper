@@ -44,7 +44,8 @@ def scope_for(chat: str, sender: str) -> str:
 def _validate_snapshot(jobs, scope: str, key: str, inputs: dict | None = None) -> dict:
     try:
         snapshot = jobs.snapshots.by_id(
-            scope, key, jobs.runner.fingerprint(), utcnow(), report_inputs=inputs
+            scope, key, jobs.runner.fingerprint(), utcnow(),
+            report_inputs=inputs, original_report=True,
         )
     except Rejected:
         snapshot = None

@@ -53,6 +53,7 @@ class Snapshots:
         now: datetime,
         *,
         report_inputs: dict | None = None,
+        original_report: bool = False,
     ) -> dict | None:
         """Revalidate the exact authorized package, never substitute a newer one."""
         with self.store.connection() as db:
@@ -74,7 +75,9 @@ class Snapshots:
                     "ON j.id=i.job WHERE i.run=? AND j.scope=? ORDER BY i.rowid LIMIT 1",
                     (row["run"], scope),
                 ).fetchone()
-        view = self._admitted(row, fingerprint, now, report_inputs)
+        view = self._admitted(
+            row, fingerprint, now, report_inputs, original_report=original_report
+        )
         if view and job:
             view["job_id"] = job["id"]
         return view
@@ -100,7 +103,13 @@ class Snapshots:
         return receipt, profile
 
     def _admitted(
-        self, row, fingerprint: str, now: datetime, report_inputs: dict | None = None
+        self,
+        row,
+        fingerprint: str,
+        now: datetime,
+        report_inputs: dict | None = None,
+        *,
+        original_report: bool = False,
     ) -> dict | None:
         if not row or row["fingerprint"] != fingerprint:
             return None
@@ -117,9 +126,11 @@ class Snapshots:
             env, _, gaps = read_package(
                 self.root / row["id"],
                 receipt,
-                now,
+                # Recheck dated reports at publication. Mutable source caches
+                # and today's cutoff still apply to live price and trigger use.
+                datetime.fromisoformat(row["published_at"]) if original_report else now,
                 row["digest"],
-                cache=self.root / "cache",
+                cache=None if original_report else self.root / "cache",
                 report_inputs=report_inputs,
                 profile=profile,
             )

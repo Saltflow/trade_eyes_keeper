@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Callable
 from html import escape
@@ -43,12 +44,27 @@ class Caveats(HTMLParser):
 
     def handle_data(self, data):
         if self.in_item and not self.hidden and not self.summary:
-            if self.depth > 1 and "{" in data:
-                text, _, record = data.partition("{")
-                if '"status"' in record and '"policy"' in record:
+            # The first three warnings are already expanded, so an A02
+            # receipt can occur at depth 1. Preserve prose on either side.
+            if self.depth and "{" in data:
+                text, _, tail = data.partition("{")
+                try:
+                    record, end = json.JSONDecoder().raw_decode("{" + tail)
+                except ValueError:
+                    record = None
+                if (
+                    isinstance(record, dict)
+                    and "status" in record
+                    and (
+                        "policy" in record
+                        or {"source", "field", "authority"} <= record.keys()
+                    )
+                ):
                     self.ledger = True
+                    text = text.removesuffix("原始来源：")
                     if text.strip() not in self.notes[-1]:
                         self.notes[-1] += text
+                    self.notes[-1] += ("{" + tail)[end:]
                     return
             self.notes[-1] += data
 
