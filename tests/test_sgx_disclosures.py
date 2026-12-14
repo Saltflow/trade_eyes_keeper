@@ -65,6 +65,29 @@ def source(tmp_path):
     return SGXDisclosureProvider(config, http=website), website
 
 
+@pytest.mark.parametrize(
+    "count,body,valid",
+    [
+        (0, {"data": None}, True),
+        (0, {"data": []}, True),
+        (0, {}, False),
+        (1, {"data": None}, False),
+        (0, {"data": {}}, False),
+        (0, {"data": None, "meta": {"code": "SGX_4015"}}, False),
+    ],
+)
+def test_empty_directory_requires_confirmed_zero(source, count, body, valid):
+    provider, website = source
+    website.count = count
+    website.mutate = lambda payload: {"meta": payload["meta"], **body}
+    window = ("C38U-SI", date(2026, 12, 13), date(2026, 12, 14))
+    if valid:
+        assert provider.fetch(*window) == []
+    else:
+        with pytest.raises(ValueError):
+            provider.fetch(*window)
+
+
 def test_counts_not_meta_pages_and_no_duplicate_ids(source):
     provider, website = source
     rows = provider.fetch("C38U-SI", date(2026, 1, 1), date(2026, 11, 4))

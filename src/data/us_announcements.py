@@ -5,10 +5,11 @@ from __future__ import annotations
 import hashlib
 import re
 import time
-from datetime import date
+from datetime import date, datetime, timedelta
 from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit
 
 from bs4 import BeautifulSoup
+from zoneinfo import ZoneInfo
 
 FORM_LABELS = {
     "10-K": "年度报告",
@@ -118,6 +119,54 @@ class SecAnnouncementProvider:
             unique.values(), key=lambda r: (r["date"], r["url"]), reverse=True
         )
 
+    def fetch_quarterly(self, code: str, start: date, end: date) -> list[dict]:
+        """Resolve the filing's own fiscal quarter and Shanghai disclosure day."""
+        # A prior US filing day can fall on the first Shanghai day requested.
+        filings = self.fetch(code, start - timedelta(days=1), end)
+        result = []
+        facts = None
+        for row in filings:
+            if row["type"].removesuffix("/A") != "10-Q":
+                continue
+            accepted = datetime.fromisoformat(
+                str(row.get("acceptanceDateTime", "")).replace("Z", "+00:00")
+            )
+            if accepted.tzinfo is None:
+                raise ValueError("SEC acceptance time has no timezone")
+            published = accepted.astimezone(ZoneInfo("Asia/Shanghai"))
+            if not start <= published.date() <= end:
+                continue
+            if not row.get("reportDate"):
+                raise ValueError("SEC quarterly report date unavailable")
+            if facts is None:
+                cik, _ = self._identity(code.strip().upper().replace(".", "-"))
+                facts = self._get(self.provider.FACTS_URL.format(cik=cik)).json()
+                if str(facts.get("cik", "")).zfill(10) != cik:
+                    raise ValueError("SEC company facts issuer mismatch")
+            # Comparative numbers appear in several filings. Only accept the
+            # actual document and period end, never a later restatement.
+            periods = {
+                (item.get("fy"), item.get("fp"))
+                for taxonomy in facts["facts"].values()
+                for concept in taxonomy.values()
+                for units in concept["units"].values()
+                for item in units
+                if item.get("accn") == row["accessionNumber"]
+                and item.get("form") == row["type"]
+                and item.get("filed") == row["date"]
+                and item.get("end") == row["reportDate"]
+            }
+            if len(periods) != 1:
+                raise ValueError("SEC fiscal quarter missing or ambiguous")
+            year, quarter = periods.pop()
+            period = f"{year}{quarter}"
+            if not re.fullmatch(r"20\d{2}Q[1-3]", period):
+                raise ValueError("Invalid SEC fiscal quarter")
+            result.append(
+                {**row, "published_at": published.isoformat(), "report_period": period}
+            )
+        return result
+
     @staticmethod
     def _record(
         code: str, form: str, filed: date, url: str, description: str = ""
@@ -171,6 +220,10 @@ class SecAnnouncementProvider:
             record = self._record(
                 code, columns["form"][index], filed, url, descriptions[index]
             )
+            if record["type"].removesuffix("/A") == "10-Q":
+                record["accessionNumber"] = accession
+                if "acceptanceDateTime" in columns:
+                    record["acceptanceDateTime"] = columns["acceptanceDateTime"][index]
             if report_dates[index]:
                 report_date = date.fromisoformat(report_dates[index])
                 # DEF 14A describes a shareholder meeting, often after filing.

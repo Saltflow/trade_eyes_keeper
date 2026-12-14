@@ -29,7 +29,7 @@ from .facts import FactSnapshot, load_trigger_facts, monitored_symbols
 from .models import condition_summary, timestamp
 from .schedule import due_times
 from .self_check import evaluation_counts
-from .source_health import missing_payments, source_checks
+from .source_health import DISCLOSURES, missing_payments, source_checks
 from .valuation_bindings import audience
 
 logger = logging.getLogger(__name__)
@@ -472,9 +472,21 @@ class TriggerRuntime:
             ).encode()
         ).hexdigest()
 
+    def _active_slow_dependencies(self) -> set[str]:
+        return {
+            path
+            for item in self.store.active()
+            if "series" not in item.get("valuation_binding", {})
+            for path in collect_dependencies(item["spec"])
+            if not path.startswith("quotes.")
+        }
+
     def _refresh_slow(self, payload, ctx):
         from .snapshots import load_report_snapshot
 
+        # A manual source check uses the real worker and receipt, never quote
+        # collection, action evaluation, or replacement of a scheduled sample.
+        recheck = payload.get("source_recheck") is True
         try:
             if ctx.cancel_event.is_set():
                 return RunResult("skipped", "trigger_refresh_cancelled")
@@ -483,6 +495,10 @@ class TriggerRuntime:
                 raise ValueError("trigger runtime database path changed")
             session = load_report_snapshot(config)
             dependencies = set(payload["dependencies"])
+            if recheck and (
+                not dependencies or dependencies != self._active_slow_dependencies()
+            ):
+                return RunResult("skipped", "trigger_dependencies_changed")
             if self._facts_key(dependencies, config, session) != payload["key"]:
                 return RunResult("skipped", "trigger_snapshot_changed")
             snapshot = self.fact_loader(
@@ -491,25 +507,49 @@ class TriggerRuntime:
                 as_of=self.clock(),
                 session=session,
                 clock=self.clock,
-                budget_seconds=120,
+                # The full pool shares official throttles with report workers.
+                # Allow one slow refresh interval, inside the job timeout.
+                budget_seconds=self.SLOW_SECONDS if DISCLOSURES in dependencies else 120,
                 cancelled=ctx.cancel_event.is_set,
             )
             if ctx.cancel_event.is_set():
                 return RunResult("skipped", "trigger_refresh_cancelled")
-            with self._lock:
-                if self._slow_key != payload["key"]:
-                    return RunResult("skipped", "trigger_dependencies_changed")
-                self._slow_snapshot = snapshot
-                self._slow_loaded_key = payload["key"]
+            if recheck:
+                current = self.config_provider()
+                if dependencies != self._active_slow_dependencies() or (
+                    self._facts_key(dependencies, current, load_report_snapshot(current))
+                    != payload["key"]
+                ):
+                    return RunResult("skipped", "trigger_snapshot_changed")
+            else:
+                with self._lock:
+                    if self._slow_key != payload["key"]:
+                        return RunResult("skipped", "trigger_dependencies_changed")
+                    self._slow_snapshot = snapshot
+                    self._slow_loaded_key = payload["key"]
             checks = source_checks(dependencies, snapshot)
             degraded = any(c["status"] != "available" for c in checks.values())
             return RunResult(
                 "partial" if degraded else "succeeded",
                 "trigger_sources_incomplete" if degraded else "trigger_sources_refreshed",
-                artifacts={"source_checks": checks},
+                artifacts={
+                    "source_checks": checks,
+                    **(
+                        {
+                            "announcement_coverage": {
+                                key.split(".")[1]: fact.status
+                                for key, fact in snapshot.facts.items()
+                                if key.startswith("announcements.")
+                                and key.endswith(".coverage")
+                            }
+                        }
+                        if DISCLOSURES in dependencies else {}
+                    ),
+                },
             )
         finally:
-            self.kick()
+            if not recheck:
+                self.kick()
 
     def _due(self, payload, ctx):
         """A clock lane remains available while free data sources are slow."""
