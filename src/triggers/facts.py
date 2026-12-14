@@ -10,6 +10,7 @@ import hashlib
 import math
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field, replace
 from datetime import date, datetime, timedelta
 from typing import Any, Callable
@@ -737,7 +738,8 @@ def load_trigger_facts(
                     snapshot.facts[path] = FactValue(
                         error=str(exc), path=path, security=code, observed_at=observed
                     )
-    if any(path == "events" or path.startswith("events.") for path in dependencies):
+
+    def read_disclosures():
         start, end = (
             as_of.astimezone(LOCAL_ZONE).date() - timedelta(days=1),
             as_of.astimezone(LOCAL_ZONE).date(),
@@ -836,74 +838,97 @@ def load_trigger_facts(
             source="official_disclosures",
             error="; ".join(errors) or None,
         )
+
     dividend_path = "events.dividend.next_payment"
-    if dividend_path in dependencies:
-        try:
-            remaining_budget()
-            callback = _get_provider(providers, "dividends")
-            if callback:
-                schedule = callback(codes, as_of)
-            else:
-                import pandas as pd
-
-                from ..data.dividend_events import DailyDividendEventResolver
-
-                resolver = DailyDividendEventResolver(config)
-                remaining = remaining_budget()
-                if remaining is not None:
-                    resolver.timeout = max(0.001, min(resolver.timeout, remaining))
-                schedule = resolver.public_schedule(
-                    data_mapping(session).get("announcements", {}),
-                    pd.DataFrame({"stock_code": codes}),
-                    as_of=as_of.astimezone(LOCAL_ZONE).date(),
-                    before_read=remaining_budget,
-                )
-            snapshot.facts[dividend_path] = FactValue(
-                value=schedule,
-                status=schedule.get("status", "partial"),
-                observed_at=observed,
-                source="public_dividend_schedule",
-                path=dividend_path,
-            )
-        except Exception as exc:  # noqa: BLE001 - keep durable known date on failure
-            snapshot.facts[dividend_path] = FactValue(
-                error=str(exc), observed_at=observed, path=dividend_path
-            )
     lifecycle_path = "events.dividend.lifecycle"
-    if lifecycle_path in dependencies:
-        selected = sorted(set(codes) | {
-            path.removeprefix(lifecycle_path + ".symbols.")
-            for path in dependencies if path.startswith(lifecycle_path + ".symbols.")
-        })
-        try:
-            remaining_budget()
-            callback = _get_provider(providers, "dividends")
-            if callback:
-                schedule = callback(selected, as_of)
-            else:
-                import pandas as pd
 
-                from ..data.dividend_events import DailyDividendEventResolver
+    def read_dividends():
+        facts = {}
+        if dividend_path in dependencies:
+            try:
+                remaining_budget()
+                callback = _get_provider(providers, "dividends")
+                if callback:
+                    schedule = callback(codes, as_of)
+                else:
+                    import pandas as pd
 
-                resolver = DailyDividendEventResolver(config)
-                remaining = remaining_budget()
-                if remaining is not None:
-                    resolver.timeout = max(0.001, min(resolver.timeout, remaining))
-                schedule = resolver.public_schedule(
-                    data_mapping(session).get("announcements", {}),
-                    pd.DataFrame({"stock_code": selected}),
-                    as_of=as_of.astimezone(LOCAL_ZONE).date(),
-                    before_read=remaining_budget, include_ex_date_only=True,
+                    from ..data.dividend_events import DailyDividendEventResolver
+
+                    resolver = DailyDividendEventResolver(config)
+                    remaining = remaining_budget()
+                    if remaining is not None:
+                        resolver.timeout = max(0.001, min(resolver.timeout, remaining))
+                    schedule = resolver.public_schedule(
+                        data_mapping(session).get("announcements", {}),
+                        pd.DataFrame({"stock_code": codes}),
+                        as_of=as_of.astimezone(LOCAL_ZONE).date(),
+                        before_read=remaining_budget,
+                    )
+                facts[dividend_path] = FactValue(
+                    value=schedule,
+                    status=schedule.get("status", "partial"),
+                    observed_at=observed,
+                    source="public_dividend_schedule",
+                    path=dividend_path,
                 )
-            snapshot.facts[lifecycle_path] = FactValue(
-                value=schedule, status=schedule.get("status", "partial"),
-                observed_at=observed, source="public_dividend_schedule",
-                path=lifecycle_path,
-            )
-        except Exception as exc:  # noqa: BLE001 - retain verified plans on failure
-            snapshot.facts[lifecycle_path] = FactValue(
-                error=str(exc), observed_at=observed, path=lifecycle_path,
-            )
+            except Exception as exc:  # noqa: BLE001 - keep durable known date on failure
+                facts[dividend_path] = FactValue(
+                    error=str(exc), observed_at=observed, path=dividend_path
+                )
+        if lifecycle_path in dependencies:
+            selected = sorted(set(codes) | {
+                path.removeprefix(lifecycle_path + ".symbols.")
+                for path in dependencies if path.startswith(lifecycle_path + ".symbols.")
+            })
+            try:
+                remaining_budget()
+                callback = _get_provider(providers, "dividends")
+                if callback:
+                    schedule = callback(selected, as_of)
+                else:
+                    import pandas as pd
+
+                    from ..data.dividend_events import DailyDividendEventResolver
+
+                    resolver = DailyDividendEventResolver(config)
+                    remaining = remaining_budget()
+                    if remaining is not None:
+                        resolver.timeout = max(0.001, min(resolver.timeout, remaining))
+                    schedule = resolver.public_schedule(
+                        data_mapping(session).get("announcements", {}),
+                        pd.DataFrame({"stock_code": selected}),
+                        as_of=as_of.astimezone(LOCAL_ZONE).date(),
+                        before_read=remaining_budget, include_ex_date_only=True,
+                    )
+                facts[lifecycle_path] = FactValue(
+                    value=schedule, status=schedule.get("status", "partial"),
+                    observed_at=observed, source="public_dividend_schedule",
+                    path=lifecycle_path,
+                )
+            except Exception as exc:  # noqa: BLE001 - retain verified plans on failure
+                facts[lifecycle_path] = FactValue(
+                    error=str(exc), observed_at=observed, path=lifecycle_path,
+                )
+        return facts
+
+    needs_disclosures = any(
+        path == "events" or path.startswith("events.") for path in dependencies
+    )
+    needs_dividends = dividend_path in dependencies or lifecycle_path in dependencies
+    # The full Q3 scan can consume the entire slow-source window on its own.
+    # Start the independent public calendar under the same deadline. Only the
+    # caller mutates the snapshot. Neither worker enqueues actions or sends.
+    if needs_dividends and needs_disclosures and deadline is not None:
+        with ThreadPoolExecutor(max_workers=1, thread_name_prefix="dividend-facts") as pool:
+            calendar = pool.submit(read_dividends)
+            read_disclosures()
+            snapshot.facts.update(calendar.result())
+    else:
+        if needs_disclosures:
+            read_disclosures()
+        if needs_dividends:
+            snapshot.facts.update(read_dividends())
     finished = clock() if clock else as_of
     if not isinstance(finished, datetime) or finished.tzinfo is None:
         raise ValueError("trigger collection clock must return an aware datetime")
