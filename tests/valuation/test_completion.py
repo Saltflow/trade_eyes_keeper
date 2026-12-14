@@ -1,0 +1,200 @@
+import json
+import time
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+
+from src.core.execution import ExecutionRuntime
+from src.core.execution_health import HealthReporter
+from src.core.runtime_service import RuntimeService
+from src.interactive.feishu_app import FeishuApp
+from src.valuation import Rejected
+from src.valuation.completion import deliver, ready_jobs
+from src.valuation.contracts import read_receipt
+from src.valuation.jobs import ValuationJobs
+from src.valuation.reports import scope_for
+
+SCOPE = scope_for("original", "sender")
+
+
+def ask(jobs, symbols=None):
+    with jobs.store.connection() as db:
+        db.execute(
+            "CREATE TABLE conversation_turns(message_id,chat,sender,status,question)"
+        )
+        db.execute(
+            "INSERT INTO conversation_turns VALUES ('msg','original','sender','running','估值')"
+        )
+    return jobs.query(
+        SCOPE, "req", {"op": "get", "symbols": symbols or ["601318"]}, "msg"
+    )
+
+
+def app_context(jobs):
+    app = Mock()
+    app.gate.is_allowed.side_effect = lambda chat: chat == "original"
+    app.send_personal_message.return_value = {
+        "outcome": "sent",
+        "platform_message_id": "receipt",
+    }
+    assistant = SimpleNamespace(valuation=jobs, redact=lambda text: text)
+    return app, assistant
+
+
+def test_export_only_passes_calendar_day_to_hk_stock(runner, monkeypatch, now):
+    import subprocess
+    from datetime import date
+
+    cutoff = Mock(return_value=SimpleNamespace(effective_end=date(2026, 12, 11)))
+    monkeypatch.setattr("src.data.market_calendar.resolve_market_data_cutoff", cutoff)
+    popen = Mock()
+    proc = Mock(returncode=0)
+    proc.communicate.return_value = (b"", None)
+    popen.return_value = proc
+    proc.__enter__ = Mock(return_value=proc)
+    proc.__exit__ = Mock(return_value=False)
+    monkeypatch.setattr(subprocess, "Popen", popen)
+    monkeypatch.setenv("XBORDER_HK_CLOSED_SESSION", "unexpected")
+    for symbol in ("0006.HK", "601318.SS"):
+        runner._run(["export", symbol], time.monotonic() + 5, lambda: False)
+        key = popen.call_args.kwargs["env"].get("XBORDER_HK_CLOSED_SESSION")
+        assert key == ("0006.HK:2026-12-11" if symbol.endswith(".HK") else None)
+    cutoff.assert_called_once_with("0006", date.max)
+
+
+def test_followup_recovers_after_restart_and_uses_one_receipt(
+    jobs, runner, monkeypatch
+):
+    monkeypatch.setattr("src.valuation.jobs.FOREGROUND_SECONDS", 0)
+    result = ask(jobs)
+    assert result["data"]["notify_on_completion"]
+    job = result["job_id"]
+    for run in jobs._runs(SCOPE, job)[1]:
+        jobs.runtime.wait(run["id"], timeout=5)
+    with jobs.store.connection() as db:
+        assert not ready_jobs(db)
+        db.execute("UPDATE conversation_turns SET status='completed'")
+        assert ready_jobs(db) == [job]
+    jobs.runtime.stop(timeout=4)
+    runtime = ExecutionRuntime(jobs.store)
+    jobs = ValuationJobs(runtime, runner)
+    _, assistant = app_context(jobs)
+    app = FeishuApp({"interactive": {"feishu": {"allowed_chat_ids": ["original"]}}})
+    app._assistant = assistant
+    app.gate = SimpleNamespace(is_allowed=lambda chat: chat == "original")
+    monkeypatch.setattr(app, "_can_send", lambda: True)
+    monkeypatch.setattr(app, "get_tenant_token", lambda: "local-token")
+    post = Mock()
+    post.return_value.status_code = 200
+    post.return_value.json.return_value = {"code": 0, "data": {"message_id": "receipt"}}
+    monkeypatch.setattr("src.interactive.feishu_app.requests.post", post)
+    service = object.__new__(RuntimeService)
+    service.bots = {"feishu": SimpleNamespace(app=app)}
+    service.config = {"interactive": {"feishu": {"health_alert_chat_id": "ops"}}}
+    reporter = HealthReporter(runtime, service._send_health_notice)
+    runtime.start()
+    reporter.start()
+    try:
+        for _ in range(3):
+            reporter.observe({})
+        until = time.monotonic() + 5
+        while time.monotonic() < until:
+            with jobs.store.connection() as db:
+                row = db.execute(
+                    "SELECT state,result FROM execution_health_outbox WHERE event_key=?",
+                    ("valuation:" + job,),
+                ).fetchone()
+                if row and row[0] == "sent":
+                    break
+            time.sleep(0.02)
+        assert row and json.loads(row[1])["message_id"] == "receipt"
+        card = post.call_args.kwargs["json"]
+        route, text = card["receive_id"], card["content"]
+        assert route == "original" and "基准" in text and "快照" in text
+        assert job in text
+        reporter.observe({})
+        post.assert_called_once()
+        with jobs.store.connection() as db:
+            db.execute("UPDATE conversation_turns SET sender='another'")
+        assert deliver(assistant, app, job)["outcome"] == "failed"
+        post.assert_called_once()
+    finally:
+        reporter.stop()
+        runtime.stop(timeout=4)
+
+
+def test_multi_failure_waits_for_all_and_never_exposes_raw_errors(
+    jobs, runner, monkeypatch
+):
+    monkeypatch.setattr("src.valuation.jobs.FOREGROUND_SECONDS", 0)
+    (runner.engine / "fail").touch()
+    job = ask(jobs, ["601318", "BRKB"])["job_id"]
+    for run in jobs._runs(SCOPE, job)[1]:
+        jobs.runtime.wait(run["id"], timeout=5)
+    with jobs.store.connection() as db:
+        db.execute("UPDATE conversation_turns SET status='completed'")
+        assert ready_jobs(db) == [job]
+        db.execute("UPDATE valuation_followups SET queued=1")
+    app, assistant = app_context(jobs)
+    assert deliver(assistant, app, job)["outcome"] == "sent"
+    text = app.send_personal_message.call_args.args[1]
+    assert (
+        "601318" in text
+        and "BRKB" in text
+        and "未能出价" in text
+        and "private" not in text
+    )
+
+
+def test_missing_platform_message_id_is_unknown(jobs, monkeypatch):
+    monkeypatch.setattr("src.valuation.jobs.FOREGROUND_SECONDS", 0)
+    job = ask(jobs)["job_id"]
+    for run in jobs._runs(SCOPE, job)[1]:
+        jobs.runtime.wait(run["id"], timeout=5)
+    with jobs.store.connection() as db:
+        db.execute("UPDATE conversation_turns SET status='completed'")
+        db.execute("UPDATE valuation_followups SET queued=1")
+    app, assistant = app_context(jobs)
+    app.send_personal_message.return_value = {"outcome": "sent"}
+    assert deliver(assistant, app, job)["outcome"] == "unknown"
+    app.send_personal_message.assert_called_once()
+
+
+def test_immediate_or_cancelled_never_enqueued(jobs, runner, monkeypatch):
+    first = ask(jobs)
+    assert first["state"] == "ready"
+    with jobs.store.connection() as db:
+        assert not db.execute("SELECT 1 FROM valuation_followups").fetchone()
+    monkeypatch.setattr("src.valuation.jobs.FOREGROUND_SECONDS", 0)
+    (runner.engine / "slow").touch()
+    job = jobs.query(SCOPE, "r", {"op": "get", "symbols": ["AAPL"]}, "msg")["job_id"]
+    jobs.query(SCOPE, "r", {"op": "cancel", "job_id": job}, "msg2")
+    with jobs.store.connection() as db:
+        db.execute("UPDATE conversation_turns SET status='completed'")
+        assert not ready_jobs(db)
+
+
+@pytest.mark.parametrize(
+    ("detail", "code"),
+    [
+        ("[hk_shares] private", "share_evidence_missing"),
+        ("[hk_close] private", "market_data_missing"),
+        (
+            "403 Client Error https://query1.finance.yahoo.com/v8/finance/chart/private",
+            "chart_forbidden",
+        ),
+    ],
+)
+def test_upstream_detail_is_actionable_and_sanitized(receipt, detail, code):
+    receipt.update(
+        status="error",
+        published=False,
+        artifacts=None,
+        error_code="calculation_error",
+        message=detail,
+    )
+    with pytest.raises(Rejected, match=code) as caught:
+        read_receipt(1, json.dumps(receipt).encode(), receipt["symbol"])
+    assert "private" not in caught.value.error["message"]
+    assert not caught.value.error["retryable"]

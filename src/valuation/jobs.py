@@ -50,6 +50,9 @@ class ValuationJobs:
                 id TEXT PRIMARY KEY,scope TEXT NOT NULL,message TEXT NOT NULL,
                 args TEXT NOT NULL,submitted TEXT NOT NULL,cancelled INTEGER DEFAULT 0,
                 UNIQUE(scope,message,args));
+              CREATE TABLE IF NOT EXISTS valuation_followups(
+                job TEXT PRIMARY KEY, origin TEXT NOT NULL, queued INTEGER DEFAULT 0);
+              CREATE INDEX IF NOT EXISTS valuation_pending ON valuation_followups(queued);
               CREATE TABLE IF NOT EXISTS valuation_items(
                 job TEXT NOT NULL,symbol TEXT NOT NULL,refresh INTEGER NOT NULL,run TEXT,
                 PRIMARY KEY(job,symbol));
@@ -310,6 +313,11 @@ class ValuationJobs:
             options["op"] = "evaluate"
         active = [r for r in runs if r["status"] in ("queued", "running")]
         if active:
+            if args["op"] == "get":
+                from .completion import subscribe
+
+                if subscribe(self, job, message):
+                    saved["notify_on_completion"] = True
             running = next((r for r in active if r["status"] == "running"), None)
             data = {
                 **saved,
@@ -407,6 +415,7 @@ class ValuationJobs:
             active = [r["id"] for r in runs if r["status"] in ("queued", "running")]
             if cancel and active and not record["cancelled"]:
                 db.execute("UPDATE valuation_jobs SET cancelled=1 WHERE id=?", (job,))
+                db.execute("DELETE FROM valuation_followups WHERE job=? AND queued=0", (job,))
                 record["cancelled"] = 1
                 for run in active:
                     if not db.execute(

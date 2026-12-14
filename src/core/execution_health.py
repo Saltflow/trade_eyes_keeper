@@ -252,6 +252,7 @@ class HealthReporter:
                 "runtime",
             )
         from ..triggers.source_health import latest_receipt, source_issues
+        from ..valuation.completion import ready_jobs
 
         with self.store.connection() as db:
             # Persist one incident per degraded feed, even across host restarts.
@@ -317,13 +318,22 @@ class HealthReporter:
                 for key, value in target.items()
                 if key in existing
             )
-            if failures or changed_issues or current > seen or max_result > (cursor[0] if cursor else 0):
+            finished_jobs = ready_jobs(db)
+            if finished_jobs or failures or changed_issues or current > seen or max_result > (cursor[0] if cursor else 0):
                 db.execute("BEGIN IMMEDIATE")
                 if current > seen:
                     db.execute(
                         "INSERT INTO execution_health_meta VALUES ('trigger_feed_seq',?) "
                         "ON CONFLICT(key) DO UPDATE SET value=MAX(value,excluded.value)",
                         (current,),
+                    )
+                for job in finished_jobs:
+                    self._insert(
+                        db, "valuation:" + job,
+                        {"kind": "valuation_complete", "valuation_job": job},
+                    )
+                    db.execute(
+                        "UPDATE valuation_followups SET queued=1 WHERE job=?", (job,)
                     )
                 for row in failures:
                     self._insert(

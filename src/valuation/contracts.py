@@ -263,7 +263,23 @@ def read_receipt(
             _require(exit_code == (2 if usage else 1))
             if fund_product(symbol) and code in ("validation_error", "not_valued"):
                 raise funds.refusal([receipt["message"]])
-            if "403 Client Error" in receipt["message"] or "[source_unavailable]" in receipt["message"]:
+            detail = receipt["message"]
+            if "[hk_shares]" in detail:
+                raise Rejected(
+                    "share_evidence_missing", "calculation",
+                    "未能用港交所月报核实股本日期、股数或月末后的股份变动，已停止出价。",
+                )
+            if "[hk_close]" in detail:
+                raise Rejected(
+                    "market_data_missing", "calculation",
+                    "未取得匹配的港股收盘价和月线，未用盘中价或旧报价代替。",
+                )
+            if "403 Client Error" in detail and "finance.yahoo.com/v8/finance/chart/" in detail:
+                raise Rejected(
+                    "chart_forbidden", "calculation",
+                    "Yahoo Finance 拒绝了历史行情请求（HTTP 403），无法核算估值。",
+                )
+            if "403 Client Error" in detail or "[source_unavailable]" in detail:
                 raise Rejected(code, "calculation", "XBorder 无法访问上游资料源，本次未获得有效估值。请稍后重试。")
             raise Rejected(code, "calculation")
         _require(

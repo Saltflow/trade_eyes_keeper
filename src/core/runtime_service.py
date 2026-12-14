@@ -854,6 +854,10 @@ class RuntimeService:
         if bot is None:
             return {"outcome": "failed", "reason": "health_route_unconfigured"}
         app = bot.app
+        if event.get("kind") == "valuation_complete":
+            from ..valuation.completion import deliver
+
+            return deliver(self._assistant(bot), app, event["valuation_job"])
         run = self.execution_runtime.store.get(event.get("run_id", ""))
         payload = (run or {}).get("payload", {})
         settings = (self.config.get("interactive") or {}).get("feishu") or {}

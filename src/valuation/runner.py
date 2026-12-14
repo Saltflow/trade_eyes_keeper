@@ -193,6 +193,18 @@ class ExportRunner:
             TMP=str(self.root),
             TEMP=str(self.root),
         )
+        if len(args) > 1 and args[0] == "export" and args[1].endswith(".HK"):
+            from datetime import date
+
+            from ..data.market_calendar import resolve_market_data_cutoff
+
+            try:
+                symbol = args[1]
+                code = resolve(symbol)["quote_code"]
+                session = resolve_market_data_cutoff(code, date.max)
+                env["XBORDER_HK_CLOSED_SESSION"] = f"{symbol}:{session.effective_end}"
+            except ValueError:
+                raise Rejected("stale_source", "calculation") from None
         check_budget(deadline, cancelled)
         try:
             child = subprocess.Popen(
