@@ -16,12 +16,16 @@ from .identity import resolve
 PROFILE = "xborder.profile/1"
 EXPORT = "xborder.export/2"
 MODEL_VERSION = "f4b0c06a44113ed7"
-# Reviewed Git archive fingerprints. The 1.7.2 revisions add only HK_CLOSE
-# and US_CLOSE disclosures to the replay manifest (caveats.py). Never migrate
-# a saved profile across revisions, even for these disclosure-only changes.
+# Reviewed Git archives: original, HK_CLOSE, US_CLOSE and holding cash flows.
+# Keep old snapshots readable. Never migrate a saved profile across revisions.
 PROFILE_MODELS = {
     PROFILE_VERSION: (MODEL_VERSION,),
-    FUND_VERSION: ("8a6f6e655d1ef04d", "823fd80c68fda2fc", "6abb74baff03a1d3"),
+    FUND_VERSION: (
+        "8a6f6e655d1ef04d",
+        "823fd80c68fda2fc",
+        "6abb74baff03a1d3",
+        "9222c0baaacdbd7f",
+    ),
 }
 KNOWN_MODELS = frozenset(m for models in PROFILE_MODELS.values() for m in models)
 SCENARIOS = ("low", "base", "high")

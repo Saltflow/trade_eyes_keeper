@@ -127,7 +127,7 @@ def test_schema_and_capabilities():
     caps = _caps()
     newer = dict(caps, producer_version="1.7.2", model_version="8a6f6e655d1ef04d")
     verify_capabilities(newer, "1.7.2")
-    for revision in ("823fd80c68fda2fc", "6abb74baff03a1d3"):
+    for revision in ("823fd80c68fda2fc", "6abb74baff03a1d3", "9222c0baaacdbd7f"):
         verify_capabilities(dict(newer, model_version=revision), "1.7.2")
         with pytest.raises(Rejected, match="profile_unsupported"):
             verify_capabilities(dict(newer, model_version=revision), "1.6.0")
