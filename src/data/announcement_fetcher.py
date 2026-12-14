@@ -10,6 +10,7 @@ import logging
 import math
 import re
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timedelta
 from typing import Any
 from urllib.parse import urljoin, urlsplit
@@ -267,6 +268,7 @@ class AnnouncementFetcher:
         max_pages=8,
         cancelled=None,
         deadline=None,
+        q3_window=False,
     ) -> dict[str, dict]:
         """Strict, unenriched disclosure windows; failures are never empty success.
 
@@ -284,9 +286,49 @@ class AnnouncementFetcher:
             type(deadline) not in (int, float) or not math.isfinite(deadline)
         ):
             raise ValueError("announcement deadline must be a finite monotonic time")
+        codes = list(
+            dict.fromkeys(
+                str(code).strip().upper().replace(".", "-") for code in stock_codes
+            )
+        )
+
+        def read(group):
+            return self._read_disclosures(
+                group, start, end, observed, max_pages, cancelled, deadline, q3_window
+            )
+
+        if deadline is None or len(codes) < 2:
+            return read(codes)
+
+        # One serial queue per authority. CNINFO's rate limit must not consume
+        # HKEX/SEC/SGX's window. Every queue retains the original shared deadline.
+        groups = {}
+        for code in codes:
+            if re.fullmatch(r"\d{6}", code):
+                lane = "sse" if code.startswith("5") else "cninfo"
+            elif re.fullmatch(r"\d{5}", code):
+                lane = "hkex"
+            else:
+                lane = "sgx" if code.endswith("-SI") else "sec"
+            groups.setdefault(lane, []).append(code)
+        if len(groups) == 1:
+            return read(codes)
+        results = {}
+        with ThreadPoolExecutor(
+            max_workers=len(groups), thread_name_prefix="disclosures"
+        ) as pool:
+            for batch in pool.map(read, groups.values()):
+                results.update(batch)
+        return {code: results[code] for code in codes}
+
+    def _read_disclosures(
+        self, codes, start, end, observed, max_pages, cancelled, deadline, q3_window
+    ) -> dict[str, dict]:
         result = {}
-        for raw_code in stock_codes:
-            code = str(raw_code).strip().upper().replace(".", "-")
+        # Reuse issuer directories within this poll only. The HTTP wrappers
+        # carry its deadline and must never escape into a subsequent poll.
+        hk = sec = None
+        for code in codes:
             status = {
                 "available": False,
                 "items": [],
@@ -323,13 +365,13 @@ class AnnouncementFetcher:
                     from .hk_announcements import HkexAnnouncementProvider
 
                     status["source"] = "hkex"
-                    provider = self._hk_announcements or HkexAnnouncementProvider(
+                    hk = hk or self._hk_announcements or HkexAnnouncementProvider(
                         self.config,
                         http=_AnnouncementBudgetHTTP(
                             self._authority_http(), cancelled, deadline
                         ),
                     )
-                    items = provider.fetch(code, start, end)
+                    items = hk.fetch(code, start, end)
                 elif code.endswith("-SI"):
                     from .sgx_disclosures import SGXDisclosureProvider
 
@@ -347,13 +389,14 @@ class AnnouncementFetcher:
                     from .us_announcements import SecAnnouncementProvider
 
                     status["source"] = "sec"
-                    provider = self._us_announcements or SecAnnouncementProvider(
+                    sec = sec or self._us_announcements or SecAnnouncementProvider(
                         self.config,
                         http=_AnnouncementBudgetHTTP(
                             self._authority_http(), cancelled, deadline
                         ),
                     )
-                    items = provider.fetch(code, start, end)
+                    fetch = sec.fetch_quarterly if q3_window else sec.fetch
+                    items = fetch(code, start, end)
                 else:
                     raise ValueError("unsupported disclosure security identity")
                 if not isinstance(items, list):

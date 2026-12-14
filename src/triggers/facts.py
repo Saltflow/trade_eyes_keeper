@@ -181,6 +181,7 @@ def normalize_q3_event(row: dict, code: str, *, observed_at: datetime, as_of=Non
     if re.search(
         r"年度報告|年度报告|年报|年報|半年度|半年報|半年报|中期|"
         r"业绩预告|業績預告|业绩快报|業績快報|董事会|董事會|监事会|監事會|"
+        r"電話會|电话会|發布日期|发布日期|公佈日期|公布日期|"
         r"说明会|說明會|業績會|业绩会|提示性|取消|撤销|撤銷|"
         r"annualreport|interimreport|earningsforecast|earningscall|webcast|conference",
         text,
@@ -189,7 +190,7 @@ def normalize_q3_event(row: dict, code: str, *, observed_at: datetime, as_of=Non
     explicit = str(row.get("report_period", "")).upper()
     q3 = re.search(
         r"(?:第三|三|第3|3)季(?:度)?(?:报告|報告|报|報|"
-        r"(?:业绩|業績)(?:公告|公佈|公布|報告|报告|$))|"
+        r"(?:未[经經][审審][计計核])?的?(?:財務|财务)?(?:业绩|業績)(?:公告|公佈|公布|報告|报告|$))|"
         r"thirdquarter(?:ly)?.{0,8}(?:report|results)|"
         r"(?:report.*q3|q3.*report)",
         text,
@@ -203,6 +204,11 @@ def normalize_q3_event(row: dict, code: str, *, observed_at: datetime, as_of=Non
         report_end or re.fullmatch(r"20\d{2}Q[1-4]", explicit)
     ):
         raise ValueError("SEC quarterly report period unavailable")
+    # Fiscal quarters in SEC filings take precedence over calendar months.
+    if str(row.get("type", "")).upper() in {"10-Q", "10-Q/A"} and re.fullmatch(
+        r"20\d{2}Q[124]", explicit
+    ):
+        return None
     if (
         not q3
         and not september_ytd
@@ -767,6 +773,7 @@ def load_trigger_facts(
                     observed_at=observed,
                     cancelled=cancelled,
                     deadline=deadline,
+                    q3_window=True,
                 )
         except Exception as exc:  # noqa: BLE001 - isolate unavailable source facts
             statuses = {code: {"available": False, "error": str(exc)} for code in codes}
