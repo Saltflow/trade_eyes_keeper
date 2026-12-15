@@ -6,33 +6,25 @@
 3. 共享日报事件模块展示未解禁定增
 """
 
-import sys
 import tempfile
-from pathlib import Path
 from unittest.mock import MagicMock
 
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
+from src.data.web_crawler import StockWebCrawler
 
 
 class TestLockinParse:
     """锁定期文本解析为年数。"""
 
     def test_years(self):
-        from data.web_crawler import StockWebCrawler
-
         assert StockWebCrawler._parse_lockin_years("3年") == 3.0
 
     def test_months(self):
-        from data.web_crawler import StockWebCrawler
-
         assert StockWebCrawler._parse_lockin_years("18个月") == 1.5
         assert StockWebCrawler._parse_lockin_years("6个月") == 0.5
 
     def test_none(self):
-        from data.web_crawler import StockWebCrawler
-
         assert StockWebCrawler._parse_lockin_years(None) is None
         assert StockWebCrawler._parse_lockin_years("") is None
 
@@ -41,8 +33,6 @@ class TestParsePlacementRow:
     """解析东方财富定增行。"""
 
     def _crawler(self):
-        from data.web_crawler import StockWebCrawler
-
         return StockWebCrawler({})
 
     def test_parse_full_row(self):

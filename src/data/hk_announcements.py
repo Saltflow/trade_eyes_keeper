@@ -28,17 +28,18 @@ class HkexAnnouncementProvider:
         stock_id = provider._load_stock_ids().get(code)
         if not stock_id:
             raise ValueError(f"HKEX stock identifier not found for {code}")
-        pending = [(start, end)]
+        pending = [(start, end, "ZH")]
         records = {}
+        english = {}
         searches = 0
         while pending:
             if searches >= self.MAX_SEARCHES:
                 raise ValueError(f"{code}: HKEX announcement search limit exceeded")
-            first, last = pending.pop()
+            first, last, lang = pending.pop()
             response = provider.http.post(
                 provider.TITLE_SEARCH_URL,
                 data={
-                    "lang": "ZH",
+                    "lang": lang,
                     "market": "SEHK",
                     "searchType": "1",
                     "stockId": stock_id,
@@ -52,7 +53,10 @@ class HkexAnnouncementProvider:
                     "MB-Daterange": "0",
                     "title": "",
                 },
-                headers={**provider._headers, "Accept-Language": "zh-HK,zh;q=0.9"},
+                headers={
+                    **provider._headers,
+                    "Accept-Language": "en" if lang == "EN" else "zh-HK,zh;q=0.9",
+                },
                 timeout=max(provider.timeout, 45),
             )
             response.raise_for_status()
@@ -63,15 +67,52 @@ class HkexAnnouncementProvider:
                 if first == last:
                     raise ValueError(f"{code}: truncated single-day HKEX announcements")
                 middle = first + (last - first) // 2
-                pending.extend([(first, middle), (middle + timedelta(days=1), last)])
+                pending.extend(
+                    [(first, middle, lang), (middle + timedelta(days=1), last, lang)]
+                )
+                continue
+            if lang == "EN":
+                english[first] = rows
                 continue
             for row in rows:
                 records[row["url"]] = row
+                if self._english_notice(row):
+                    day = date.fromisoformat(row["date"])
+                    if day not in english:
+                        english[day] = []
+                        pending.append((day, day, "EN"))
+
+        # A Chinese language stub has no filing body. Resolve against the
+        # issuer's actual EN catalogue, never by guessing adjacent file IDs.
+        for row in records.values():
+            if not self._english_notice(row):
+                continue
+            stamp = row["published_at"]
+            matches = [
+                item
+                for item in english[date.fromisoformat(row["date"])]
+                if item["published_at"] == stamp
+            ]
+            if (
+                " " not in stamp
+                or sum(r["published_at"] == stamp for r in records.values()) != 1
+                or len(matches) != 1
+                or matches[0]["url"] in records
+                or self._english_notice(matches[0])
+                or "chinese version" in matches[0]["title"].lower()
+            ):
+                raise ValueError(f"{code}: unresolved HKEX language notice at {stamp}")
+            row.update(matches[0], notice_url=row["url"])
         return sorted(
             records.values(),
             key=lambda row: (row["published_at"], row["url"]),
             reverse=True,
         )
+
+    @staticmethod
+    def _english_notice(row: dict) -> bool:
+        title = "".join(row["title"].split())
+        return "英文版面發布" in title and "中文版本" in title
 
     def _parse(
         self, source: str, code: str, start: date, end: date

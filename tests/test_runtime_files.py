@@ -229,6 +229,9 @@ def host_writer(path, health=None):
     )
     service.failure, service.health_reporter = None, None
     service.trigger_runtime = None
+    service.research_watch = None
+    service.announcements_enabled = False
+    service.announcement_runtime = None
     service.bots, service.threads = {}, {}
     service.scheduling, service.started_at = True, "fixture-start"
     service._owner_evidence, service._diagnostics = {}, []

@@ -581,7 +581,11 @@ class DataHub:
         if parsed.get("page_texts"):
             pages = list(parsed["page_texts"].items())
             selected = pages if max_pages is None else pages[:max_pages]
-            text = "\n\n".join(f"--- PAGE {n} ---\n{v}" for n, v in selected)
+            # Page labels are navigation, never evidence of extracted text.
+            # Limit physical pages first so a later page cannot fill a blank preview.
+            text = "\n\n".join(
+                f"--- PAGE {n} ---\n{v}" for n, v in selected if v.strip()
+            )
             truncated = len(selected) < len(pages)
         else:
             text = "\n\n".join(

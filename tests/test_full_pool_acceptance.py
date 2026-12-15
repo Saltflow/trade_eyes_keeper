@@ -17,6 +17,31 @@ from src.data.web_crawler import StockWebCrawler
 from src.notification.report_builders import report_data_readiness
 
 
+def test_empty_pdf_pages_do_not_pass_as_announcement_text(tmp_path):
+    from pypdf import PdfWriter
+
+    from src.data.dataset_documents import extract_pdf_text
+    from src.data_hub import DataHub
+    from src.shared_contracts import AuthorityRef
+
+    writer = PdfWriter()
+    writer.add_blank_page(width=200, height=200)
+    original = tmp_path / "empty.pdf"
+    writer.write(original)
+    text = tmp_path / "old.txt"
+    text.write_text("previous original", encoding="utf8")
+    authority = AuthorityRef(tmp_path / "authority")
+    result = extract_pdf_text(original, text, authority=authority)
+    assert result["status"] == "needs_ocr" and not text.exists()
+    parser = ContentFetcher({"project_root": str(tmp_path)})
+    preview = parser._extract_text_from_pdf(original.read_bytes())
+    assert not preview["success"] and not preview["metadata"]["pdf_has_text"]
+
+    mixed = {"page_texts": {"1": "  ", "2": "正文"}, "sha256": "digest"}
+    assert DataHub.text_view(mixed, max_pages=1)["text"] == ""
+    assert DataHub.text_view(mixed)["text"] == "--- PAGE 2 ---\n正文"
+
+
 @pytest.mark.parametrize("failure", ["disconnect", "denied", "tls", "limit"])
 def test_transport_recovers_only_before_headers(tmp_path, monkeypatch, failure):
     fetcher = ContentFetcher({"project_root": str(tmp_path)})

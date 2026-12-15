@@ -436,6 +436,8 @@ def run_integration(dest, env, records, issues):
                 "pytest",
                 "-o",
                 "addopts=",
+                "-o",
+                "junit_family=legacy",  # Keep per-case source failure properties.
                 "-q",
                 "tests/integration",
                 "tests/interactive/test_assistant_acceptance.py",

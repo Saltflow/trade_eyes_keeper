@@ -38,6 +38,33 @@ def fetcher(monkeypatch):
     return AnnouncementFetcher({})
 
 
+@pytest.mark.parametrize("matching", [0, 1, 2])
+def test_english_notice_needs_unique_same_issuer_and_minute(hkex_http, matching):
+    notice = (
+        "發行人剛在本網站英文版面發布一項公告，相應中文版本或會／或不會在本版面發布。"
+    )
+    zh = result_row(title=notice).replace("1.pdf", "notice.htm")
+    other = result_row(title="Unrelated", suffix="other").replace("18:05", "18:06")
+    en = [result_row(title="Filing", suffix=str(i)) for i in range(matching)]
+    hkex_http.post.side_effect = [
+        Mock(text=result_page([zh])),
+        Mock(text=result_page([other, *en])),
+    ]
+    provider = HkexAnnouncementProvider(http=hkex_http)
+    day = date(2026, 10, 30)
+    if matching != 1:
+        with pytest.raises(ValueError, match="unresolved HKEX language"):
+            provider.fetch("00700", day, day)
+        return
+    (filing,) = provider.fetch("00700", day, day)
+    assert filing["url"].endswith("/0.pdf") and filing["title"] == "Filing"
+    assert filing["notice_url"].endswith("/notice.htm")
+    assert [c.kwargs["data"]["lang"] for c in hkex_http.post.call_args_list] == [
+        "ZH",
+        "EN",
+    ]
+
+
 def result_page(rows, total=None):
     count = len(rows) if total is None else total
     return (
