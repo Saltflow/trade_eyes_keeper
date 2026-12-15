@@ -22,6 +22,7 @@ PROFILE_MODELS = {
     PROFILE_VERSION: (MODEL_VERSION,),
     QUOTE_VERSION: (
         "408b93cfd20e7317",
+        "38afbafaef1a5da5",  # disclose the official share receipt budget
     ),  # 1.7.3 with dated growth inputs and raw closes
     FUND_VERSION: (
         "8a6f6e655d1ef04d",
