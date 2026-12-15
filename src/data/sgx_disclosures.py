@@ -104,18 +104,24 @@ class SGXDisclosureProvider:
         self._token = None
 
     def _get(self, url, **kwargs):
-        # The directory adapter handles its own reconnect. Dividend details
-        # use AuthorityHTTP directly: retry one failed connection inside the
-        # existing admission, cancellation and absolute time budget.
-        try:
-            return self._get_once(url, **kwargs)
-        except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
-            raise
-        except (requests.ConnectionError, requests.Timeout) as exc:
-            if exc.response is not None or not isinstance(self.http, AuthorityHTTP):
+        # Direct reads share the same three-attempt ceiling as ContentFetcher.
+        # Two consecutive SGX CMS read timeouts occurred on 2026-12-15.
+        # Never stack retries on the directory adapter or bypass admission.
+        attempts = 3 if isinstance(self.http, AuthorityHTTP) else 1
+        for attempt in range(1, attempts + 1):
+            try:
+                return self._get_once(url, **kwargs)
+            except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
                 raise
-            logging.getLogger(__name__).warning("SGX 公告连接中断，按剩余预算重连一次")
-            return self._get_once(url, **kwargs)
+            except (requests.ConnectionError, requests.Timeout) as exc:
+                if exc.response is not None or attempt == attempts:
+                    raise
+                logging.getLogger(__name__).warning(
+                    "SGX 读取失败 %s，按剩余预算重连 %s/%s",
+                    type(exc).__name__,
+                    attempt + 1,
+                    attempts,
+                )
 
     def _get_once(self, url, **kwargs):
         if self.cancelled and self.cancelled():

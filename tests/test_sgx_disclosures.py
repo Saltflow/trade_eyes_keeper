@@ -166,7 +166,9 @@ def test_cached_body_reuse_is_shared_and_no_second_network_call(source):
     assert len(website.calls) == count
 
 
-@pytest.mark.parametrize("failure", ["dns", "cancel", "tls", "denied", "repeat"])
+@pytest.mark.parametrize(
+    "failure", ["dns", "cancel", "tls", "denied", "repeat", "two_timeouts"]
+)
 def test_detail_reconnect_respects_admission(tmp_path, monkeypatch, failure):
     provider = SGXDisclosureProvider({"project_root": str(tmp_path)})
     calls = []
@@ -179,6 +181,8 @@ def test_detail_reconnect_respects_admission(tmp_path, monkeypatch, failure):
             response = requests.Response()
             response.status_code = 403
             return response
+        if failure == "two_timeouts" and len(calls) <= 2:
+            raise requests.ReadTimeout()
         if failure == "repeat" or len(calls) == 1:
             raise requests.ConnectionError("temporary DNS failure")
         response = requests.Response()
@@ -187,10 +191,10 @@ def test_detail_reconnect_respects_admission(tmp_path, monkeypatch, failure):
 
     monkeypatch.setattr(provider.http, "get", get)
     provider.cancelled = lambda: failure == "cancel" and bool(calls)
-    if failure == "dns":
+    if failure in ("dns", "two_timeouts"):
         assert provider._get("https://links.sgx.com/").status_code == 200
     else:
         with pytest.raises((requests.RequestException, ValueError)):
             provider._get("https://links.sgx.com/")
-    assert len(calls) == (2 if failure in ("dns", "repeat") else 1)
+    assert len(calls) == {"dns": 2, "repeat": 3, "two_timeouts": 3}.get(failure, 1)
     assert all(c["deadline"] == provider.deadline for c in calls)

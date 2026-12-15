@@ -1495,21 +1495,19 @@ class StockWebCrawler:
         logger.info(f"尝试获取股票 {stock_code} 的估值指标数据")
 
         if stock_code.upper().endswith((".SI", "-SI")):
-            from datetime import date
-
-            from .market_calendar import resolve_market_data_cutoff
-            from .sgx import REIT_OVERVIEW, reit_multiple
+            from .sgx import REIT_OVERVIEW, ZONE, reit_multiple, reit_quote_sessions
 
             result = {"pe_ratio": None, "pb_ratio": None}
             code = stock_code.upper().replace("-SI", ".SI")
             try:
-                session = resolve_market_data_cutoff(code, date.max).effective_end
-                if getattr(self, "_reit_session", None) != session:
+                now = datetime.now(ZONE)
+                sessions = reit_quote_sessions(code, now)
+                if getattr(self, "_reit_session", None) != sessions:
                     response = requests.get(REIT_OVERVIEW, timeout=self.timeout)
                     response.raise_for_status()
                     self._reit_overview = response.text
-                    self._reit_session = session
-                result.update(reit_multiple(self._reit_overview, code[:-3], str(session)))
+                    self._reit_session = sessions
+                result.update(reit_multiple(self._reit_overview, code[:-3], *sessions))
             except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
                 logger.warning("%s P/NAV 不可用: %s", code, type(exc).__name__)
             return result

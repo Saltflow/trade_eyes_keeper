@@ -892,6 +892,16 @@ class DailyDividendEventResolver:
         observed = datetime.now(timezone.utc).isoformat()
         codes = self._codes(stock_data)
         events, coverage = [], []
+        # One in-memory public session per schedule, never across polls.
+        # Directory and original reads are still scoped to each security.
+        sgx = None
+
+        def sgx_provider():
+            nonlocal sgx
+            if sgx is None:
+                sgx = self._sgx_provider(before_read)
+            return sgx
+
         for code in codes:
             sources = [
                 (
@@ -930,7 +940,8 @@ class DailyDividendEventResolver:
                     (
                         SGX_DIVIDEND_SOURCE,
                         lambda c=code: self._sgx_dividend_events(
-                            c, report_date, **public_options, before_read=before_read
+                            c, report_date, **public_options, before_read=before_read,
+                            provider_factory=sgx_provider,
                         ),
                     )
                 )
@@ -1393,6 +1404,7 @@ class DailyDividendEventResolver:
         public=False,
         include_ex_date_only=False,
         before_read: Callable | None = None,
+        provider_factory: Callable | None = None,
     ) -> list[dict]:
         from .sgx_disclosures import official_url, security_code
 
@@ -1416,7 +1428,9 @@ class DailyDividendEventResolver:
                 raise _SGXDividendError("invalid_acquisition_window")
             start = as_of - timedelta(days=days)
             diagnostic["coverage_start"] = start.isoformat()
-            provider = self._sgx_provider(before_read)
+            provider = (
+                provider_factory() if provider_factory else self._sgx_provider(before_read)
+            )
             items = provider.fetch(code, start, as_of)
             diagnostic["source_count"] = len(items)
             candidates = [

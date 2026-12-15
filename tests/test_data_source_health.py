@@ -205,8 +205,15 @@ class TestValuationGaps:
         crawler = _make_crawler()
         data = crawler.fetch_valuation_data("C38U.SI")
         assert data["pe_ratio"] is data["pb_ratio"] is None
-        session = resolve_market_data_cutoff("C38U.SI", date.max).effective_end
-        assert data["nav_quote_date"] == str(session)
+        from src.data.market_calendar import resolve_market_session
+
+        now = pd.Timestamp.now(tz="Asia/Singapore")
+        latest = resolve_market_data_cutoff("C38U.SI", date.max, as_of=now)
+        session = resolve_market_session("C38U.SI", as_of=now)
+        allowed = {str(latest.effective_end)}
+        if session and session.open <= now < session.close:
+            allowed.add(str(now.date()))
+        assert data["nav_quote_date"] in allowed
         assert data["price_to_nav"] == round(data["nav_quote"] / data["nav_per_unit"], 2)
         assert data["price_to_nav"] > 0 and data["nav_source"].startswith("https://")
 

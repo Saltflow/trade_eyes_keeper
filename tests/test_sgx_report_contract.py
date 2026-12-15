@@ -44,6 +44,37 @@ def test_reit_data_requires_a_unique_current_sgd_quote():
             read(dict(row, **change))
 
 
+@pytest.mark.parametrize(
+    "stamp,dates",
+    [
+        ("2026-12-15 08:50", ("2026-12-14",)),
+        ("2026-12-15 10:45", ("2026-12-14", "2026-12-15")),
+        ("2026-12-15 12:15", ("2026-12-14", "2026-12-15")),
+        ("2026-12-15 18:10", ("2026-12-15",)),
+        ("2026-12-19 10:10", ("2026-12-18",)),
+    ],
+)
+def test_nav_publication_date_follows_actual_sgx_session(stamp, dates):
+    from src.data.sgx import reit_multiple, reit_quote_sessions
+
+    observed = pd.Timestamp(stamp, tz="Asia/Singapore")
+    sessions = reit_quote_sessions("C38U.SI", observed)
+    assert sessions == dates
+    row = {
+        "code": "TEST",
+        "stock_code": "TEST",
+        "currency": "SGD",
+        "price_date": dates[-1],
+        "price": 2.2,
+        "nav": 2,
+        "p_nav": 1.1,
+    }
+    page = "const sreits = " + json.dumps([row])
+    assert reit_multiple(page, "TEST", *sessions)["nav_quote_date"] == dates[-1]
+    with pytest.raises(ValueError):
+        reit_multiple(page.replace(dates[-1], "2026-12-20"), "TEST", *sessions)
+
+
 def notice():
     return {
         "stock_code": "UNIT.SI",

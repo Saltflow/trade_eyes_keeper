@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -26,7 +26,20 @@ SNAPSHOT_DELAY = timedelta(minutes=2)
 REIT_OVERVIEW = "https://www.reit-tirement.com/"
 
 
-def reit_multiple(page: str, symbol: str, session: str) -> dict:
+def reit_quote_sessions(code: str, observed: datetime) -> tuple[str, ...]:
+    """P/NAV is a dated publisher quote, not a completed OHLC bar."""
+    from .market_calendar import resolve_market_data_cutoff, resolve_market_session
+
+    closed = resolve_market_data_cutoff(code, date.max, as_of=observed)
+    session = resolve_market_session(code, as_of=observed)
+    dates = (closed.effective_end.isoformat(),)
+    if session and session.open <= observed < session.close:
+        # A morning publication also remains dated today over the lunch break.
+        dates += (observed.astimezone(ZONE).date().isoformat(),)
+    return dates
+
+
+def reit_multiple(page: str, symbol: str, session: str, *active: str) -> dict:
     """Read the publisher's P/NAV, separately from corporate PE and PB."""
     payload = page.split("const sreits = ", 1)
     if len(payload) != 2:
@@ -39,7 +52,7 @@ def reit_multiple(page: str, symbol: str, session: str) -> dict:
     if (
         row.get("code") != symbol
         or row.get("currency") != "SGD"
-        or row.get("price_date") != session
+        or row.get("price_date") not in (session, *active)
         or not all(
             type(row.get(k)) in (int, float) and math.isfinite(row[k]) and row[k] > 0
             for k in ("nav", "p_nav", "price")
@@ -51,7 +64,7 @@ def reit_multiple(page: str, symbol: str, session: str) -> dict:
         "price_to_nav": row["p_nav"],
         "nav_per_unit": row["nav"],
         "nav_quote": row["price"],
-        "nav_quote_date": session,
+        "nav_quote_date": row["price_date"],
         "nav_source": REIT_OVERVIEW,
     }
 

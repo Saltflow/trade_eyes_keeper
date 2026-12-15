@@ -97,6 +97,18 @@ def schedule(resolver, codes=("G3B.SI",), as_of=AS_OF, **kwargs):
     )
 
 
+def test_distributions_reuse_session_only_within_one_poll(replay, monkeypatch):
+    resolver, source = replay
+    build = Mock(return_value=source)
+    monkeypatch.setattr(resolver, "_sgx_provider", build)
+    codes = ("G3B.SI", "C38U.SI", "XND.SI", "XUS.SI")
+    for n in (1, 2):
+        result = schedule(resolver, codes)
+        assert build.call_count == n
+        assert all(sgx_coverage(result, c)["status"] == "available" for c in codes)
+    assert len([x for x in source.calls if x[0] == "fetch"]) == 2 * len(codes)
+
+
 def sgx_coverage(result, code):
     return next(
         c
