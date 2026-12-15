@@ -14,13 +14,19 @@ import logging
 import re
 from dataclasses import dataclass
 from io import BytesIO
-from typing import Callable, Dict, Iterable, Optional, Sequence, Tuple
+from pathlib import Path
+from typing import Callable, Dict, Iterable, Optional, Sequence, Tuple, TypeVar
 
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
 logger = logging.getLogger(__name__)
+_ReadResult = TypeVar("_ReadResult")
+
+
+class _ETFSourceError(Exception):
+    """Bounded diagnostic for the two independent basket inputs."""
 
 
 CSI_CLOSE_WEIGHT_URL = (
@@ -105,6 +111,7 @@ class ETFValuationResolver:
         self.timeout = timeout
         self.user_agent = user_agent or "Mozilla/5.0 (TradeEyesKeeper ETF valuation)"
         self._http_get = http_get
+        self.failures: dict[str, str] = {}
         self._cache: Dict[str, Optional[Dict[str, Optional[float]]]] = {}
 
     @staticmethod
@@ -133,15 +140,41 @@ class ETFValuationResolver:
             else:
                 result = None
         except Exception as exc:
+            error = str(exc) if isinstance(exc, _ETFSourceError) else type(exc).__name__
+            self.failures[normalized] = error
             logger.warning(
-                "ETF %s %s 估值补全失败: %s", normalized, reference.label, exc
+                "ETF %s %s 估值补全失败: %s", normalized, reference.label, error
             )
-            result = None
+            return None
 
+        if result is None:
+            self.failures[normalized] = "incomplete_ratios"
+            return None
+        self.failures.pop(normalized, None)
         self._cache[normalized] = result
         return result
 
+    @staticmethod
+    def _read(
+        get: Callable[..., _ReadResult], url: str, **kwargs: object
+    ) -> _ReadResult:
+        """Reconnect once for an interrupted GET, re-entering source admission."""
+        try:
+            return get(url, **kwargs)
+        except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
+            raise
+        except (
+            requests.ConnectionError,
+            requests.Timeout,
+            requests.exceptions.ChunkedEncodingError,
+        ) as exc:
+            logger.warning("ETF 数据读取中断，重连一次 (%s)", type(exc).__name__)
+            return get(url, **kwargs)
+
     def _get(self, url: str, **kwargs: object) -> requests.Response:
+        return self._read(self._get_once, url, **kwargs)
+
+    def _get_once(self, url: str, **kwargs: object) -> requests.Response:
         headers = dict(kwargs.pop("headers", {}) or {})
         headers.setdefault("User-Agent", self.user_agent)
         response = self._http_get(
@@ -151,18 +184,30 @@ class ETFValuationResolver:
             **kwargs,
         )
         response.raise_for_status()
+        # Content-Length counts bytes on the wire, before decompression.
+        metadata = getattr(response, "headers", {})
+        length = metadata.get("Content-Length")
+        if (
+            length is not None
+            and metadata.get("Content-Encoding", "identity").lower() == "identity"
+            and len(response.content) != int(length)
+        ):
+            raise requests.exceptions.ChunkedEncodingError("short_response")
         return response
 
     def _resolve_csi(
         self, reference: ETFValuationReference
     ) -> Optional[Dict[str, Optional[float]]]:
-        response = self._get(
-            CSI_CLOSE_WEIGHT_URL.format(index_code=reference.index_code)
-        )
-        frame = pd.read_excel(BytesIO(response.content))
-        if frame.shape[1] < 10 or frame.empty:
-            raise ValueError("中证成分权重文件为空或列结构不完整")
-        pairs = self._weight_pairs(frame.iloc[:, 4], frame.iloc[:, -1])
+        try:
+            response = self._get(
+                CSI_CLOSE_WEIGHT_URL.format(index_code=reference.index_code)
+            )
+            frame = pd.read_excel(BytesIO(response.content))
+            if frame.shape[1] < 10 or frame.empty:
+                raise ValueError("中证成分权重文件为空或列结构不完整")
+            pairs = self._weight_pairs(frame.iloc[:, 4], frame.iloc[:, -1])
+        except Exception as exc:
+            raise _ETFSourceError(f"weights_{type(exc).__name__}") from exc
         return self._aggregate_pairs(pairs, f"中证官方成分权重 · {reference.label}")
 
     def _resolve_vanguard_sp500(
@@ -301,11 +346,21 @@ class ETFValuationResolver:
     def _aggregate_pairs(
         self, pairs: Sequence[Tuple[str, float]], source: str
     ) -> Optional[Dict[str, Optional[float]]]:
-        quotes = self._qq_valuations([symbol for symbol, _ in pairs])
+        try:
+            quotes = self._qq_valuations([symbol for symbol, _ in pairs])
+        except Exception as exc:
+            raise _ETFSourceError(f"constituents_{type(exc).__name__}") from exc
         pe, pe_coverage = self._weighted_harmonic(pairs, quotes, "pe_ratio")
         pb, pb_coverage = self._weighted_harmonic(pairs, quotes, "pb_ratio")
         result = self._result(pe, pb, source)
-        if result is not None:
+        if result is None:
+            logger.warning(
+                "%s ETF成分覆盖不足: PE=%.1f%% PB=%.1f%%",
+                source,
+                pe_coverage * 100,
+                pb_coverage * 100,
+            )
+        else:
             logger.info(
                 "%s ETF估值补全: PE=%s (覆盖%.1f%%), PB=%s (覆盖%.1f%%)",
                 source,
@@ -317,20 +372,23 @@ class ETFValuationResolver:
         return result
 
     def _qq_valuations(self, symbols: Sequence[str]) -> Dict[str, Dict[str, float]]:
-        result: Dict[str, Dict[str, float]] = {}
-        for start in range(0, len(symbols), QQ_BATCH_SIZE):
-            from pathlib import Path
+        from ..data_hub.quotes import QuoteSnapshot, fetch_tencent, parse_tencent_quotes
+        from ..platform_composition import authority_for
 
-            from ..data_hub.quotes import fetch_tencent
-            from ..platform_composition import authority_for
-
-            response = fetch_tencent(
-                self._get,
-                "http://qt.gtimg.cn/q="
-                + ",".join(symbols[start : start + QQ_BATCH_SIZE]),
+        def fetch_batch(url: str) -> QuoteSnapshot:
+            return fetch_tencent(
+                self._get_once,
+                url,
                 authority=authority_for(Path(__file__).resolve().parents[2]),
             )
-            from ..data_hub.quotes import parse_tencent_quotes
+
+        result: Dict[str, Dict[str, float]] = {}
+        for start in range(0, len(symbols), QQ_BATCH_SIZE):
+            response = self._read(
+                fetch_batch,
+                "http://qt.gtimg.cn/q="
+                + ",".join(symbols[start : start + QQ_BATCH_SIZE]),
+            )
 
             for symbol, quote in parse_tencent_quotes(response).items():
                 fields = quote.fields

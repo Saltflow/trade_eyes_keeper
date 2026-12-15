@@ -1573,8 +1573,8 @@ class StockWebCrawler:
         # exchange field can never be mistaken for an ETF company multiple.
         if self._etf_valuation_resolver.supports(stock_code):
             resolved = self._etf_valuation_resolver.resolve(stock_code)
-            if resolved:
-                return resolved
+            # A fund's own quote cannot replace its benchmark's PE/PB.
+            return resolved or {"pe_ratio": None, "pb_ratio": None}
         if valuation_data and any(valuation_data.values()):
             return {
                 "pe_ratio": valuation_data.get("pe_ratio"),

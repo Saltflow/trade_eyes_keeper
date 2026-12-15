@@ -57,6 +57,70 @@ def test_csi_etf_uses_weighted_constituent_pe_pb(monkeypatch):
     assert "中证官方成分权重" in result["valuation_source"]
 
 
+def test_interrupted_basket_does_not_poison_cache(monkeypatch):
+    weights = pd.DataFrame([[None] * 4 + ["600001"] + [None] * 4 + [100]])
+    monkeypatch.setattr("src.data.etf_valuation.pd.read_excel", lambda _: weights)
+    admitted = []
+    monkeypatch.setattr(
+        "src.task_runtime.request_policy.RequestPolicy.wait",
+        lambda self, url, **kw: admitted.append(url),
+    )
+    short = _Response(content=b"short")
+    short.headers = {"Content-Length": "12"}
+    replies = iter(
+        [
+            requests.Timeout(),
+            short,
+            _Response(content=b"file"),
+            requests.ConnectionError(),
+            requests.Timeout(),
+            _Response(content=b"file"),
+            short,
+            _Response(text=_qq_line("sh600001", 10, 2)),
+        ]
+    )
+
+    def get(url, **kwargs):
+        reply = next(replies)
+        if isinstance(reply, Exception):
+            raise reply
+        return reply
+
+    resolver = ETFValuationResolver(http_get=get)
+    assert resolver.resolve("512810") is None
+    assert resolver.failures == {"512810": "weights_ChunkedEncodingError"}
+    assert resolver.resolve("512810") is None
+    assert resolver.failures == {"512810": "constituents_Timeout"}
+    result = resolver.resolve("512810")
+    assert result["pe_ratio"] == 10 and result["pb_ratio"] == 2
+    assert resolver.resolve("512810") is result
+    assert not resolver.failures and len(admitted) == 4
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        requests.exceptions.SSLError(),
+        requests.exceptions.ProxyError(),
+        requests.HTTPError("403"),
+        requests.HTTPError("429"),
+    ],
+)
+def test_access_errors_are_not_retried_or_replaced_by_fund_quote(monkeypatch, error):
+    from unittest.mock import Mock
+
+    crawler = StockWebCrawler(config={})
+    get = Mock(side_effect=error)
+    crawler._etf_valuation_resolver = ETFValuationResolver(http_get=get)
+    monkeypatch.setattr(
+        "src.data.web_crawler.requests.get",
+        lambda *args, **kw: _Response(text=_qq_line("sh512810", 20, 2)),
+    )
+    result = crawler.fetch_valuation_data("512810")
+    assert result["pe_ratio"] is result["pb_ratio"] is None
+    assert get.call_count == 1
+
+
 def test_low_constituent_coverage_never_claims_etf_valuation(monkeypatch):
     weights = pd.DataFrame(
         [

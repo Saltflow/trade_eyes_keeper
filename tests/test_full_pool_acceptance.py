@@ -303,6 +303,41 @@ def test_truncated_source_and_partial_catalog_block_acceptance():
     )
 
 
+@pytest.mark.parametrize("kind", ["daily", "brief"])
+def test_etf_needs_paired_ratios_except_inapplicable_products(kind):
+    rows = [
+        {
+            "kind": "security",
+            "report": kind,
+            "code": code,
+            "price": 1,
+            "quote": "last_close",
+            "source": "official",
+            "history_end": "2026-11-02",
+            "expected": "2026-11-02",
+            "history_rows": 2,
+            "as_of": "2026-11-02",
+            "missing": [],
+            "card": 1,
+            "email": True,
+            "pdf": True,
+            "dividends": {"announcement": "available"},
+            "pe": pe,
+            "pb": pb,
+        }
+        for code, pe, pb in [
+            ("512810", None, 1),
+            ("159655", 10, float("nan")),
+            ("518660", None, None),
+        ]
+    ]
+    issues = failures(rows, [r["code"] for r in rows], [], [])
+    assert [s for s in issues if s.endswith(("/pe", "/pb"))] == [
+        f"{kind}/159655/pb",
+        f"{kind}/512810/pe",
+    ]
+
+
 def test_empty_and_duplicate_results_cannot_cover_a_missing_security():
     rows = [
         {

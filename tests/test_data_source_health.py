@@ -129,16 +129,15 @@ class TestValuationSources:
         assert data.get("pb_ratio") is not None, f"PB 缺失: {data}"
         assert data["pe_ratio"] > 0, f"PE 异常: {data['pe_ratio']}"
 
-    def test_qq_valuation_etf_returns_pe_pb(self):
-        """QQ 估值源 ETF 512810 返回 PE/PB"""
+    def test_qq_valuation_etf_returns_pe_pb(self, record_property):
+        """中证权重和腾讯成分行情必须共同产出 ETF 512810 的 PE/PB。"""
         crawler = _make_crawler()
         data = crawler.fetch_valuation_data("512810")
-        if data is None or (
-            data.get("pe_ratio") is None and data.get("pb_ratio") is None
-        ):
-            pytest.skip("QQ 估值 ETF 返回全空")
-        assert data.get("pe_ratio") is not None, f"PE 缺失: {data}"
-        assert data.get("pb_ratio") is not None, f"PB 缺失: {data}"
+        error = crawler._etf_valuation_resolver.failures.get("512810")
+        if error:
+            record_property("etf_source_error", error)
+        assert data and "中证官方成分权重" in data.get("valuation_source", ""), error
+        assert data["pe_ratio"] > 0 and data["pb_ratio"] > 0
 
 
 # ════════════════════════════════════════════════════════

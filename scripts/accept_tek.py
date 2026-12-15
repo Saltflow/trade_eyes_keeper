@@ -36,6 +36,8 @@ RULE_TABLES = (
 
 
 def failures(records, codes, numbers, valuations):
+    from src.data.etf_valuation import ETF_VALUATION_REFERENCES
+
     issues = []
 
     def need(condition, scope, detail):
@@ -109,6 +111,17 @@ def failures(records, codes, numbers, valuations):
                 scope,
                 "quote",
             )
+            reference = ETF_VALUATION_REFERENCES.get(row["code"])
+            if reference and reference.kind != "not_applicable":
+                for field in ("pe", "pb"):
+                    ratio = row.get(field)
+                    need(
+                        type(ratio) in (int, float)
+                        and math.isfinite(ratio)
+                        and ratio > 0,
+                        scope,
+                        field,
+                    )
             need(row["card"] == 1 and row["email"], scope, "channel_rows")
             if kind == "daily":
                 need(row["pdf"], scope, "pdf_row")
@@ -437,16 +450,29 @@ def run_integration(dest, env, records, issues):
             check=False,
         )
         tests = list(ElementTree.parse(dest / "integration.xml").iter("testcase"))
-        incomplete = [
-            t.attrib["name"]
-            for t in tests
-            if any(t.find(k) is not None for k in ("skipped", "failure", "error"))
-        ]
+        # Exclude arbitrary tracebacks, URLs and provider response bodies.
+        incomplete = []
+        details = []
+        for test in tests:
+            for status in ("skipped", "failure", "error"):
+                if test.find(status) is None:
+                    continue
+                name = test.attrib["name"]
+                incomplete.append(name)
+                detail = {"name": name, "status": status}
+                prop = test.find("properties/property[@name='etf_source_error']")
+                if prop is not None:
+                    error = prop.get("value", "")
+                    if error.isascii() and error.isidentifier():
+                        detail["etf_source_error"] = error
+                details.append(detail)
+                break
         records.append(
             {
                 "kind": "integration",
                 "count": len(tests),
                 "incomplete": incomplete,
+                "details": details,
                 "cases": [t.attrib["name"] for t in tests],
             }
         )
