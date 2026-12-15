@@ -524,6 +524,7 @@ def load_trigger_facts(
     clock: Callable[[], datetime] | None = None,
     cancelled: Callable[[], bool] | None = None,
     budget_seconds: float | None = None,
+    source_recheck: bool = False,
 ) -> FactSnapshot:
     """Load free producers; optionally finalize live freshness at collection end.
 
@@ -778,6 +779,7 @@ def load_trigger_facts(
                     cancelled=cancelled,
                     deadline=deadline,
                     q3_window=True,
+                    **({"source_recheck": True} if source_recheck else {}),
                 )
         except Exception as exc:  # noqa: BLE001 - isolate unavailable source facts
             statuses = {code: {"available": False, "error": str(exc)} for code in codes}

@@ -152,6 +152,44 @@ def test_g3b_full_year_results_contains_the_annual_report(source, monkeypatch):
     assert "905236" in documents[0]["annual_attachment"]["url"]
 
 
+def test_manual_recheck_after_slot_failure_preserves_attempts(source, monkeypatch):
+    from src.data.announcement_fetcher import AnnouncementFetcher
+    from src.triggers.facts import load_trigger_facts
+    from src.triggers.source_health import DISCLOSURES, source_checks
+
+    provider, website = source
+    config = {**provider.config, "stocks": ["C38U.SI", "G3B.SI"]}
+    website.count = 0
+    website.mutate = lambda payload: {"meta": payload["meta"], "data": None}
+    now = provider.observed_at
+    original = website.get
+
+    def interrupted(url, **kwargs):
+        if "content-api" in url:
+            raise requests.ConnectionError("temporary DNS failure")
+        return original(url, **kwargs)
+
+    monkeypatch.setattr(AnnouncementFetcher, "_authority_http", lambda self: website)
+    monkeypatch.setattr(AnnouncementFetcher, "_collection_expiry", lambda self, t: now)
+    website.get = interrupted
+
+    def check(manual=False):
+        facts = load_trigger_facts(
+            {DISCLOSURES}, config, as_of=now, source_recheck=manual
+        )
+        return source_checks({DISCLOSURES}, facts)[DISCLOSURES]
+
+    assert check()["gaps"] == 2
+    website.get = original
+    website.calls.clear()
+    assert check()["gaps"] == 2 and not website.calls
+    assert check(True) == {"status": "available", "rows": 0, "gaps": 0}
+    assert sum("content-api" in url for url in website.calls) == 1
+    assert sum("/count?" in url for url in website.calls) == 2
+    website.calls.clear()
+    assert check()["gaps"] == 2 and not website.calls
+
+
 def test_cached_body_reuse_is_shared_and_no_second_network_call(source):
     provider, website = source
     rows = provider.fetch("C38U.SI", date(2026, 1, 1), date(2026, 11, 4))

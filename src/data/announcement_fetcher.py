@@ -286,6 +286,7 @@ class AnnouncementFetcher:
         cancelled=None,
         deadline=None,
         q3_window=False,
+        source_recheck: bool = False,
     ) -> dict[str, dict]:
         """Strict, unenriched disclosure windows; failures are never empty success.
 
@@ -311,7 +312,8 @@ class AnnouncementFetcher:
 
         def read(group):
             return self._read_disclosures(
-                group, start, end, observed, max_pages, cancelled, deadline, q3_window
+                group, start, end, observed, max_pages, cancelled, deadline, q3_window,
+                source_recheck,
             )
 
         if deadline is None or len(codes) < 2:
@@ -339,12 +341,13 @@ class AnnouncementFetcher:
         return {code: results[code] for code in codes}
 
     def _read_disclosures(
-        self, codes, start, end, observed, max_pages, cancelled, deadline, q3_window
+        self, codes, start, end, observed, max_pages, cancelled, deadline, q3_window,
+        source_recheck=False,
     ) -> dict[str, dict]:
         result = {}
         # Reuse issuer directories within this poll only. The HTTP wrappers
         # carry its deadline and must never escape into a subsequent poll.
-        hk = sec = None
+        hk = sec = sgx = None
         for code in codes:
             status = {
                 "available": False,
@@ -393,15 +396,18 @@ class AnnouncementFetcher:
                     from .sgx_disclosures import SGXDisclosureProvider
 
                     status["source"] = "sgx"
-                    provider = SGXDisclosureProvider(
+                    # One public session per poll. SGX already clips its GET
+                    # retries to this deadline and uses shared HTTP admission.
+                    # An explicit recheck observes a new directory version.
+                    # Keep scheduled successes and failures at the slot version.
+                    sgx = sgx or SGXDisclosureProvider(
                         self.config,
-                        http=_AnnouncementBudgetHTTP(
-                            self._authority_http(), cancelled, deadline
-                        ),
-                        deadline=deadline, cancelled=cancelled,
-                        cache_until=self._collection_expiry,
+                        http=self._authority_http(),
+                        deadline=deadline,
+                        cancelled=cancelled,
+                        cache_until=None if source_recheck else self._collection_expiry,
                     )
-                    items = provider.fetch(code, start, end, max_pages=max_pages)
+                    items = sgx.fetch(code, start, end, max_pages=max_pages)
                 elif re.fullmatch(r"[A-Z][A-Z0-9-]{0,14}", code):
                     from .us_announcements import SecAnnouncementProvider
 

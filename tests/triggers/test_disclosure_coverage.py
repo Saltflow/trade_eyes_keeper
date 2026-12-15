@@ -186,6 +186,7 @@ def test_manual_recheck_validates_active_pool_and_never_evaluates(tmp_path):
         )
     )
     result = runtime._refresh_slow(payload, ctx)
+    assert runtime.fact_loader.call_args.kwargs["source_recheck"] is True
     assert result.status == "partial"
     assert result.artifacts["announcement_coverage"] == {
         "00700": "available",

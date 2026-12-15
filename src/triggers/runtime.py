@@ -511,6 +511,7 @@ class TriggerRuntime:
                 # Allow one slow refresh interval, inside the job timeout.
                 budget_seconds=self.SLOW_SECONDS if DISCLOSURES in dependencies else 120,
                 cancelled=ctx.cancel_event.is_set,
+                **({"source_recheck": True} if recheck else {}),
             )
             if ctx.cancel_event.is_set():
                 return RunResult("skipped", "trigger_refresh_cancelled")
