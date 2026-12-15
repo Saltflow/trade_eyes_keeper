@@ -268,6 +268,8 @@ class SourcedObservationProvider:
         if not date_only and abs((now - snapshot).total_seconds()) <= 900:
             raw = self.quote_fetcher(canonical)
             quoted_at = quote_timestamp((raw or {}).get("time"), tz)
+            if (raw or {}).get("no_trade"):
+                raise ValueError("no trade to verify screenshot price")
             price = _finite((raw or {}).get("close"), "quote price")
             if price <= 0 or quoted_at > now + timedelta(minutes=1):
                 raise ValueError("invalid current screenshot quote")
@@ -344,6 +346,8 @@ class SourcedObservationProvider:
             quote = self.quote_fetcher(code)
             if not isinstance(quote, dict):
                 raise TypeError("quote unavailable")
+            if quote.get("no_trade"):
+                raise ValueError("no trade for price monitoring")
             quoted_at = quote_timestamp(quote.get("time"), tz)
             price = _finite(quote.get("close"), "quote price")
             if price <= 0:

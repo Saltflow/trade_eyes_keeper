@@ -29,6 +29,8 @@ PRICE_FIELDS = ("open", "close", "high", "low", "prev_close")
 # trade, not the official regular-session close. Keep last_close as the report's
 # latest-completed-session bucket, with an explicit reason, without bar matching.
 TENCENT_US_CLOSE_PUBLICATION_MINUTES = 245
+# Same report freshness contract for trades and explicit zero-trade bulletins.
+MAX_REPORT_QUOTE_AGE_SECONDS = 20 * 60
 # Original five-minute publication allowance, retained by user decision
 # 2026-12-04 as the explanation threshold only. Within it, a source clock does
 # not warrant an after-hours warning; the 245-minute acceptance window remains.
@@ -92,6 +94,9 @@ def assess_quote(code, quote, as_of):
     except (ValueError, TypeError, OverflowError):
         result["quote_reason"] = "缺少带时区的报价源时间"
         return result
+    if quote.get("no_trade"):
+        result["quote_reason"] = "尚无成交，未取得可核对的上一交易日收盘"
+        return result
     if stamp > observed:
         result["quote_reason"] = "报价源时间在未来"
         return result
@@ -122,7 +127,34 @@ def assess_quote(code, quote, as_of):
             and session.break_end
             and session.break_start <= observed < session.break_end
         )
-        if session and (session.is_open(observed) or lunch):
+        no_trade_at = quote.get("no_trade_at")
+        if (
+            market == "a_share"
+            and session
+            and session.is_open(observed)
+            and no_trade_at
+            and quote.get("source") == "tencent_historic_close"
+        ):
+            # Validate the *bulletin* clock at the same age limit as any
+            # intraday quote. Only the preceding session supplies the price.
+            bulletin = _clock(no_trade_at)
+            cutoff = resolve_market_data_cutoff(code, local.date(), as_of=observed)
+            if (
+                not session.is_open(bulletin)
+                or not 0
+                <= (observed - bulletin).total_seconds()
+                <= MAX_REPORT_QUOTE_AGE_SECONDS
+                or stamp != cutoff.session_close
+            ):
+                result["quote_reason"] = "零成交快照或昨收时间不符"
+                return result
+            status = "last_close"
+            reason = (
+                "截至 "
+                + bulletin.astimezone(ZoneInfo(ZONES[market])).strftime("%H:%M:%S")
+                + " 尚无成交，采用上一交易日未复权收盘"
+            )
+        elif session and (session.is_open(observed) or lunch):
             reference = session.break_start if lunch else observed
             age = (reference - stamp).total_seconds()
             in_session = session.is_open(stamp) or (
@@ -141,7 +173,9 @@ def assess_quote(code, quote, as_of):
                     ("sg", "sgx_public_delayed"),
                 )
             )
-            if not lunch_publication and (not in_session or not 0 <= age <= 1200):
+            if not lunch_publication and (
+                not in_session or not 0 <= age <= MAX_REPORT_QUOTE_AGE_SECONDS
+            ):
                 result["quote_reason"] = "报价超出本交易时段或延迟超过20分钟"
                 return result
             declared_delayed = quote.get(
@@ -200,7 +234,7 @@ def assess_quote(code, quote, as_of):
 
 
 def _preopen_bar(code, quote, observed, config=None):
-    """Verify a pre-open Tencent reference price against raw daily bars.
+    """Verify a Tencent reference before the first trade against raw daily bars.
 
     The mainland feed rolls its clock before continuous trading. Its current
     price may be an auction indication. Only the separately published prior
@@ -219,7 +253,16 @@ def _preopen_bar(code, quote, observed, config=None):
     if stamp > observed or stamp.astimezone(zone).date() != today:
         return quote
     session = resolve_market_session(code, as_of=observed)
-    if not session or observed >= session.open:
+    if not session:
+        return quote
+    no_trade = observed >= session.open
+    if no_trade and not (
+        quote.get("no_trade") is True
+        and detect_market(code) == "a_share"
+        and session.is_open(observed)
+        and session.is_open(stamp)
+        and quote.get("close") == quote.get("prev_close")
+    ):
         return quote
     from ..data.web_crawler import raw_close_bars
 
@@ -228,6 +271,8 @@ def _preopen_bar(code, quote, observed, config=None):
         code, cutoff.effective_end - timedelta(days=1), as_of=observed
     )
     rows = raw_close_bars(code)
+    if no_trade and any(row[0] >= today.isoformat() for row in rows):
+        raise ValueError("intraday_bar_conflicts_with_no_trade")
 
     def bar(day):
         (match,) = [r for r in rows if r[0] == day.isoformat()]
@@ -253,6 +298,7 @@ def _preopen_bar(code, quote, observed, config=None):
             raise ValueError("unconfirmed_preopen_reference")
     return dict(
         prices,
+        no_trade_at=stamp.isoformat() if no_trade else None,
         ex_cash_confirmed=changed,
         stock_code=code,
         name=quote.get("name"),
@@ -293,7 +339,7 @@ def prepare_report_quotes(session, fetch_quote, *, clock=None):
                 ) as exc:
                     # assess_quote still rejects the unconfirmed auction snapshot.
                     logging.getLogger(__name__).warning(
-                        "%s 盘前昨收校验失败: %s", code, type(exc).__name__
+                        "%s 上一交易日收盘校验失败: %s", code, type(exc).__name__
                     )
         except Exception:  # noqa: BLE001 - Isolate each provider failure.
             raw[code] = None

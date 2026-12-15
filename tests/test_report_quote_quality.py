@@ -550,3 +550,70 @@ def test_preopen_requires_matching_days_and_never_replaces_live_quotes(monkeypat
     bars.pop()
     with pytest.raises(ValueError):
         _preopen_bar(code, raw, early)
+
+
+@pytest.mark.parametrize(
+    "mode", ["confirmed", "conflict", "stale", "missing", "traded"]
+)
+def test_zero_trade_bulletin_keeps_close_out_of_live_rules(tmp_path, monkeypatch, mode):
+    from src.data.market_calendar import resolve_market_session
+    from src.data.web_crawler import StockWebCrawler
+    from src.triggers.facts import _quote_facts
+
+    code = "159655"
+    raw = [""] * 48
+    raw[1:7] = ["ETF", code, "1.915", "1.915", "0.000", "0"]
+    raw[30] = "20261215094321"
+    raw[33:35] = ["0.000", "0.000"]
+    raw[37] = "0"
+    if mode == "missing":
+        raw[37] = ""
+    if mode == "traded":
+        raw[3] = raw[5] = raw[33] = raw[34] = "1.899"
+        raw[6] = "1"
+    response = Mock(content=('v_sz159655="' + "~".join(raw) + '";').encode())
+    monkeypatch.setattr("requests.get", Mock(return_value=response))
+    settings = {"storage": {"authority_root": str(tmp_path)}}
+    q = StockWebCrawler(settings).fetch_realtime_quote(code)
+    assert q and bool(q.get("no_trade")) == (mode not in ("missing", "traded"))
+    rows = [
+        ["2026-12-11", 1.89, 1.887, 1.897, 1.874],
+        ["2026-12-14", 1.9, 1.915, 1.923, 1.9],
+    ]
+    if mode == "conflict":
+        rows.append(["2026-12-15", 1.9, 1.9, 1.9, 1.9])
+    monkeypatch.setattr("src.data.web_crawler.raw_close_bars", lambda _: rows)
+    now = clock(
+        "2026-12-15T10:05:00+08:00" if mode == "stale" else "2026-12-15T09:44:00+08:00"
+    )
+    session = SessionContext(session_id="first", config={"stocks": [code]})
+    prepare_report_quotes(session, lambda _: q, clock=lambda: now)
+    current = session.stocks_data[code]
+    facts = _quote_facts(
+        code,
+        q,
+        now=now,
+        observed=now,
+        session_provider=resolve_market_session,
+        max_age=120,
+        sampled=True,
+    )
+    last = facts["quotes.159655.last"]
+    if mode == "traded":
+        assert current.quote_status == "realtime" and current.close == 1.899
+        assert last.status == "sampled"
+        return
+    if mode == "missing":
+        assert "open" in current.quote_missing_fields
+        return
+    assert (
+        last.status == "stale"
+        and not last.comparable
+        and not facts["quotes.159655.fresh"].value
+    )
+    if mode == "confirmed":
+        assert current.quote_status == "last_close" and current.close == 1.915
+        assert "尚无成交" in current.quote_reason
+        assert current.quote_time.startswith("2026-12-14")
+    else:
+        assert current.quote_status == "unavailable"

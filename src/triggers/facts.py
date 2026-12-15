@@ -344,6 +344,10 @@ def _quote_facts(code, quote, *, now, observed, session_provider, max_age, sampl
     reason = (
         None if fresh or sampled else "quote is stale, future, or outside the open market session"
     )
+    if quote.get("no_trade"):
+        # A vendor heartbeat can carry the prior close until the first trade.
+        fresh = sampled = comparable = False
+        reason = "no trade reported for this session"
     result = {}
     for name in ("last", "open", "high", "low", "prev_close", "change_pct", "fresh"):
         value = (

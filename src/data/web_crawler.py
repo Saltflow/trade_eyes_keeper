@@ -1410,6 +1410,12 @@ class StockWebCrawler:
                 "name": items[1] if items[1] else stock_code,
                 "time": items[30] if len(items) > 30 else "",
             }
+            # A fresh timestamp can be a zero-trade bulletin. Missing
+            # fields are not evidence of zero: check the original wire values.
+            if raw_market == "a_share" and all(
+                quote.number(i) == 0 for i in (5, 6, 33, 34, 37)
+            ):
+                result["no_trade"] = True
             if raw_market == "hk":
                 result["source_symbol"] = quote.symbol
                 if quote.symbol == qq_symbol:
