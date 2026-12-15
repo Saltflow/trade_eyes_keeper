@@ -223,7 +223,7 @@ def disclosures(config):
     end, _, start = announcement_display_window(config, observed)
     fetcher = AnnouncementFetcher(config)
 
-    def collect(group, first):
+    def collect(group, first, *, q3_window=False):
         return fetcher.fetch_announcements_status(
             group,
             first,
@@ -231,9 +231,13 @@ def disclosures(config):
             observed_at=observed,
             deadline=time.monotonic() + TriggerRuntime.SLOW_SECONDS,
             max_pages=32,
+            q3_window=q3_window,
         )
 
     windows = collect(codes, start)
+    # Use the production SEC session, issuer checks, clock and reconnect budget.
+    sec_codes = [code for code in codes if windows[code]["source"] == "sec"]
+    fiscal = collect(sec_codes, start, q3_window=True) if sec_codes else {}
     # An empty directory can prove a quiet period, never a working parser.
     # Look for a real document over the configured dividend history as well.
     older = end - timedelta(days=config["announcements"]["dividend_days"])
@@ -260,8 +264,10 @@ def disclosures(config):
                 problems.append(type(exc).__name__)
         if source == "sec" and state["available"]:
             try:
-                fiscal = SecAnnouncementProvider(config, http=fetcher._authority_http())
-                for item in fiscal.fetch_quarterly(code, start, end):
+                quarter = fiscal[code]
+                if not quarter["available"] or quarter["error"]:
+                    raise ValueError("fiscal_source_unavailable")
+                for item in quarter["items"]:
                     normalize_q3_event(item, code, observed_at=observed)
             except Exception as exc:  # noqa: BLE001 - preserve per-item failures
                 problems.append("fiscal_" + type(exc).__name__)
