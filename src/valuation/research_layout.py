@@ -238,7 +238,7 @@ def html(view: dict, folder: Path) -> str:
         appendix.extend(f'<p class="bullet">{inline(t)}</p>' for t in notes.notes if t)
     if notes.ledger:
         appendix.append(
-            "<p>股数核对保留原文说明。逐笔机器取证记录见同一快照的原版 Markdown。</p>"
+            "<p>股数与披露日期详见上述说明，逐笔依据可在原版报告中查阅。</p>"
         )
     if fund:
         q = fund["quality"]

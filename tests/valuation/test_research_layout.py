@@ -192,3 +192,19 @@ def test_rates_and_pagination_keep_all_rows_and_source_urls():
     body, _ = article(rows, lambda _: "")
     assert body.count("break-after:avoid") == body.count("break-before:avoid") == 1
     assert body.count("<tr") == 12
+
+
+def test_direct_share_source_without_status_preserves_material_evidence():
+    raw = """<!-- xborder-caveats:start -->
+<li>采用披露股数 1.35bn，报告期 2026-09-30。原始来源：{"source":"issuer",
+"field":"TOTAL_SHARE","authority":"direct_disclosure","value":1350000000,
+"notice_date":"2026-10-29","origin":{"sha256":"redact-me","stale":true}}未核实至报价日。</li>
+<!-- xborder-caveats:end -->"""
+    _, notes = unpack(raw)
+    assert notes.ledger
+    note = notes.notes[0]
+    assert "1.35bn" in note and "2026-09-30" in note and "2026-10-29" in note
+    assert "缺口" in note and "未核实至报价日" in note
+    assert "redact-me" not in note and "direct_disclosure" not in note
+    assert "收入增长率=0.1" in reader_line("|revenue_growth=0.1|")
+    assert "缺少" in reader_line("[peers_insufficient] 缺少可比公司")

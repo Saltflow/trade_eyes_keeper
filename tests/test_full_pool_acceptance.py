@@ -402,3 +402,12 @@ def test_empty_and_duplicate_results_cannot_cover_a_missing_security():
         "rules/receipt",
         "valuation/0006.HK/count",
     } <= set(result)
+
+
+def test_research_gate_checks_each_rendered_page():
+    from scripts.tek_acceptance_worker import verify_research_pages
+
+    assert verify_research_pages("NVDA", ["NVDA 市价", "NVDA 附录"]) == 2
+    for bad in ("其他证券", "NVDA \ufffd", 'NVDA {"sha256": "hidden"}'):
+        with pytest.raises(ValueError):
+            verify_research_pages("NVDA", ["NVDA 市价", bad])

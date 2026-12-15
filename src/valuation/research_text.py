@@ -77,10 +77,47 @@ def unpack(markdown: str) -> tuple[list[str], Caveats]:
         block, _, text = text.partition(end)
         notes.feed(block)
         notes.close()
+        notes.notes = [_reader_note(note, notes) for note in notes.notes]
     return [reader_line(line.strip()) for line in text.splitlines()], notes
 
 
+def _reader_note(text: str, notes: Caveats) -> str:
+    """A direct share receipt can lack status and span multiple HTML nodes."""
+    head, marker, tail = text.partition("原始来源：")
+    if marker and tail.lstrip().startswith("{"):
+        tail = tail.lstrip()
+        try:
+            record, end = json.JSONDecoder().raw_decode(tail)
+        except ValueError:
+            record = None
+        if (
+            isinstance(record, dict)
+            and {"source", "field", "authority", "value"} <= record.keys()
+            and record["authority"] == "direct_disclosure"
+        ):
+            notes.ledger = True
+            date = record.get("notice_date")
+            notice = (
+                f"公告日 {date}。"
+                if isinstance(date, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", date)
+                else ""
+            )
+            flags = record.get("origin")
+            if isinstance(flags, dict) and (
+                flags.get("stale") or flags.get("refresh_failed")
+            ):
+                notice += "来源存在时效或刷新缺口。"
+            text = head + notice + tail[end:]
+    return reader_line(text)
+
+
 FIELD_NAMES = {
+    "revenue_growth": "收入增长率",
+    "net_margin": "净利率",
+    "reinvestment_roe": "再投资净资产收益率",
+    "issue_price_fin": "发行价（财报币种）",
+    "available_cash_fin": "可用现金（财报币种）",
+    "transition_years": "过渡年数",
     "price_factor": "油价系数",
     "gas_price_factor": "气价系数",
     "cost_factor": "成本系数",
@@ -140,8 +177,27 @@ def reader_line(line: str) -> str:
             "Eastmoney RPT_F10_FINANCE_MAINFINADATA TOTAL_SHARE",
             "东方财富主要财务指标 · 总股本",
         )
+    line = line.replace("[industry_link_missing] ", "").replace(
+        "[peers_insufficient] ", ""
+    )
+    line = line.replace(
+        "公司页未披露有效 industry 链接", "公司资料未提供可用的行业分类链接"
+    )
+    line = line.replace("完整地址见 source_detail", "完整地址见原版报告")
+    line = line.replace("原始记录见 source_detail", "原始记录见原版报告")
+    line = line.replace("详见 source_detail", "详见原版报告")
+    line = line.replace(
+        "保留原已出价路径，未改专用模型为正常结果。",
+        "估值仍采用财务代理，行业专用模型的限制仍然适用。",
+    )
+    line = line.replace(
+        "price_provider: tencent_ah_close", "报价来源为腾讯证券 A/H 股收盘价"
+    )
     line = line.replace("valuation_fx.yaml 固定换算", "模型预设的固定汇率换算")
     if "://" not in line:
+        line = line.replace("quarterly_yoy", "同报告期累计同比")
+        line = line.replace("paired_ttm", "同口径滚动十二个月")
+        line = line.replace("paired_annual", "同口径全年")
         line = line.replace("oil_gas", "油气").replace("/trust_unit", "/信托单位")
         line = re.sub(
             r"(?<![A-Za-z_])hurdle(?![A-Za-z_])", "折现率", line, flags=re.IGNORECASE

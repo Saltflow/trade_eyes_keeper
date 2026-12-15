@@ -357,7 +357,12 @@ def build_view(
         or composition.get("note")
         or "未核得分项与总值勾稽关系，不展示分部瀑布图。"
     )
-    bridge_note = f"现金流口径 {mode.get('cash_flow_basis') or MISSING} · 终值模式 {terminal or MISSING}。"
+    basis = mode.get("cash_flow_basis") or MISSING
+    cash_label = {
+        "fcfe": "股权自由现金流", "dps": "每股股息", "fcff": "企业自由现金流"
+    }.get(basis, basis)
+    terminal_label = {"equity_reinvestment": "股权再投资"}.get(terminal, terminal or MISSING)
+    bridge_note = f"现金流口径 {cash_label} · 终值模式 {terminal_label}。"
     if waterfall:
         bridge_note += (
             f"基准情景按 {rate(composition['rate'])} 折现，"
@@ -365,6 +370,8 @@ def build_view(
         )
     elif flows:
         bridge_note += "图列逐年每股股息，金额尚未折现。"
+        if basis in ("fcfe", "fcff"):
+            bridge_note += "股息图仅说明分配路径，估值使用上述自由现金流。"
     else:
         bridge_note += "未披露完整的逐年每股股息。"
     panel(

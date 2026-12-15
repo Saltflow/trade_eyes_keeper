@@ -215,7 +215,8 @@ def failures(records, codes, numbers, valuations):
             and r["as_of"]
             and len(r["sha256"]) == 64
             and r.get("fingerprint")
-            and r.get("format") == "pdf",
+            and r.get("format") == "pdf"
+            and r.get("pages", 0) > 0,
             r["code"],
             r.get("error", "valuation"),
         )

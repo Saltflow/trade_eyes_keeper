@@ -414,6 +414,19 @@ def rules(config):
     )
 
 
+def verify_research_pages(ticker: str, pages: list[str]) -> int:
+    """Fail acceptance on broken text or machine receipts in the printed report."""
+    if not pages:
+        raise ValueError("empty_research_pdf")
+    for page in pages:
+        compact = "".join(page.split())
+        if ticker not in compact or "\ufffd" in compact:
+            raise ValueError("invalid_research_page")
+        if re.search(r'"(?:sha256|refresh_failed|observed_at|claim_token)":', compact):
+            raise ValueError("research_receipt_visible")
+    return len(pages)
+
+
 def valuation(config):
     from uuid import uuid4
 
@@ -478,12 +491,20 @@ def valuation(config):
             folder = root / run
             folder.mkdir()
             template = report["template_version"]
+            pages = 0
             if template in MARKDOWN_TEMPLATES:
                 body = inputs["markdown"].encode()
             else:
                 report["markdown"] = inputs["markdown"]
                 render(report, folder, deadline, cancelled)
-                body = (folder / "report.pdf").read_bytes()
+                from pypdf import PdfReader
+
+                stage = "verify_pages"
+                pdf_path = folder / "report.pdf"
+                pages = verify_research_pages(
+                    ticker, [page.extract_text() for page in PdfReader(pdf_path).pages]
+                )
+                body = pdf_path.read_bytes()
             record(
                 "valuation",
                 code=ticker,
@@ -491,6 +512,7 @@ def valuation(config):
                 fingerprint=fingerprint,
                 format="pdf" if body.startswith(b"%PDF-") else "markdown",
                 template=template,
+                pages=pages,
                 as_of=view["quote_as_of"],
                 bytes=len(body),
                 sha256=hashlib.sha256(body).hexdigest(),
