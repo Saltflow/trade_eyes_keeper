@@ -71,6 +71,32 @@ def response(field, rows, *, status=200, meta="200"):
     return result
 
 
+def test_preopen_zero_snapshot_must_match_previous_official_close(source):
+    client, http, clock = source
+    clock.current = clock.current.replace(hour=8, minute=45)
+    auction = row(o=0, h=0, l=0, vl=0, lt=2.29, trading_time="20261103_004300")
+    closed = row(trading_time="20261102_091600", lt=2.29)
+    http.get.side_effect = [
+        response("prices", [auction]),
+        response("historic", [closed]),
+    ]
+    quote = client.quote("C38U.SI")
+    assert quote["source"] == "sgx_historic_close"
+    assert quote["quote_time"] == "2026-11-02T17:16:00+08:00"
+    assert client.history("C38U.SI").iloc[-1]["close"] == 2.29
+    for rows in [
+        [],
+        [closed, closed],
+        [dict(closed, lt=2.3)],
+        [dict(closed, trading_time="20261102_091500")],
+    ]:
+        with pytest.raises(ValueError, match="sgx_preopen_close_conflict"):
+            client._quote_row("C38U.SI", auction, rows)
+    clock.current = clock.current.replace(hour=9, minute=1)
+    with pytest.raises(ValueError, match="sgx_invalid_ohlc"):
+        client._quote_row("C38U.SI", auction, [closed])
+
+
 def test_batch_shared_across_symbols_instances_and_slots(source):
     client, http, clock = source
     http.get.return_value = response("prices", [row(), row("G3B")])

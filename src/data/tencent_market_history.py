@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import requests
 
-from src.instruments.classifier import detect_market
+from ..ah_quotes import ADJUSTED_KLINE, kline_params, tencent_rows, tencent_symbol
 
 
 class TencentMarketHistoryProvider:
@@ -20,7 +20,8 @@ class TencentMarketHistoryProvider:
     Calling code must reconcile those before accepting this price bundle.
     """
 
-    URL = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
+    URL = ADJUSTED_KLINE
+    symbol = staticmethod(tencent_symbol)
 
     def __init__(self, config: dict | None = None, http=None):
         config = config or {}
@@ -36,16 +37,6 @@ class TencentMarketHistoryProvider:
         )
         self._last_request = 0.0
 
-    @staticmethod
-    def symbol(code: str) -> str:
-        code = str(code).strip()
-        market = detect_market(code)
-        if market == "hk":
-            return "hk" + code.zfill(5)
-        if market == "a_share" and code.isdigit() and len(code) == 6:
-            return ("sh" if code.startswith(("5", "6", "9")) else "sz") + code
-        raise ValueError(f"Tencent daily history does not support {code}")
-
     def _window(self, symbol: str, start: date, end: date, adjustment: str):
         remaining = self.interval - (time.monotonic() - self._last_request)
         if remaining > 0:
@@ -53,33 +44,12 @@ class TencentMarketHistoryProvider:
         self._last_request = time.monotonic()
         response = self.http.get(
             self.URL,
-            params={"param": f"{symbol},day,{start},{end},800,{adjustment}"},
+            params=kline_params(symbol, "day", 800, start, end, adjustment),
             headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
             timeout=self.timeout,
         )
         response.raise_for_status()
-        body = response.json()
-        payload = body.get("data") if isinstance(body, dict) else None
-        if (
-            not isinstance(body, dict)
-            or body.get("code") != 0
-            or not isinstance(payload, dict)
-        ):
-            raise ValueError(
-                f"Tencent rejected history window for {symbol}: {start}~{end}"
-            )
-        details = payload.get(symbol)
-        if not isinstance(details, dict):
-            raise TypeError(f"Tencent omitted instrument {symbol}")
-        key = "qfqday" if adjustment else "day"
-        # Some unadjusted instruments return 'day' for both requests. Exact
-        # dates/volume still have to agree, and action coverage remains pending.
-        rows = details.get(key)
-        if rows is None and adjustment:
-            rows = details.get("day")
-        if not isinstance(rows, list):
-            raise TypeError(f"Tencent omitted {key} bars for {symbol}")
-        return rows
+        return tencent_rows(response.json(), symbol, "day", adjustment)
 
     def fetch(self, code: str, start: date, end: date):
         from .market_history import CorporateAction, PriceHistoryBundle

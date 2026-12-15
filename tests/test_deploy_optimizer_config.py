@@ -124,6 +124,8 @@ def deployment(monkeypatch, tmp_path, server_config):
 
     def fake_ssh(command, description="", timeout=60):
         state.events.append(description)
+        if description == "System test" and hasattr(state, "acceptance_result"):
+            return state.acceptance_result
         if description == "Verify local service readiness" and state.readiness_result:
             return state.readiness_result
         if description == "Install dependencies" and state.dependency_result:
@@ -156,7 +158,7 @@ def deployment(monkeypatch, tmp_path, server_config):
             assert after == before, "Validation must not write or repair server files"
             return result
         responses = {
-            "System test": "---EXIT: 0 ---\n---ERRORS---\n0\n---TAIL---\n",
+            "System test": "[TEK_ACCEPTED] " + "a" * 40 + "\n",
             "Count optimizer run manifests": "0\n",
             "Check email archives": "[ARCHIVE_NA]\n",
             "Get git version": "test-version\n",
@@ -330,6 +332,24 @@ def test_dry_run_config_sync_does_not_upload(deployment, monkeypatch):
 def test_failed_readiness_never_sends_success_notification(deployment, result):
     deployment.readiness_result = result
     assert ci_cd_deploy.deploy() is False
+    assert "Send deployment notification" not in deployment.events
+
+
+@pytest.mark.parametrize(
+    "ok,output",
+    [
+        (True, ""),
+        (True, "[TEK_ACCEPTED] " + "b" * 40),
+        (True, ("[TEK_ACCEPTED] " + "a" * 40 + "\n") * 2),
+        (False, "[TEK_ACCEPTED] " + "a" * 40),
+    ],
+)
+def test_failed_pool_check_stops_before_activation(deployment, ok, output):
+    deployment.acceptance_result = (ok, output, "")
+    assert ci_cd_deploy.deploy() is False
+    assert "System test" in deployment.events
+    assert "Register deployed build version" not in deployment.events
+    assert "Install and restart scheduler/Bot service" not in deployment.events
     assert "Send deployment notification" not in deployment.events
 
 

@@ -4,8 +4,24 @@ from __future__ import annotations
 
 import base64
 import io
+from functools import wraps
+from threading import Lock
+
+# PDFium must not be entered concurrently, even for unrelated documents.
+# https://pypdfium2.readthedocs.io/en/stable/python_api.html#incompatibility-with-threading
+_pdf_lock = Lock()
 
 
+def _serialized_pdf(function):
+    @wraps(function)
+    def serialized(*args, **kwargs):
+        with _pdf_lock:
+            return function(*args, **kwargs)
+
+    return serialized
+
+
+@_serialized_pdf
 def read_pdf_material(path, *, render_images=True, max_pages=None, max_chars=None):
     import pypdfium2
 
@@ -74,6 +90,7 @@ def read_pdf(path):
     return PDFParts(read_pdf_material(path))
 
 
+@_serialized_pdf
 def render_pages(path, numbers, *, dpi=120):
     import pypdfium2
 

@@ -11,8 +11,8 @@ import pytest
 from scripts.sync_xborder_sources import receive, validate
 
 
-def fixture(now, host="query1.finance.yahoo.com"):
-    url = f"https://{host}/v8/finance/chart/510300.SS"
+def fixture(now, host="query1.finance.yahoo.com", *, url=None):
+    url = url or f"https://{host}/v8/finance/chart/510300.SS"
     name = hashlib.sha256((url + "?{}").encode()).hexdigest()[:24] + ".cache.json"
     meta = dict(
         url=url,
@@ -52,3 +52,18 @@ def test_reject_untrusted_expired_tampered_or_traversal(tmp_path):
         with pytest.raises(ValueError):
             validate(key, invalid, now)
     assert not list(tmp_path.iterdir())
+
+
+def test_only_public_quote_endpoints_with_original_lifetime(tmp_path):
+    from src.ah_quotes import EAST_HISTORY, KLINE
+
+    now = datetime.now(timezone.utc)
+    for url in (KLINE, EAST_HISTORY):
+        name, body = fixture(now, url=url)
+        transfer(tmp_path, name, body)
+        assert (tmp_path / name).read_bytes() == body
+        for bad in (url + "/account", url + "?token=secret"):
+            with pytest.raises(ValueError):
+                validate(*fixture(now, url=bad), now)
+        with pytest.raises(ValueError):
+            validate(*fixture(now - timedelta(minutes=15), url=url), now)

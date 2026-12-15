@@ -10,9 +10,12 @@
  - 失败时带明确信息: 哪个源/哪个标的/差了多少天
 """
 
-import pytest
+from datetime import date
+
 import pandas as pd
-from datetime import datetime
+import pytest
+
+from src.data.market_calendar import resolve_market_data_cutoff
 
 
 # ════════════════════════════════════════════════════════
@@ -27,15 +30,24 @@ def _make_crawler():
     return StockWebCrawler(config={"data_source": {"type": "web_crawler"}})
 
 
-def _assert_recent(data: pd.DataFrame, code: str, source: str, max_days: int = 2):
-    """断言数据最新日期不超过 max_days 天前"""
+def _assert_recent(data: pd.DataFrame, code: str, source: str, *, as_of=None):
+    """A weekend is not missing history and an intraday bar cannot fill a gap."""
     assert not data.empty, f"{source} {code} 返回空数据"
-    latest = data["date"].max().date()
-    today = datetime.now().date()
-    diff = (today - latest).days
-    assert diff <= max_days, (
-        f"{source} {code} 最新日期={latest}, 今天={today}, 差{diff}天, 超过{max_days}天上限"
+    latest = resolve_market_data_cutoff(code, date.max, as_of=as_of).effective_end
+    assert latest in set(data["date"].dt.date), (
+        f"{source} {code} 缺最近已收盘交易日 {latest}，数据截至 {data['date'].max().date()}"
     )
+
+
+def test_probe_needs_actual_session_across_weekend():
+    observed = pd.Timestamp("2026-12-14 09:15", tz="America/New_York")
+    friday = pd.DataFrame({"date": pd.to_datetime(["2026-12-11"])})
+    _assert_recent(friday, "GOOG", "sina_us_kline", as_of=observed)
+    gap = pd.DataFrame({"date": pd.to_datetime(["2026-12-10", "2026-12-14"])})
+    with pytest.raises(AssertionError, match="2026-12-11"):
+        _assert_recent(gap, "GOOG", "sina_us_kline", as_of=observed)
+    with pytest.raises(AssertionError, match="2026-12-14"):
+        _assert_recent(friday, "GOOG", "sina_us_kline", as_of=observed.replace(hour=17))
 
 
 # ════════════════════════════════════════════════════════
@@ -48,7 +60,7 @@ class TestKlineSources:
     """K线数据源存活 + 数据新鲜度"""
 
     def test_sina_kline_a_share_601728(self):
-        """新浪K线 A股 中国电信 有最近2天内数据"""
+        """新浪K线 A股 中国电信 有最近已收盘交易日数据"""
         crawler = _make_crawler()
         data = crawler._fetch_from_sina("601728", days=5)
         if data.empty:
@@ -56,7 +68,7 @@ class TestKlineSources:
         _assert_recent(data, "601728", "sina_kline")
 
     def test_sina_kline_etf_512810(self):
-        """新浪K线 ETF 军工 有最近2天内数据"""
+        """新浪K线 ETF 军工 有最近已收盘交易日数据"""
         crawler = _make_crawler()
         data = crawler._fetch_from_sina("512810", days=5)
         if data.empty:
@@ -64,7 +76,7 @@ class TestKlineSources:
         _assert_recent(data, "512810", "sina_kline_etf")
 
     def test_qq_kline_a_share_601728(self):
-        """腾讯K线 A股 中国电信 有最近2天内数据"""
+        """腾讯K线 A股 中国电信 有最近已收盘交易日数据"""
         crawler = _make_crawler()
         data = crawler._fetch_from_qq("601728", days=5)
         if data.empty:
@@ -72,7 +84,7 @@ class TestKlineSources:
         _assert_recent(data, "601728", "qq_kline")
 
     def test_qq_kline_hk_00883(self):
-        """腾讯K线 港股 中海油 有最近2天内数据 (含前复权)"""
+        """腾讯K线 港股 中海油 有最近已收盘交易日数据 (含前复权)"""
         crawler = _make_crawler()
         data = crawler._fetch_from_qq("00883", days=5)
         if data.empty:
@@ -80,7 +92,7 @@ class TestKlineSources:
         _assert_recent(data, "00883", "qq_kline_hk")
 
     def test_sina_us_kline_goog(self):
-        """新浪美股K线 GOOG 有最近2天内数据"""
+        """新浪美股K线 GOOG 有最近已收盘交易日数据"""
         crawler = _make_crawler()
         data = crawler._fetch_from_sina_us("GOOG", days=5)
         if data.empty:
@@ -168,7 +180,7 @@ class TestRealtimeSources:
 
 
 # ════════════════════════════════════════════════════════
-# 估值缺口 — xfail 跟踪（QQ+Yahoo 双源后应逐步转绿）
+# 行情估值与 REIT 单位净资产比率
 # ════════════════════════════════════════════════════════
 
 
@@ -188,17 +200,15 @@ class TestValuationGaps:
         data = crawler.fetch_valuation_data("GOOG")
         assert data.get("pe_ratio") or data.get("pb_ratio"), "美股估值为空"
 
-    @pytest.mark.xfail(
-        reason="新加坡估值: Yahoo 从国内可能 403, 无 QQ 源",
-        strict=False,
-    )
     def test_valuation_sg_has_data(self):
         """新加坡 C38U.SI 估值非空"""
         crawler = _make_crawler()
         data = crawler.fetch_valuation_data("C38U.SI")
-        assert data.get("pe_ratio") or data.get("pb_ratio"), (
-            "新加坡估值为空, Yahoo 可能 403"
-        )
+        assert data["pe_ratio"] is data["pb_ratio"] is None
+        session = resolve_market_data_cutoff("C38U.SI", date.max).effective_end
+        assert data["nav_quote_date"] == str(session)
+        assert data["price_to_nav"] == round(data["nav_quote"] / data["nav_per_unit"], 2)
+        assert data["price_to_nav"] > 0 and data["nav_source"].startswith("https://")
 
 
 # ════════════════════════════════════════════════════════

@@ -13,6 +13,16 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 
+from ..ah_quotes import (
+    ADJUSTED_KLINE,
+    EAST_HISTORY,
+    KLINE,
+    east_params,
+    east_secid,
+    kline_params,
+    tencent_rows,
+    tencent_symbol,
+)
 from .etf_valuation import ETFValuationResolver
 
 logger = logging.getLogger(__name__)
@@ -151,9 +161,9 @@ class StockWebCrawler:
             # 确保5位数字
             if code.isdigit() and len(code) < 5:
                 code = code.zfill(5)
-            qq_symbol = f"hk{code}"
+            qq_symbol = tencent_symbol(code)
             sina_symbol = f"hk{code}"
-            eastmoney_secid = f"116.{code}"
+            eastmoney_secid = east_secid(qq_symbol)
             # 雅虎港股统一补齐4位，如00883→0883.HK
             if code.isdigit():
                 yahoo_code = code.lstrip("0") or "0"
@@ -173,18 +183,10 @@ class StockWebCrawler:
             yahoo_symbol = f"{code}.SI"
 
         elif market == "a_share":
-            # A股原有逻辑
-            if stock_code.startswith("6") or stock_code.startswith("5"):
-                market_prefix_sh = "sh"
-                market_prefix_em = "1"
-                yahoo_suffix = "SS"
-            else:
-                market_prefix_sh = "sz"
-                market_prefix_em = "0"
-                yahoo_suffix = "SZ"
-            qq_symbol = f"{market_prefix_sh}{stock_code}"
-            sina_symbol = f"{market_prefix_sh}{stock_code}"
-            eastmoney_secid = f"{market_prefix_em}.{stock_code}"
+            qq_symbol = tencent_symbol(stock_code)
+            sina_symbol = qq_symbol
+            eastmoney_secid = east_secid(qq_symbol)
+            yahoo_suffix = "SS" if qq_symbol.startswith("sh") else "SZ"
             yahoo_symbol = f"{stock_code}.{yahoo_suffix}"
 
         return market, qq_symbol, sina_symbol, eastmoney_secid, yahoo_symbol
@@ -380,7 +382,7 @@ class StockWebCrawler:
                 "%Y%m%d"
             )  # 多取一些
 
-            url = "http://push2his.eastmoney.com/api/qt/stock/kline/get"
+            url = EAST_HISTORY
 
             headers = {
                 "User-Agent": self.user_agent,
@@ -390,16 +392,7 @@ class StockWebCrawler:
             last_error = None
             for secid in secids_to_try:
                 try:
-                    params = {
-                        "secid": secid,
-                        "fields1": "f1,f2,f3,f4,f5,f6",
-                        "fields2": "f51,f52,f53,f54,f55,f56,f57,f58,f59,f60,f61",
-                        "klt": "101",  # 日线
-                        "fqt": "1",  # 前复权
-                        "beg": start_date,
-                        "end": end_date,
-                        "lmt": "10000",  # 足够大的数量
-                    }
+                    params = east_params(secid, start_date, end_date, adjusted=True)
 
                     response = requests.get(
                         url, params=params, headers=headers, timeout=self.timeout
@@ -712,16 +705,16 @@ class StockWebCrawler:
                 logger.warning(f"腾讯财经国际实时数据格式异常: {content[:100]}")
                 return pd.DataFrame()
 
-            data_str = content.split("=", 1)[1].strip('";')
-            items = data_str.split("~")
+            from ..data_hub.quotes import require_tencent_quote
+            from .quote_time import parse_quote_time
 
-            if len(items) < 30:
-                logger.warning(f"腾讯财经国际实时数据字段不足: {len(items)}")
+            items = require_tencent_quote(content, qq_symbol, min_fields=38).fields
+            stamp = parse_quote_time(items[30], stock_code, market=market)
+            if stamp is None:
                 return pd.DataFrame()
 
-            # 解析实时数据
             current_data = {
-                "date": datetime.now().strftime("%Y-%m-%d"),
+                "date": stamp.date().isoformat(),
                 "open": float(items[5]) if items[5] else 0.0,
                 "close": float(items[3]) if items[3] else 0.0,
                 "high": float(items[33]) if (len(items) > 33 and items[33]) else 0.0,
@@ -745,8 +738,7 @@ class StockWebCrawler:
                 items[1].strip() if len(items) > 1 and items[1].strip() else stock_code
             )
 
-            # 第二步：尝试获取历史数据（腾讯国际历史数据接口格式不同，先用最近30天模拟）
-            # 实际生产环境可以接入雅虎财经等补充历史数据
+            # This is one timestamped observation, never a historical series.
             records = [current_data]
 
             df = pd.DataFrame(records)
@@ -1137,7 +1129,7 @@ class StockWebCrawler:
             return pd.DataFrame()
 
     def _qq_kline_windows(
-        self, url: str, headers: dict, symbol: str, days: int
+        self, url: str, headers: dict, symbol: str, days: int, *, raw: bool = False
     ) -> list[list]:
         """按日历窗口分页拉取腾讯历史 K 线，返回合并后的原始行列表。
 
@@ -1156,29 +1148,25 @@ class StockWebCrawler:
             sum(len(chunk) for chunk in chunks) < days and end > earliest
         ):
             start = end - timedelta(days=window_days)
-            param = f"{symbol},day,{start:%Y-%m-%d},{end:%Y-%m-%d},800,qfq"
+            params = kline_params(
+                symbol, "day", 800, start.date(), end.date(), "" if raw else "qfq"
+            )
             try:
                 response = requests.get(
                     url,
-                    params={"param": param, "_var": "kline_day"},
+                    params=params if raw else {**params, "_var": "kline_day"},
                     headers=headers,
                     timeout=self.timeout,
                 )
                 response.raise_for_status()
                 content = response.text
-                if not content.startswith("kline_day="):
-                    break
-                data = json.loads(content[len("kline_day=") :])
-                # param error / 服务异常时 data 可能为 list 而非 dict
-                if not isinstance(data, dict) or data.get("code") != 0:
-                    break
-                payload = data.get("data")
-                if not isinstance(payload, dict):
-                    break
-                stock_data = payload.get(symbol)
-                if not stock_data:
-                    break
-                kline_data = stock_data.get("qfqday") or stock_data.get("day")
+                data = json.loads(content.removeprefix("kline_day="))
+                # Some unadjusted instruments return day even for a qfq request.
+                # This crawler reads daily prices, never certifies a total return.
+                series = data.get("data") or {}
+                quote = series.get(symbol) if isinstance(series, dict) else None
+                adjustment = "qfq" if not raw and quote and quote.get("qfqday") else ""
+                kline_data = tencent_rows(data, symbol, "day", adjustment)
                 if not kline_data:
                     break
                 chunks.append(list(kline_data))
@@ -1204,35 +1192,33 @@ class StockWebCrawler:
         支持 A 股（sh/sz 前缀）和港股（hk 前缀）
         """
         try:
-            # 通过 _normalize_stock_code 获取正确的 QQ symbol
-            raw_market, qq_symbol, _, _, _ = self._normalize_stock_code(stock_code)
-            if raw_market == "us":
-                # 美股走其他数据源，QQ 不提供美股历史
+            if self._detect_market(stock_code) not in ("hk", "a_share"):
                 return pd.DataFrame()
-            if raw_market == "hk":
-                # 港股使用 hk 前缀（如 hk00883）
-                symbol = qq_symbol
-            elif raw_market == "a_share":
-                market = (
-                    "sh"
-                    if stock_code.startswith("6") or stock_code.startswith("5")
-                    else "sz"
-                )
-                symbol = f"{market}{stock_code}"
-            else:
-                logger.warning(
-                    f"腾讯财经历史API不支持该市场: {stock_code} (market={raw_market})"
-                )
-                return pd.DataFrame()
-
-            url = "http://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
-            headers = {"User-Agent": self.user_agent, "Referer": "http://gu.qq.com/"}
+            symbol = tencent_symbol(str(stock_code))
+            url = ADJUSTED_KLINE
+            headers = {"User-Agent": self.user_agent, "Referer": "https://gu.qq.com/"}
 
             # 腾讯单次最多返回约 600-1000 根 K 线；超出上限会返回
             # {"code":0,"msg":"param error","data":[]}（data 为 list），
             # 大 lookback必须按日历窗口分页拉取后合并。
             # qfq 复权锚定最新数据（实测跨窗口价格一致），拼接不会产生断层。
             rows = self._qq_kline_windows(url, headers, symbol, days)
+            # Only the report crawler accepts ordinary OHLC. Retry the entire
+            # history, never append raw bars to an adjusted series. Corporate
+            # action and valuation paths keep their own adjustment requirements.
+            from ..instruments.classifier import classify_instrument
+            from ..instruments.models import InstrumentType
+
+            if not rows and classify_instrument(str(stock_code)) == InstrumentType.EQUITY:
+                rows = self._qq_kline_windows(
+                    KLINE,
+                    headers,
+                    symbol,
+                    days,
+                    raw=True,
+                )
+                if rows:
+                    logger.info("%s 使用腾讯未复权日线", symbol)
             if not rows:
                 logger.warning("腾讯财经历史数据API返回数据格式异常")
                 return pd.DataFrame()
@@ -1488,6 +1474,26 @@ class StockWebCrawler:
         """
         stock_code = str(stock_code)
         logger.info(f"尝试获取股票 {stock_code} 的估值指标数据")
+
+        if stock_code.upper().endswith((".SI", "-SI")):
+            from datetime import date
+
+            from .market_calendar import resolve_market_data_cutoff
+            from .sgx import REIT_OVERVIEW, reit_multiple
+
+            result = {"pe_ratio": None, "pb_ratio": None}
+            code = stock_code.upper().replace("-SI", ".SI")
+            try:
+                session = resolve_market_data_cutoff(code, date.max).effective_end
+                if getattr(self, "_reit_session", None) != session:
+                    response = requests.get(REIT_OVERVIEW, timeout=self.timeout)
+                    response.raise_for_status()
+                    self._reit_overview = response.text
+                    self._reit_session = session
+                result.update(reit_multiple(self._reit_overview, code[:-3], str(session)))
+            except (requests.RequestException, ValueError, TypeError, AttributeError) as exc:
+                logger.warning("%s P/NAV 不可用: %s", code, type(exc).__name__)
+            return result
 
         # ── 源 1: QQ 实时行情 ──
         def fetch_from_qq(code):

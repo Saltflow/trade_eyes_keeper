@@ -1,11 +1,47 @@
 """Offline routing and transport acceptance using explicit unit fixtures."""
 
+import json
 from datetime import date
 
 import pandas as pd
+import pytest
 
 from src.data.announcement_fetcher import AnnouncementFetcher
 from src.notification.report_builders import build_daily_event_rows
+
+
+def test_reit_data_requires_a_unique_current_sgd_quote():
+    from src.data.sgx import reit_multiple
+
+    session = "2026-12-14"
+    row = {
+        "code": "TEST",
+        "stock_code": "TEST",
+        "currency": "SGD",
+        "price_date": session,
+        "price": 2.2,
+        "nav": 2,
+        "p_nav": 1.1,
+    }
+
+    def read(*rows):
+        return reit_multiple(
+            "const sreits = " + json.dumps(rows) + ";", "TEST", session
+        )
+
+    assert read(row)["price_to_nav"] == 1.1
+    assert read(dict(row, stock_code="OTHER")) == {}
+    with pytest.raises(ValueError):
+        read(row, row)
+    for change in (
+        {"currency": "USD"},
+        {"price_date": "2026-12-10"},
+        {"code": "OTHER"},
+        {"nav": 0},
+        {"p_nav": 1.25},
+    ):
+        with pytest.raises(ValueError):
+            read(dict(row, **change))
 
 
 def notice():
@@ -56,10 +92,11 @@ def test_strict_and_ordinary_announcements_share_sgx_and_keep_financial_category
     assert len(calls) == 2
 
 
-def test_sgx_quote_source_leaves_unsupported_fundamentals_missing():
+def test_sgx_quote_source_leaves_unsupported_fundamentals_missing(monkeypatch):
     from src.core.data_fetcher import StockDataFetcher
 
     fetcher = StockDataFetcher({"stocks": ["G3B.SI"]})
+    monkeypatch.setattr(fetcher.web_crawler, "fetch_valuation_data", lambda _: {})
     assert all(
         value is None for value in fetcher._fetch_fundamental_data("G3B.SI").values()
     )

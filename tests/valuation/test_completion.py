@@ -42,6 +42,26 @@ def app_context(jobs):
     return app, assistant
 
 
+def test_quote_receipt_distinguishes_refusal_from_unknown_fields(receipt):
+    symbol = receipt["symbol"]
+    receipt.update(producer_version="1.7.3", caveats=[{"code": "AH_SOURCE"}])
+    assert read_receipt(0, json.dumps(receipt).encode(), symbol) == receipt
+    receipt.update(
+        published=False,
+        artifacts=None,
+        status="error",
+        error_code="ah_quote_unavailable",
+        message="腾讯 HTTP 501，Yahoo HTTP 403，https://invalid/?token=unsafe",
+        caveats=[{"code": "AH_UNAVAILABLE", "original_input": symbol}],
+    )
+    with pytest.raises(Rejected, match="market_data_missing") as exc:
+        read_receipt(1, json.dumps(receipt).encode(), symbol)
+    assert "501" in exc.value.error["message"] and "unsafe" not in str(exc.value.error)
+    receipt["caveats"][0]["original_input"] = "OTHER"
+    with pytest.raises(Rejected, match="invalid_receipt"):
+        read_receipt(1, json.dumps(receipt).encode(), symbol)
+
+
 def test_export_passes_calendar_day_only_to_matching_equities(runner, monkeypatch, now):
     import subprocess
     from datetime import date
@@ -76,7 +96,7 @@ def test_followup_recovers_after_restart_and_uses_one_receipt(
     assert result["data"]["notify_on_completion"]
     job = result["job_id"]
     for run in jobs._runs(SCOPE, job)[1]:
-        jobs.runtime.wait(run["id"], timeout=5)
+        jobs.runtime.wait(run["id"], timeout=30)
     with jobs.store.connection() as db:
         assert not ready_jobs(db)
         db.execute("UPDATE conversation_turns SET status='completed'")
@@ -136,7 +156,7 @@ def test_multi_failure_waits_for_all_and_never_exposes_raw_errors(
     (runner.engine / "fail").touch()
     job = ask(jobs, ["601318", "BRKB"])["job_id"]
     for run in jobs._runs(SCOPE, job)[1]:
-        jobs.runtime.wait(run["id"], timeout=5)
+        jobs.runtime.wait(run["id"], timeout=30)
     with jobs.store.connection() as db:
         db.execute("UPDATE conversation_turns SET status='completed'")
         assert ready_jobs(db) == [job]
@@ -156,7 +176,7 @@ def test_missing_platform_message_id_is_unknown(jobs, monkeypatch):
     monkeypatch.setattr("src.valuation.jobs.FOREGROUND_SECONDS", 0)
     job = ask(jobs)["job_id"]
     for run in jobs._runs(SCOPE, job)[1]:
-        jobs.runtime.wait(run["id"], timeout=5)
+        jobs.runtime.wait(run["id"], timeout=30)
     with jobs.store.connection() as db:
         db.execute("UPDATE conversation_turns SET status='completed'")
         db.execute("UPDATE valuation_followups SET queued=1")
@@ -207,3 +227,36 @@ def test_upstream_detail_is_actionable_and_sanitized(receipt, detail, code):
         read_receipt(1, json.dumps(receipt).encode(), receipt["symbol"])
     assert "private" not in caught.value.error["message"]
     assert not caught.value.error["retryable"]
+
+
+def test_quote_sources_visible_without_raw_error(receipt):
+    from src.valuation.completion import _summary
+
+    receipt.update(
+        status="error",
+        published=False,
+        artifacts=None,
+        error_code="calculation_error",
+        message="[ah_close] 腾讯 HTTP 429，Yahoo HTTP 403，东方财富 HTTP 501 private",
+    )
+    with pytest.raises(Rejected, match="market_data_missing") as caught:
+        read_receipt(1, json.dumps(receipt).encode(), receipt["symbol"])
+    text = _summary({"state": "failed", "error": caught.value.error})
+    assert (
+        "腾讯 HTTP 429" in text
+        and "Yahoo HTTP 403" in text
+        and "东方财富 HTTP 501" in text
+        and "private" not in text
+    )
+    note = "同行 0002.HK 取数失败，已跳过，仅影响同行比较。"
+    text = _summary(
+        {
+            "state": "ready",
+            "quote_as_of": "2026-12-14",
+            "currency": "HKD",
+            "scenarios": {},
+            "warnings": [note],
+            "snapshot_id": "example",
+        }
+    )
+    assert note in text

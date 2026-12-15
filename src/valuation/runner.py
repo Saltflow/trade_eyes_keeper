@@ -18,7 +18,7 @@ import psutil
 from . import (
     ADMISSION_SECONDS,
     EXPORT_VERSIONS,
-    FUND_VERSION,
+    FUND_VERSIONS,
     Rejected,
 )
 from .contracts import decode_object, read_receipt
@@ -139,9 +139,9 @@ class ExportRunner:
         ):
             raise Rejected("invalid_request", "parse")
         version = self._verify_installation()
-        if product != "stock" and version != FUND_VERSION:
+        if product != "stock" and version not in FUND_VERSIONS:
             raise Rejected(
-                "product_unsupported", message="基金估值需要 XBorder 1.7.2。"
+                "product_unsupported", message="基金估值需要已适配的 XBorder 1.7.2 或 1.7.3。"
             )
         if profile is not None:
             validate_profile(profile, symbol)

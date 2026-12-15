@@ -220,8 +220,13 @@ class SseFundAnnouncementProvider:
 
     def fetch_disclosures(self, code: str, start: date, end: date) -> list[dict]:
         """Project the shared exchange index into the ordinary disclosure contract."""
+        from ..instruments.classifier import classify_instrument
+        from ..instruments.models import InstrumentType
+
         records = []
-        for row in self.fetch(code, end):
+        reit = classify_instrument(code) == InstrumentType.REIT
+        rows = self.fetch(code, end, start=start) if reit else self.fetch(code, end)
+        for row in rows:
             published = date.fromisoformat(row["SSEDATE"])
             if not start <= published <= end:
                 continue
@@ -252,7 +257,9 @@ class SseFundAnnouncementProvider:
             )
         return sorted(records, key=lambda r: (r["date"], r["url"]), reverse=True)
 
-    def fetch(self, code: str, end: date) -> list[dict]:
+    def fetch(
+        self, code: str, end: date, *, start: date | None = None
+    ) -> list[dict]:
         """Read every page for this fund; never substitute another fund's rows."""
         rows, seen_urls = [], set()
         total = None
@@ -273,8 +280,24 @@ class SseFundAnnouncementProvider:
                 "END_DATE": end.isoformat(),
                 "DATE_DESC": 1,
             }
+            endpoint = SSE_QUERY_URL
+            if start is not None:
+                # The SSE public REITs tab uses its own bulletin index. The
+                # regular fund index can contain only the original listing.
+                endpoint = "https://query.sse.com.cn/commonSoaQuery.do"
+                params = {
+                    "sqlId": "REITS_BULLETIN",
+                    "fundCode": code,
+                    "startDate": start.isoformat(),
+                    "endDate": end.isoformat(),
+                    "isPagination": "true",
+                    "pageHelp.pageSize": self.page_size,
+                    "pageHelp.pageNo": page,
+                    "title": "",
+                    "reitsBulletinType": "",
+                }
             response = self.http_get(
-                SSE_QUERY_URL,
+                endpoint,
                 params=params,
                 headers=self.headers,
                 timeout=self.timeout,
@@ -284,7 +307,7 @@ class SseFundAnnouncementProvider:
             if self.archive:
                 self.archive(
                     json.dumps(
-                        {"url": SSE_QUERY_URL, "params": params, "response": data},
+                        {"url": endpoint, "params": params, "response": data},
                         ensure_ascii=False,
                         sort_keys=True,
                     ).encode("utf-8"),
@@ -309,7 +332,23 @@ class SseFundAnnouncementProvider:
             batch = data.get("result")
             if not isinstance(batch, list) or len(rows) + len(batch) > total:
                 raise FundAnnouncementError("SSE index row count is invalid")
+            if start is not None and data.get("sqlId") != "REITS_BULLETIN":
+                raise FundAnnouncementError("Invalid REIT bulletin index")
             for row in batch:
+                if start is not None:
+                    try:
+                        published = date.fromisoformat(row["sseDate"])
+                    except (KeyError, ValueError, TypeError) as exc:
+                        raise FundAnnouncementError("Invalid REIT bulletin date") from exc
+                    if not start <= published <= end:
+                        raise FundAnnouncementError("Invalid REIT bulletin window")
+                    row = {
+                        **row,
+                        "SECURITY_CODE": row.get("securityCode"),
+                        "SSEDATE": row["sseDate"],
+                        "TITLE": row.get("title") or "",
+                        "URL": row.get("url"),
+                    }
                 if (
                     not isinstance(row, dict)
                     or str(row.get("SECURITY_CODE", "")) != code

@@ -16,8 +16,9 @@ from zoneinfo import ZoneInfo
 from ..data.market_calendar import resolve_market_data_cutoff
 from . import (
     EXPORT_VERSIONS,
-    FUND_VERSION,
+    FUND_VERSIONS,
     MAX_SYMBOLS,
+    QUOTE_VERSION,
     REFERENCE_VERSION,
     Rejected,
     funds,
@@ -192,6 +193,33 @@ def read_receipt(
     try:
         _require(len(stdout.splitlines()) == 1)
         receipt = decode_object(stdout)
+        # XBorder 1.7.3 includes structured source failures on rejected quotes.
+        # Do not expose arbitrary provider payloads through the Bot.
+        if (
+            exit_code == 1
+            and receipt.get("producer_version") == QUOTE_VERSION
+            and receipt.get("error_code") == "ah_quote_unavailable"
+            and receipt.get("status") == "error"
+        ):
+            notices = receipt.pop("caveats", None)
+            _require(
+                isinstance(notices, list)
+                and len(notices) == 1
+                and isinstance(notices[0], dict)
+                and notices[0].get("code") == "AH_UNAVAILABLE"
+                and notices[0].get("original_input") == symbol
+            )
+        has_quotes = not exit_code and "caveats" in receipt
+        if has_quotes:
+            _require(
+                receipt.get("producer_version") == QUOTE_VERSION
+                and isinstance(receipt["caveats"], list)
+                and receipt["caveats"]
+                and all(
+                    isinstance(n, dict) and n.get("code") in ("AH_SOURCE", "AH_SKIP")
+                    for n in receipt["caveats"]
+                )
+            )
         v3 = receipt.get("schema") == funds.SCHEMA
         is_reference = receipt.get("reference") is True and not v3
         if v3:
@@ -206,7 +234,7 @@ def read_receipt(
                 not exit_code
                 and receipt.get("schema") == reference.SCHEMA
                 and receipt.get("status") == "ok"
-                and receipt.get("producer_version") in (REFERENCE_VERSION, FUND_VERSION)
+                and receipt.get("producer_version") in (REFERENCE_VERSION, *FUND_VERSIONS)
                 and profile_hash is None
             )
         if profile_hash is not None and not exit_code:
@@ -225,6 +253,7 @@ def read_receipt(
                 "message",
             }
             | ({"reference", "schema"} if is_reference or v3 else set())
+            | ({"caveats"} if has_quotes else set())
             | (
                 {"profile_hash"}
                 if profile_hash is not None and not exit_code
@@ -264,6 +293,33 @@ def read_receipt(
             if fund_product(symbol) and code in ("validation_error", "not_valued"):
                 raise funds.refusal([receipt["message"]])
             detail = receipt["message"]
+            if code == "ah_quote_unavailable" or "[ah_close]" in detail:
+                # Upstream text may contain query strings. Forward only status codes and known failure labels.
+                causes = []
+                for provider in ("腾讯", "Yahoo", "东方财富"):
+                    if provider not in detail:
+                        continue
+                    match = re.search(rf"{provider} HTTP ([45][0-9]{{2}})\b", detail)
+                    reason = next(
+                        (
+                            s
+                            for s in ("连接超时", "上游断开连接")
+                            if f"{provider} {s}" in detail
+                        ),
+                        "未取得匹配行情",
+                    )
+                    causes.append(
+                        f"{provider} HTTP {match[1]}"
+                        if match
+                        else f"{provider} {reason}"
+                    )
+                if not causes:
+                    causes.append("证券或收盘日不一致")
+                raise Rejected(
+                    "market_data_missing",
+                    "calculation",
+                    f"{symbol} 收盘及月线核验失败，{'，'.join(causes)}。未使用旧报价。",
+                )
             if "[hk_shares]" in detail:
                 raise Rejected(
                     "share_evidence_missing", "calculation",
@@ -306,7 +362,7 @@ def read_receipt(
         if product in funds.PRODUCTS:
             _require(resolve(symbol, product)["symbol"] == symbol, "identity_mismatch")
             _require(
-                producer == FUND_VERSION and profile_hash is None, "version_mismatch"
+                producer in FUND_VERSIONS and profile_hash is None, "version_mismatch"
             )
             if receipt["status"] == "unvalued":
                 raise funds.refusal(receipt["warnings"])
@@ -601,6 +657,12 @@ def read_package(
         markdown = files["markdown"].decode("utf-8")
         _require(bool(markdown.strip()))
         raw = decode_object(files["raw"])
+        if "caveats" in receipt:
+            _require(
+                receipt["caveats"] == [
+                    n for n in raw["caveats"] if n["code"] in ("AH_SOURCE", "AH_SKIP")
+                ]
+            )
         if is_fund:
             fund = funds.verify(env, raw, markdown, now)
             if cache is not None:

@@ -215,7 +215,10 @@ class StockDataFetcher:
             "roe": None,  # ROE 必须由利润/平均净资产计算，旧快照不再伪造
         }
         if str(stock_code).upper().endswith((".SI", "-SI")):
-            return fundamental_data  # SGX quote feed does not provide these fields.
+            ratios = self._fetch_valuation_from_web_crawler(stock_code) or {}
+            if ratios.get("price_to_nav") is not None:
+                fundamental_data["price_to_nav"] = ratios["price_to_nav"]
+            return fundamental_data
 
         # 确保股票代码是字符串
         stock_code = str(stock_code)
@@ -390,6 +393,8 @@ class StockDataFetcher:
                     latest_data["pe_ratio"] = fundamental_data["pe_ratio"]
                     latest_data["pb_ratio"] = fundamental_data["pb_ratio"]
                     latest_data["roe"] = fundamental_data["roe"]
+                    if "price_to_nav" in fundamental_data:
+                        latest_data["price_to_nav"] = fundamental_data["price_to_nav"]
 
                     # 计算股息率
                     if (

@@ -32,7 +32,7 @@ def started(runner, n=1):
 
 
 def test_idle_limit_and_queue(jobs, runner, monkeypatch):
-    assert TIMEOUT_SECONDS == 300
+    assert TIMEOUT_SECONDS == 600
     assert jobs.runtime.lane_workers["valuation"] == 2
     assert not runner.root.exists()
     assert get(jobs, request("BRKB"))["state"] == "needs_clarification"

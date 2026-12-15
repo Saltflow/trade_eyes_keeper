@@ -18,9 +18,16 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 DEST = ROOT / "data/runtime/valuation/cache"
-# XBorder be2fe58 cache.ttl_for, in seconds. Do not extend the source lifetime.
+if __package__ in (None, ""):
+    sys.path.insert(0, str(ROOT))
+
+from src.ah_quotes import EAST_HISTORY, KLINE, QUOTE_TTL
+
+# Only the two public OHLC endpoints are eligible on these hosts.
+QUOTE_ENDPOINTS = {urlsplit(url).netloc: url for url in (EAST_HISTORY, KLINE)}
 PUBLIC_TTL = {
-    "query1.finance.yahoo.com": 900,
+    **dict.fromkeys(QUOTE_ENDPOINTS, QUOTE_TTL),
+    "query1.finance.yahoo.com": QUOTE_TTL,
     "stockanalysis.com": 86400,
     "data.sec.gov": 86400,
     "www.sec.gov": 86400,
@@ -49,6 +56,7 @@ def validate(name: str, body: bytes, now: datetime) -> datetime:
     if (
         url.scheme != "https"
         or url.netloc not in PUBLIC_TTL
+        or QUOTE_ENDPOINTS.get(url.netloc, meta["url"]) != meta["url"]
         or url.query
         or url.fragment
         or not isinstance(params, dict)

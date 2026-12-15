@@ -96,7 +96,26 @@ def test_real_pdf_and_manifest(service):
         assert "SHA-256" not in text and "envelope.json" not in text
     assert service.key == manifest["snapshot_id"]
     assert "中国平安" in pdf.pages[0].extract_text()
-    assert b"/FontFile" in files["report.pdf"]
+    # Object streams may be compressed. Require actual embedded font programs
+    # on every page containing text, even when the PDF dictionary is deflated.
+    for page in pdf.pages:
+        programs = []
+        for ref in page["/Resources"]["/Font"].values():
+            font = ref.get_object()
+            # Indexing resolves an indirect array in pypdf. dict.get does not.
+            faces = [font]
+            if "/DescendantFonts" in font:
+                faces = font["/DescendantFonts"]
+            for face in faces:
+                descriptor = face.get_object().get("/FontDescriptor")
+                if descriptor:
+                    info = descriptor.get_object()
+                    programs.extend(
+                        info[key].get_data()
+                        for key in ("/FontFile", "/FontFile2", "/FontFile3")
+                        if key in info
+                    )
+        assert programs and all(programs)
     for item in data["attachments"]:
         assert item["sha256"] == sha(files[item["name"]])
         assert item["type"] != "html"

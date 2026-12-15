@@ -141,6 +141,13 @@ def format_roe(row) -> str:
     return f"{estimate:.2f}(估)" if np.isfinite(estimate) else "—"
 
 
+def nav_label(row) -> str:
+    value = row.get("price_to_nav")
+    if value is None or pd.isna(value):
+        return ""
+    return f"{float(value):.2f} P/NAV"
+
+
 def fundamental_rows(stock_data) -> list[list[str]]:
     if stock_data is None or not hasattr(stock_data, "iterrows"):
         return []
@@ -157,6 +164,8 @@ def fundamental_rows(stock_data) -> list[list[str]]:
                 values.append("—")
             elif key in {"open", "prev_close", "close"}:
                 values.append(format_price(value))
+            elif key == "pb_ratio" and nav_label(row):
+                values.append(nav_label(row))
             elif key == "roe":
                 values.append(format_roe(row))
             elif value is None or (np.isscalar(value) and pd.isna(value)):

@@ -7,6 +7,8 @@
 import hashlib
 import logging
 import re
+import time
+from urllib.parse import urlsplit
 
 import requests
 
@@ -117,6 +119,7 @@ class ContentFetcher:
             "content_length": len(raw),
             "content_hash": hashlib.md5(raw).hexdigest(),
             "document_sha256": digest,
+            "transport_retries": download.get("transport_retries", []),
             "pdf_file_path": pdf_path,
             "authority": self.hub.authority.to_dict(),
             **extracted.get("metadata", {}),
@@ -162,6 +165,24 @@ class ContentFetcher:
             raise ValueError("legacy_pdf_hash_changed")
         self.hub.register_original(original, url=url)
 
+    def _document_limit(self, url: str, kind: str) -> int:
+        # EDGAR inline XBRL carries a full filing in HTML. The BRK 10-Q
+        # observed on 2026-12-15 was 6,684,860 bytes. Apply the configured
+        # document budget to those originals, keeping ordinary HTML bounded.
+        target = urlsplit(url)
+        if kind == "pdf" or (
+            kind == "html"
+            and target.scheme == "https"
+            and target.netloc == "www.sec.gov"
+            and re.fullmatch(
+                r"/Archives/edgar/data/\d+/\d{18}/[^/]+\.html?",
+                target.path,
+                re.IGNORECASE,
+            )
+        ):
+            return self.max_pdf_size
+        return self.max_html_size
+
     def _download_content(self, url):
         from pathlib import Path
 
@@ -173,9 +194,7 @@ class ContentFetcher:
         }
         details = {}
 
-        def download(target):
-            policy = RequestPolicy(self.hub.authority)
-            policy.wait(url, min_interval=5.0 if "cninfo.com.cn" in url else 1.0)
+        def fetch_once(policy):
             response = requests.get(
                 url,
                 headers=headers,
@@ -197,17 +216,58 @@ class ContentFetcher:
                 if response.status_code != 200:
                     raise ValueError("source_redirect_or_incomplete_requires_adapter")
                 mime = response.headers.get("Content-Type", "").lower()
-                maximum = self.max_pdf_size if "pdf" in mime else self.max_html_size
-                count = 0
-                with target.open("xb") as stream:
-                    for chunk in response.iter_content(chunk_size=8192):
-                        count += len(chunk)
-                        if count > maximum:
-                            raise ValueError("content_size_exceeds_limit")
-                        stream.write(chunk)
+                maximum = self._document_limit(url, "pdf" if "pdf" in mime else "html")
+                body = bytearray()
+                for chunk in response.iter_content(chunk_size=65536):
+                    if len(body) + len(chunk) > maximum:
+                        raise ValueError("content_size_exceeds_limit")
+                    body.extend(chunk)
+                # Older requests/urllib3 can silently accept a half-closed socket.
+                # Content-Length describes wire bytes, not decompressed content.
+                length = response.headers.get("Content-Length")
+                encoded = response.headers.get("Content-Encoding", "identity")
+                if length and encoded == "identity" and len(body) != int(length):
+                    raise requests.exceptions.ChunkedEncodingError("short_response")
+                if body.lstrip().startswith(b"%PDF-") and not body.rstrip().endswith(
+                    b"%%EOF"
+                ):
+                    raise requests.exceptions.ChunkedEncodingError("pdf_missing_eof")
                 details["headers"] = dict(response.headers)
+                return body
             finally:
                 response.close()
+
+        def download(target):
+            policy = RequestPolicy(self.hub.authority)
+            # One writer and one admission per GET. Never concatenate fragments
+            # or publish truncated bytes as immutable originals.
+            retries = details["transport_retries"] = []
+            for attempt in range(1, self.retry_times + 1):
+                policy.wait(url, min_interval=5.0 if "cninfo.com.cn" in url else 1.0)
+                try:
+                    body = fetch_once(policy)
+                except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
+                    raise
+                except (
+                    requests.ConnectionError,
+                    requests.Timeout,
+                    requests.exceptions.ChunkedEncodingError,
+                ) as exc:
+                    if attempt == self.retry_times or exc.response is not None:
+                        raise
+                    retries.append(type(exc).__name__)
+                    logger.warning(
+                        "%s 公告传输中断，重新申请下载 %d/%d (%s)",
+                        urlsplit(url).hostname,
+                        attempt + 1,
+                        self.retry_times,
+                        retries[-1],
+                    )
+                    time.sleep(self.retry_delay * attempt)
+                else:
+                    with target.open("xb") as stream:
+                        stream.write(body)
+                    return
 
         try:
             stored = self.hub.ensure_original(url, download)
@@ -219,7 +279,7 @@ class ContentFetcher:
                 if raw.lstrip().startswith((b"<", b"\xef\xbb\xbf<"))
                 else "unknown"
             )
-            if len(raw) > (self.max_pdf_size if kind == "pdf" else self.max_html_size):
+            if len(raw) > self._document_limit(url, kind):
                 raise ValueError("cached_content_size_exceeds_limit")
             return {
                 "success": True,

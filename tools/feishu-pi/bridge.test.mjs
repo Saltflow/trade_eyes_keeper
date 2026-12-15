@@ -231,6 +231,19 @@ test("Protocol byte limit rejects oversized input without model execution", asyn
   assert.match(result.at(-1).message, /too large/);
 });
 
+test("Multibyte message split over pipe reads reaches Pi unchanged", async () => {
+  const input = structuredClone(start);
+  const body = "公告📊".repeat(50000);
+  input.max_context_chars = body.length + 20000;
+  input.messages[1].content = body;
+  const result = await session(input, (request) => {
+    assert.equal(request.kind, "model");
+    assert.equal(request.messages.at(-1).content, body);
+    return { result: { role: "assistant", content: "OK" } };
+  });
+  assert.equal(result.at(-1).type, "done");
+});
+
 test("Malformed model tool arguments terminate with explicit error", async () => {
   const response = call();
   response.tool_calls[0].function.arguments = "not-json";

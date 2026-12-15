@@ -123,6 +123,8 @@ def _summary(item: dict, question: str = "") -> str:
         for warning in item.get("warnings", []):
             if (
                 warning.startswith(("质量等级", "港股行情", "港股股本", "美股行情"))
+                or warning.startswith(("目标", "同行 ", "A/H "))
+                and ("行情" in warning or "已跳过" in warning)
                 or "月报普通股净额" in warning
             ):
                 rows.append(warning[:220])

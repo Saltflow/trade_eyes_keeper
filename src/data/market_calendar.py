@@ -8,8 +8,8 @@ from functools import lru_cache
 from types import SimpleNamespace
 
 import pandas as pd
-from packaging.version import Version
 
+from ..ah_quotes import closed_session, exchange_calendar
 from ..instruments.classifier import detect_market
 
 _CALENDARS = {
@@ -44,23 +44,7 @@ class MarketDataCutoff:
 
 @lru_cache(maxsize=64)
 def _load_calendar(name: str, year: int):
-    # Import lazily: unrelated report and service paths do not need calendars.
-    try:
-        import exchange_calendars
-    except ImportError as exc:
-        raise ValueError(
-            "exchange-calendars>=4.13.1,<5 is required for market data cutoffs"
-        ) from exc
-    version = exchange_calendars.__version__
-    if not Version("4.13.1") <= Version(version) < Version("5"):
-        raise ValueError(
-            f"unsupported exchange-calendars version {version}; requires >=4.13.1,<5"
-        )
-    # Include the prior year so January holidays can resolve to December.
-    # Calendars with unpublished/out-of-bounds holidays must fail closed.
-    calendar = exchange_calendars.get_calendar(
-        name, start=date(year - 1, 1, 1), end=date(year, 12, 31)
-    )
+    calendar, version = exchange_calendar(name, year)
     if name == "XSES":
         # XSES omits breaks and half days. SGX's published 2025/2026 schedule:
         # https://www.sgx.com/securities/trading (including trade-at-close).
@@ -113,15 +97,10 @@ def resolve_market_data_cutoff(
     candidate_end = min(requested_end, observed.tz_convert(market_timezone).date())
     try:
         calendar, version = _load_calendar(name, candidate_end.year)
-        schedule = calendar.schedule
-        eligible = schedule.loc[
-            (schedule.index <= pd.Timestamp(candidate_end))
-            & (schedule["close"] <= observed)
-        ]
-        if eligible.empty:
-            raise ValueError("no completed exchange session in calendar range")
-        session = eligible.index[-1]
-        close = pd.Timestamp(eligible.iloc[-1]["close"])
+        session, close = closed_session(
+            calendar.schedule, pd.Timestamp(candidate_end), observed
+        )
+        close = pd.Timestamp(close)
     except Exception as exc:
         raise ValueError(
             f"{name} calendar unavailable for {candidate_end.isoformat()}: {exc}"

@@ -55,7 +55,7 @@ def item(jobs, monkeypatch, now):
         ("reference", 1),
         ("status", "unvalued"),
         ("producer_version", "1.6.0"),
-        ("producer_version", "1.7.3"),
+        ("producer_version", "1.7.4"),
     ],
 )
 def test_receipt_identity(receipt, field, value):
@@ -63,9 +63,10 @@ def test_receipt_identity(receipt, field, value):
         read_receipt(0, json.dumps({**receipt, field: value}).encode(), "BRK-B")
 
 
-def test_reference_172_receipt_keeps_engine_binding(receipt):
-    data = json.dumps(dict(receipt, producer_version="1.7.2")).encode()
-    assert read_receipt(0, data, "BRK-B", version="1.7.2")["reference"] is True
+@pytest.mark.parametrize("version", ["1.7.2", "1.7.3"])
+def test_reference_receipt_keeps_engine_binding(receipt, version):
+    data = json.dumps(dict(receipt, producer_version=version)).encode()
+    assert read_receipt(0, data, "BRK-B", version=version)["reference"] is True
     with pytest.raises(Rejected, match="version_mismatch"):
         read_receipt(0, data, "BRK-B", version="1.7.1")
 

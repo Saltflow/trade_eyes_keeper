@@ -127,6 +127,23 @@ class _AnnouncementBudgetHTTP:
         self.http, self.cancelled, self.deadline = http, cancelled, deadline
 
     def _request(self, method, url, **kwargs):
+        # Only read-only directory calls in this adapter. CNINFO uses POST
+        # for the search form. One reconnect, same absolute deadline and
+        # per-host limiter. Never retry a response or a TLS/policy failure.
+        try:
+            return self._once(method, url, **kwargs)
+        except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
+            raise
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            if exc.response is not None or (
+                method != "get"
+                and url != "https://www.cninfo.com.cn/new/hisAnnouncement/query"
+            ):
+                raise
+            logger.warning("公告目录 %s 连接中断，按剩余预算重连一次", urlsplit(url).hostname)
+            return self._once(method, url, **kwargs)
+
+    def _once(self, method, url, **kwargs):
         remaining = _announcement_budget(self.cancelled, self.deadline)
         if remaining is not None:
             original = kwargs.get("timeout")

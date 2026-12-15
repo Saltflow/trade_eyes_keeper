@@ -1220,7 +1220,7 @@ class DailyDividendEventResolver:
         events = []
         for code in codes:
             try:
-                bundle = store.read(code)
+                bundle = store.read(code, config=self.config)
             except Exception as exc:
                 if public:
                     raise

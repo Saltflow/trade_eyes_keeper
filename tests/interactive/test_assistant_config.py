@@ -612,7 +612,35 @@ def test_malformed_yaml_error_never_echoes_secret_line(config_tools):
         assert "stored-secret" not in str(caught.value)
 
 
-def test_collection_clock_lifecycle(config_tools):
+@pytest.fixture
+def legacy_clocks(config_tools):
+    # The shipped five-slot example already includes both additions. Exercise
+    # migration from the previous three-slot layout in the disposable YAML only.
+    def previous(raw):
+        scheduler = raw["scheduler"]
+        scheduler["data_collection_mode"] = "interval"
+        scheduler["brief_reports"] = [
+            item for item in scheduler["brief_reports"]
+            if item["run_time"] in {"09:50", "14:30"}
+        ]
+
+    _app_store(config_tools).update(previous)
+    return config_tools
+
+
+def test_configured_collection_slots_are_idempotent(config_tools):
+    before = _app_store(config_tools).path.read_bytes()
+    assert config_tools.propose(
+        [_change("scheduler.collection_slots", [
+            {"action": "add", "time": "11:00"},
+            {"action": "add", "time": "13:30"},
+        ])]
+    ) == []
+    assert _app_store(config_tools).path.read_bytes() == before
+
+
+def test_collection_clock_lifecycle(legacy_clocks):
+    config_tools = legacy_clocks
     from datetime import datetime
 
     from src.personal_monitor.tasks import market_deadlines
@@ -674,7 +702,8 @@ def test_collection_clock_lifecycle(config_tools):
     ]
 
 
-def test_collection_preview_rechecks_revision_and_operations(config_tools):
+def test_collection_preview_rechecks_revision_and_operations(legacy_clocks):
+    config_tools = legacy_clocks
     key = "scheduler.collection_slots"
     before = _app_store(config_tools).path.read_bytes()
     for op in (

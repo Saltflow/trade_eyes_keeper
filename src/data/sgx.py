@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import math
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
@@ -20,6 +21,39 @@ ZONE = ZoneInfo("Asia/Singapore")
 # symbols and processes for at most that interval, even between schedule slots.
 # This is a cache lifetime, not permission to use a stale source timestamp.
 SNAPSHOT_DELAY = timedelta(minutes=2)
+
+
+REIT_OVERVIEW = "https://www.reit-tirement.com/"
+
+
+def reit_multiple(page: str, symbol: str, session: str) -> dict:
+    """Read the publisher's P/NAV, separately from corporate PE and PB."""
+    payload = page.split("const sreits = ", 1)
+    if len(payload) != 2:
+        raise ValueError("missing SG REIT dataset")
+    rows, _ = json.JSONDecoder().raw_decode(payload[1].lstrip())
+    matches = [r for r in rows if r.get("stock_code") == symbol]
+    if not matches:
+        return {}
+    (row,) = matches
+    if (
+        row.get("code") != symbol
+        or row.get("currency") != "SGD"
+        or row.get("price_date") != session
+        or not all(
+            type(row.get(k)) in (int, float) and math.isfinite(row[k]) and row[k] > 0
+            for k in ("nav", "p_nav", "price")
+        )
+        or round(row["price"] / row["nav"], 2) != row["p_nav"]
+    ):
+        raise ValueError("SG REIT identity, currency, session or P/NAV mismatch")
+    return {
+        "price_to_nav": row["p_nav"],
+        "nav_per_unit": row["nav"],
+        "nav_quote": row["price"],
+        "nav_quote_date": session,
+        "nav_source": REIT_OVERVIEW,
+    }
 
 
 class SGXSource:
@@ -162,7 +196,52 @@ class SGXSource:
         return result
 
     def quote(self, code: str) -> dict:
-        return self._row(self._security(code))
+        current = self._security(code)
+        return self._quote_row(code, current)
+
+    def _quote_row(self, code: str, current: dict, history=None) -> dict:
+        # SGX resets OHLC before the opening auction. Only a matching official
+        # bar may supply yesterday's close. Never timestamp it as today's trade.
+        if not all(
+            type(current.get(k)) in (float, int) and current[k] == 0
+            for k in ("o", "h", "l", "vl")
+        ):
+            return self._row(current)
+        from .market_calendar import resolve_market_data_cutoff, resolve_market_session
+
+        now = datetime.now(ZONE)
+        session = resolve_market_session(code, as_of=now)
+        stamp = (
+            datetime.strptime(current["trading_time"], "%Y%m%d_%H%M%S")
+            .replace(tzinfo=timezone.utc)
+            .astimezone(ZONE)
+        )
+        if (
+            not session
+            or now >= session.open
+            or stamp.date() != now.date()
+            or stamp > now
+            or current.get("lt") != current.get("pv")
+        ):
+            raise ValueError("sgx_invalid_ohlc")
+        cutoff = resolve_market_data_cutoff(code, now.date(), as_of=now)
+        expected = cutoff.session_close.astimezone(timezone.utc).strftime(
+            "%Y%m%d_%H%M%S"
+        )
+        rows = self._history_rows(current) if history is None else history
+        matches = [r for r in rows if r.get("trading_time") == expected]
+        if len(matches) != 1 or matches[0].get("lt") != current["pv"]:
+            raise ValueError("sgx_preopen_close_conflict")
+        bar = self._row(matches[0])
+        if bar["currency"] and bar["currency"] != current.get("cur"):
+            raise ValueError("sgx_preopen_currency_conflict")
+        bar.update(
+            name=current.get("n"),
+            currency=current.get("cur"),
+            source="sgx_historic_close",
+            timestamp_kind="closed_session",
+        )
+        return bar
 
     def security_identity(self, code: str) -> dict | None:
         """Resolve the official directory identity, including suspended shares."""
@@ -178,8 +257,7 @@ class SGXSource:
             "source": "sgx_public_directory",
         }
 
-    def history(self, code: str, days: int = 120) -> pd.DataFrame:
-        current = self._security(code)
+    def _history_rows(self, current: dict) -> list[dict]:
         category = current["type"]
         if not str(category).isalnum():
             raise ValueError("sgx_invalid_security_category")
@@ -190,6 +268,11 @@ class SGXSource:
         )
         if any(row.get("nc") != current["nc"] for row in rows):
             raise ValueError("sgx_history_security_mismatch")
+        return rows
+
+    def history(self, code: str, days: int = 120) -> pd.DataFrame:
+        current = self._security(code)
+        rows = self._history_rows(current)
         # The SGX one-year chart can start with zero-only placeholders
         # before the first priced bar. Never fill them, discard interior
         # gaps, or weaken the current quote's OHLC validation.
@@ -210,7 +293,8 @@ class SGXSource:
         if not bars:
             raise ValueError("sgx_no_priced_history")
         # Historic feed can lag today's snapshot; both supply real OHLC values.
-        frame = pd.DataFrame([*bars, self._row(current)])
+        latest = self._quote_row(code, current, rows)
+        frame = pd.DataFrame([*bars, latest])
         frame["date"] = pd.to_datetime(frame["date"])
         start = pd.Timestamp(datetime.now(ZONE).date() - timedelta(days=days))
         frame = frame.sort_values("date", kind="stable").drop_duplicates(
@@ -218,7 +302,7 @@ class SGXSource:
         )
         frame = frame.loc[frame["date"] >= start].reset_index(drop=True)
         frame.attrs.update(
-            source="sgx_public_delayed",
+            source=latest["source"],
             adjustment="unadjusted",
             omitted_leading_zero_dates=omitted,
         )

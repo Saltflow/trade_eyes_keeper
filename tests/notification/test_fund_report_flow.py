@@ -111,8 +111,14 @@ def source(monkeypatch):
             return Response(
                 {"stockList": [{"code": "159655", "orgId": "fund-manager"}]}
             )
-        assert kwargs["params"]["sqlId"] == "COMMON_PL_JJXX_JJGG_NEW_L"
-        code = kwargs["params"]["SECURITY_CODE"]
+        params = kwargs["params"]
+        reit = params["sqlId"] == "REITS_BULLETIN"
+        code = params["fundCode" if reit else "SECURITY_CODE"]
+        if reit:
+            assert url.endswith("/commonSoaQuery.do") and code == "508091"
+        else:
+            assert params["sqlId"] == "COMMON_PL_JJXX_JJGG_NEW_L"
+            assert code != "508091"
         rows = [
             {
                 "SECURITY_CODE": code,
@@ -131,7 +137,24 @@ def source(monkeypatch):
                 ]
             )
         ]
-        return Response({"result": rows, "pageHelp": {"pageNo": 1, "total": len(rows)}})
+        if reit:
+            rows = [
+                {
+                    "securityCode": code,
+                    "sseDate": r["SSEDATE"],
+                    "title": r["TITLE"],
+                    "url": r["URL"],
+                }
+                for r in rows
+                if params["startDate"] <= r["SSEDATE"] <= params["endDate"]
+            ]
+        return Response(
+            {
+                "sqlId": params["sqlId"],
+                "result": rows,
+                "pageHelp": {"pageNo": 1, "total": len(rows)},
+            }
+        )
 
     def post(url, **kwargs):
         data = kwargs["data"]

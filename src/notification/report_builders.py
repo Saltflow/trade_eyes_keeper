@@ -821,9 +821,24 @@ def report_data_readiness(session) -> dict:
     announcement_issues = _announcement_issues(
         getattr(session, "announcement_diagnostics", None)
     )
+    schedule = getattr(session, "dividend_schedule", None)
+    dividend_issues = []
+    if isinstance(schedule, dict) and isinstance(schedule.get("coverage"), list):
+        for item in schedule["coverage"]:
+            if isinstance(item, dict) and item.get("status") != "available":
+                dividend_issues.append(
+                    {"code": item.get("code"), "source": item.get("source")}
+                )
+            elif not isinstance(item, dict):
+                dividend_issues.append({"code": None, "source": "dividend_schedule"})
+    if schedule and not dividend_issues and (
+        not isinstance(schedule, dict) or schedule.get("status") != "available"
+    ):
+        dividend_issues.append({"code": None, "source": "dividend_schedule"})
     return {
+        "dividend_issues": dividend_issues,
         "status": "not_ready"
-        if missing or errors or quote_issues or announcement_issues
+        if missing or errors or quote_issues or announcement_issues or dividend_issues
         else "ready",
         "announcement_issues": announcement_issues,
         "expected_codes": sorted(expected),

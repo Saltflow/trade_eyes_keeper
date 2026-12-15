@@ -377,7 +377,8 @@ def run_daily_task(
             logger.info("日报待处理分红/分派: %s 条", len(session.dividend_events))
         # Optional event context stays nonfatal.
         except Exception as exc:  # noqa: BLE001
-            logger.warning("日报分红/分派事件准备失败（非致命）: %s", exc)
+            session.dividend_schedule = {"status": "unavailable", "coverage": []}
+            logger.warning("日报分红/分派准备失败，数据不完整: %s", exc)
 
         # Reports can read existing audit snapshots without launching research.
         audit_config = config.get("instrument_audit", {}) or {}

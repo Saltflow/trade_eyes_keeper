@@ -34,7 +34,9 @@ def test_deploy_uses_one_runtime_and_notifies_after_readiness():
     assert "nohup python3 main.py --health-server" not in deploy_source
     assert "_build_runtime_systemd_command()" in deploy_source
     assert "opt_cron_line" not in deploy_source
-    assert "SKIP_NOTIFICATIONS=true timeout 180 python3 main.py --once" in deploy_source
+    assert "scripts/accept_tek.py" in deploy_source
+    assert "[TEK_ACCEPTED]" in deploy_source
+    assert "grep -c" not in deploy_source
     assert deploy_source.index("Verify local service readiness") < deploy_source.index(
         "Send deployment notification"
     )

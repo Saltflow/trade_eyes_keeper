@@ -37,6 +37,7 @@ from .report_builders import (  # noqa: F401
     group_daily_event_rows,
 )
 from .report_policy import (
+    nav_label,
     PRICE_COLORS,
     ROE_ESTIMATE_NOTE,
     format_price,
@@ -255,6 +256,9 @@ class EmailNotifier(BaseNotifier):
                     "pe_ratio": source_row.get("pe_ratio")
                     if source_row is not None
                     else None,
+                    "price_to_nav": source_row.get("price_to_nav")
+                    if source_row is not None
+                    else None,
                     "pb_ratio": source_row.get("pb_ratio")
                     if source_row is not None
                     else None,
@@ -343,7 +347,7 @@ class EmailNotifier(BaseNotifier):
                     close_text = format_price(entry.get("close"))
                     row_class = ""
                 pe_text = self._daily_metric(row.get("pe_ratio"), "", 1)
-                pb_text = self._daily_metric(row.get("pb_ratio"), "", 2)
+                pb_text = nav_label(row) or self._daily_metric(row.get("pb_ratio"), "", 2)
                 implied_ke_text = self._daily_metric(
                     implied_ke(row.get("pe_ratio")), "%", 1
                 )

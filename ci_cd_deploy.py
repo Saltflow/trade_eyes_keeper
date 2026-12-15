@@ -515,33 +515,8 @@ def _pre_deploy_checks(dry_run):
         _info(f"FAIL: core tests\n{(out or '')[-300:]}{(err or '')[-200:]}")
         return False
 
-    # 3b. 数据源存活探针（真实 API 调用，验证数据可用性）
-    # 失败不阻断部署但打出 WARN（外部依赖不可控）
-    _info("Running data source health smoke tests...")
-    _run_workspace_pytest(
-        "tests/test_data_source_health.py",
-        "-m", "smoke",
-        "-p", "no:capture", "-q",
-        "--tb=short",
-        timeout=120,
-    )
-    # smoke 结果通过查看上一次 run 的退出码间接判断（非严格阻断）
-    ok2, smoke_out, smoke_err = _run_workspace_pytest(
-        "tests/test_data_source_health.py",
-        "-m", "smoke",
-        "-p", "no:capture", "-q",
-        "--tb=line",
-        timeout=120,
-    )
-    if not ok2:
-        _info("WARN: data source health checks have failures (non-blocking)")
-        # 打印最后 20 行供诊断
-        failures = (smoke_out or "").split("\n")
-        for line in failures[-15:]:
-            if line.strip():
-                _info(f"  {line.strip()}")
-    else:
-        _info("PASS: data source health smoke tests")
+    # Acceptance uses the exact remote pool and unmocked providers below.
+    # Sample smoke tests can skip on network errors and are diagnostic only.
     _info("PASS: core tests")
     _info("All pre-deploy checks passed")
     return True
@@ -687,7 +662,8 @@ def deploy():
 
         # ── 1. git push 本地代码到远程 ──
         release_commit = "0" * 40 if dry_run else subprocess.check_output(
-            ["git", "rev-parse", "master"], cwd=PROJECT_DIR, text=True, timeout=5
+            ["git", "rev-parse", os.environ.get("DEPLOY_SOURCE_REF", "master")],
+            cwd=PROJECT_DIR, text=True, timeout=5
         ).strip()
         pushed = _git_push()
         _step("git_push", pushed)
@@ -795,72 +771,20 @@ def deploy():
             )
             return _print_summary(steps, cleaning_performed)
 
-        # ── 7. 系统测试 (真验证: 全量输出, grep 错误) ──
-        # 部署验证只检查业务链路，不应依赖 SMTP/飞书/Telegram 外网。
-        _info("Running system test (SKIP_NOTIFICATIONS mode, full output)...")
-        sys_test_cmd = (
-            f"cd {REMOTE_DIR} && "
-            f"SKIP_NOTIFICATIONS=true timeout 180 python3 main.py --once "
-            f"> /tmp/system_test.log 2>&1; "
-            f"rc=$?; "
-            f"echo '---EXIT:' $rc '---'; "
-            f"echo '---ERRORS---'; "
-            f"grep -c -E 'ERROR|CRITICAL|Traceback|FAILED' /tmp/system_test.log 2>/dev/null || echo 0; "
-            f"echo '---TAIL---'; "
-            f"tail -50 /tmp/system_test.log"
+        # A zero exit, log text or an old mail archive alone cannot prove coverage.
+        # The worker snapshots rules, isolates all output and captures transport.
+        cmd = (
+            f"cd {shlex.quote(REMOTE_DIR)} && "
+            "python3 -B -u scripts/accept_tek.py"
         )
-        ok, out, _ = _ssh_checked(sys_test_cmd, "System test", timeout=240)
-
-        exit_code = 0
-        error_count = 0
-        for line in (out or "").split("\n"):
-            if line.startswith("---EXIT:"):
-                try:
-                    exit_code = int(line.split()[1])
-                except (ValueError, IndexError):
-                    pass
-            if line.startswith("---ERRORS---"):
-                continue
-            if line.strip().isdigit():
-                try:
-                    error_count = int(line.strip())
-                except ValueError:
-                    pass
-                break  # 只取第一个数字（grep -c 的结果）
-
-        if not ok or exit_code != 0 or error_count > 0:
-            _step("system_test", False,
-                  f"exit={exit_code} errors={error_count}")
-            _info(f"FAIL: System test errors (exit={exit_code}, errors={error_count})")
-            # 打印错误上下文供诊断
-            if error_count > 0:
-                _ssh_cmd(
-                    "grep -n -E 'ERROR|CRITICAL|Traceback' /tmp/system_test.log | head -20",
-                    "Error lines from system test", timeout=30,
-                )
-        else:
-            _step("system_test", True, "exit=0 errors=0")
-
-        check_archive = f"""timeout 10 bash -c '
-latest=$(ls -t {REMOTE_DIR}/data/email_archive/*.html 2>/dev/null | head -1)
-if [ -n "$latest" ]; then
-    echo "Latest email archive: $latest"
-    if grep -q "服务器信息" "$latest"; then
-         echo "[ARCHIVE_OK] Server info found in email archive"
-        grep -A5 "服务器信息" "$latest" | head -10
-    else
-         echo "[ARCHIVE_WARN] Server info NOT found"
-    fi
-else
-    echo "[ARCHIVE_NA] No email archives found yet"
-fi
-'
-"""
-        ok, out, _ = _ssh_cmd(check_archive, "Check email archives")
-        archive_ok = "[ARCHIVE_OK]" in (out or "") or "[ARCHIVE_NA]" in (out or "")
-        _step("email_archive",
-              True if archive_ok else None,  # None = WARN, don't block
-              "ok" if archive_ok else "no server info (may be from SKIP_EMAIL run)")
+        ok, out, _ = _ssh_checked(cmd, "System test", timeout=10800)
+        marker = f"[TEK_ACCEPTED] {release_commit}"
+        accepted = ok and (out or "").splitlines().count(marker) == 1
+        if dry_run:
+            _step("system_test", None, "dry run only, full acceptance not executed")
+        elif not _step("system_test", accepted, "full pool, source and render checks"):
+            _info("FAIL: missing full acceptance receipt for this commit or incomplete data")
+            return _print_summary(steps, cleaning_performed)
 
         # Publish identity only after source/config installation and validation.
         release_ok, release_out, _ = _ssh_cmd(
@@ -960,7 +884,9 @@ def _print_summary(steps, cleaning_performed=False):
         print("  [INFO] Old logs/archives cleaned (30+ days)")
 
     print("=" * 60)
-    if all_good:
+    if _get_dry_run():
+        _info("Dry run only. No production acceptance was performed.")
+    elif all_good:
         _info("Deployment completed successfully!")
     else:
         _info("Deployment completed with failures — check [FAIL] items above")

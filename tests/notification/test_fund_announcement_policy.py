@@ -931,8 +931,20 @@ def official_http(code, *, broken=False):
         ]
         if broken and page > 1:
             rows = []
+        if code == "508091":
+            assert params["sqlId"] == "REITS_BULLETIN"
+            rows = [
+                {
+                    "securityCode": code,
+                    "sseDate": r["SSEDATE"],
+                    "title": r["TITLE"],
+                    "url": r["URL"],
+                }
+                for r in rows
+            ]
         return Response(
             {
+                "sqlId": params["sqlId"],
                 "result": rows,
                 "pageHelp": {"pageNo": page, "total": len(titles) + int(broken)},
             }

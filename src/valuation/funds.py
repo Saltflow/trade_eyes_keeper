@@ -1,4 +1,4 @@
-"""XBorder 1.7.2 fund packages. Project published points only, never price a fund."""
+"""XBorder 1.7.2/1.7.3 fund packages. Project published points only, never price a fund."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from zoneinfo import ZoneInfo
 
 from ..data.market_calendar import resolve_market_data_cutoff
-from . import FUND_VERSION, Rejected
+from . import FUND_VERSIONS, Rejected
 from .identity import resolve
 from .profiles import digest
 
@@ -365,7 +365,7 @@ def verify(env: dict, raw: dict, markdown: str, now: datetime) -> dict:
         )
     if product == "etf":
         _check(
-            raw["engine_version"] == FUND_VERSION
+            raw["engine_version"] == env["producer_version"] in FUND_VERSIONS
             and raw["schema_version"] == 2
             and raw["driver_model"]["profile"] == "etf"
             and raw["etf_metrics"].get("reference", False) is q.get("reference", False)

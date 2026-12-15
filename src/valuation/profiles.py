@@ -10,7 +10,7 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from . import FUND_VERSION, PROFILE_VERSION, Rejected
+from . import FUND_VERSION, PROFILE_VERSION, QUOTE_VERSION, Rejected
 from .identity import resolve
 
 PROFILE = "xborder.profile/1"
@@ -20,6 +20,9 @@ MODEL_VERSION = "f4b0c06a44113ed7"
 # Keep old snapshots readable. Never migrate a saved profile across revisions.
 PROFILE_MODELS = {
     PROFILE_VERSION: (MODEL_VERSION,),
+    QUOTE_VERSION: (
+        "408b93cfd20e7317",
+    ),  # 1.7.3 with dated growth inputs and raw closes
     FUND_VERSION: (
         "8a6f6e655d1ef04d",
         "823fd80c68fda2fc",

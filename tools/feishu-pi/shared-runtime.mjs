@@ -316,16 +316,25 @@ async function run(start) {
 }
 
 const decoder = new FrameDecoder();
-let buffer = "";
+// Count each decoded UTF-8 fragment once. Re-scanning the entire pending line
+// on every pipe read makes large requests quadratic and can mask a size error
+// with cancellation. The newline still counts toward the protocol limit.
+const fragments = [];
+let lineBytes = 0;
 process.stdin.setEncoding("utf8");
 process.stdin.on("data", (chunk) => {
-  if (finished) return;
-  buffer += chunk;
-  let newline;
-  while ((newline = buffer.indexOf("\n")) >= 0 && !finished) {
-    const line = buffer.slice(0, newline);
-    buffer = buffer.slice(newline + 1);
-    if (Buffer.byteLength(line) + 1 > MAX_LINE_BYTES) return stop("Input line is too large");
+  let start = 0;
+  while (start < chunk.length && !finished) {
+    const newline = chunk.indexOf("\n", start);
+    const part = newline < 0 ? chunk.slice(start) : chunk.slice(start, newline);
+    lineBytes += Buffer.byteLength(part);
+    if (lineBytes + 1 > MAX_LINE_BYTES) return stop("Input line is too large");
+    fragments.push(part);
+    if (newline < 0) return;
+    const line = fragments.join("");
+    fragments.length = 0;
+    lineBytes = 0;
+    start = newline + 1;
     try {
       const value = research ? decoder.accept(JSON.parse(line)) : JSON.parse(line);
       if (value === undefined) continue;
@@ -343,7 +352,6 @@ process.stdin.on("data", (chunk) => {
       }
     } catch (error) { stop(error.message); }
   }
-  if (Buffer.byteLength(buffer) > MAX_LINE_BYTES) stop("Input line is too large");
 });
 process.stdin.on("end", () => { if (!finished) stop("Parent input closed"); });
 process.stdin.on("error", () => stop("Parent input failed"));
