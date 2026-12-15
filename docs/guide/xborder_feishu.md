@@ -49,7 +49,7 @@ A/H 普通股按交易所最近已收盘交易日取价。TEK 通过 `XBORDER_HK
 在 TEK 根目录运行。用独立的 XBorder 缓存目录，先确认预览数量。省略 `--apply` 不会上传。`--chart` 专门预取 Yahoo 图表（包括使用复权数据的 ETF），已有腾讯和东方财富日线可直接用 `--cache` 同步。工具只按需运行，不启动估值或后台服务。可重复指定代码。接收端也要更新白名单才可接收这两类行情。
 
 ```powershell
-python scripts/sync_xborder_sources.py --cache .tmp/xborder-public --engine ../dsh-plugins/packages/xborder/engine --chart 510300.SS --chart 601318.SS --chart 2318.HK --chart 600938.SS --chart 0883.HK
+python scripts/sync_xborder_sources.py --cache .tmp/xborder-public --engine ../dsh-xborder/engine --chart 510300.SS --chart 601318.SS --chart 2318.HK --chart 600938.SS --chart 0883.HK
 python scripts/sync_xborder_sources.py --cache .tmp/xborder-public --apply
 ```
 

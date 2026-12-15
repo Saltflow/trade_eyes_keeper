@@ -8,7 +8,9 @@ SOURCE = Path(__file__).resolve().parents[1] / "src/ah_quotes/__init__.py"
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("xborder", type=Path, help="dsh-plugins/packages/xborder")
+    parser.add_argument(
+        "xborder", type=Path, help="XBorder repository root, e.g. ../dsh-xborder"
+    )
     parser.add_argument("--write", action="store_true")
     args = parser.parse_args()
     package = args.xborder / "engine/xborder"

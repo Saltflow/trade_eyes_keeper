@@ -68,7 +68,7 @@
 ## 2026-12-14 · 共用 A/H 行情
 
 - A/H 证券映射、腾讯日月线、东方财富日线与月末汇总、收盘日历和报价校验统一维护在 `src/ah_quotes`。TEK 日报继续按原实时源顺序取价，独立研究仍由 XBorder 运行。两边各自存储缓存，不互读账户和凭据。
-- 更新共用代码后，在 TEK 根目录运行 `python scripts/sync_ah_quotes.py ../dsh-plugins/packages/xborder --write` 更新 XBorder 随包源码。去掉 `--write` 仅校验。两边分别运行测试、打包、发布。XBorder 单独安装时需要新版 `engine/requirements.txt` 中的交易日历依赖。
+- XBorder 开发与打包统一在独立仓库 `../dsh-xborder`。更新共用代码后，在 TEK 根目录运行 `python scripts/sync_ah_quotes.py ../dsh-xborder --write` 更新随包源码。去掉 `--write` 仅校验。两边分别运行测试、打包、发布。TEK 生产环境的引擎版本仍须独立验收。
 - 回归覆盖收盘前后、错证券、错币种、过期报价、换源和比较缺失。上线前分别用没有 Yahoo 缓存、只有过期 Yahoo 缓存的环境跑电能实业与海油 A/H，核对主估值、同行、披露和证据清单。定时任务、估值公式和固定汇率不变。
 - 手动同步工具也识别上述两个行情端点，只接收校验通过且在原有效期内的公开回执。数据源健康测试按交易所日历查最近收盘记录，周末和假日不再按自然日差误报。
 
