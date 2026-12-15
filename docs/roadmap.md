@@ -1,10 +1,10 @@
 # TEK 与 XBorder 路线图
 
-更新于 2026-12-15。TEK 负责监控、触发与投递，XBorder 负责研究、模型和研究数据。原有功能见[生产审计](development/tek_feature_audit_20261213.md)。
+更新于 2026-12-16。TEK 负责监控、触发与投递，XBorder 负责研究、模型和研究数据。原有功能见[生产审计](development/tek_feature_audit_20261213.md)。
 
 ## TEK · 报告体验
 
-[生产验收](development/tek_feature_audit_20261213.md)已核对 TEK 1.24.0（`1b0f0443`）。七份图文研报完成生成、分页检查和上线复跑。飞书私聊支持预览和确认发送，历史测试附件回读哈希一致。[投递表](guide/report_delivery.md)列明各渠道的附件能力与实测范围。日报、简报邮件已完成响应式排版及离线检查，真实邮箱收件仍待验证。
+[生产验收](development/tek_feature_audit_20261213.md)已核对 TEK 1.24.1（`fb3bd360`）和 XBorder 1.8.0（`ac7f01b`）。七份图文研报完成生成和分页检查。飞书私聊支持预览和确认发送，历史测试附件回读哈希一致。[投递表](guide/report_delivery.md)列明各渠道的附件能力与实测范围。日报、简报邮件已完成响应式排版及离线检查，真实邮箱收件仍待验证。
 
 | 顺序 | 方向 | 预期结果 |
 |---|---|---|
