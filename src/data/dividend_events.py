@@ -1533,6 +1533,24 @@ class DailyDividendEventResolver:
         response.raise_for_status()
         return response
 
+    def confirms_fund_ex_cash(
+        self, code: str, today: date, close: float, reference: float
+    ) -> bool:
+        """Require an exact cash reconciliation, never a price tolerance."""
+        from decimal import Decimal
+
+        if not self._is_mainland_fund(code) or close <= reference:
+            return False
+        matches = [
+            item for item in self._mainland_fund_events(code, today, public=True)
+            if item["ex_date"] == today.isoformat() and item["currency"] == "CNY"
+        ]
+        if len(matches) != 1 or not matches[0]["cash_per_share"]:
+            return False
+        return Decimal(str(close)) - Decimal(str(reference)) == Decimal(
+            str(matches[0]["cash_per_share"])
+        )
+
     def _mainland_fund_events(
         self, code: str, as_of: date, *, public=False, include_ex_date_only=False
     ) -> list[dict[str, object]]:

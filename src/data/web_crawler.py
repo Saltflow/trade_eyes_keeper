@@ -37,6 +37,19 @@ def _safe_float(val: str):
         return None
 
 
+def raw_close_bars(code: str) -> list[list]:
+    """Two completed bars plus the possible opening auction bar, unadjusted."""
+    symbol = tencent_symbol(code)
+    response = requests.get(
+        KLINE,
+        params=kline_params(symbol, "day", 3),
+        headers={"User-Agent": "Mozilla/5.0", "Referer": "https://gu.qq.com/"},
+        timeout=10,
+    )
+    response.raise_for_status()
+    return tencent_rows(response.json(), symbol, "day")
+
+
 def _hk_quote(response, symbol: str, observed: datetime):
     """Pick one entire Tencent snapshot. Never mix OHLC across clocks."""
     from ..data_hub.quotes import parse_tencent_quotes

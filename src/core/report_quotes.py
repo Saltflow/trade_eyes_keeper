@@ -1,11 +1,12 @@
 """One source-timed quote snapshot for reports, valuation and delivery receipts.
 
-Daily bars remain historical inputs. They are never substituted for a failed
-current quote, and a fetch clock never supplies a missing source clock.
+Before opening, a verified raw closing bar can confirm the reference price.
+Never replace a missing live price or label a fetch time as a source time.
 """
 
 from __future__ import annotations
 
+import logging
 import math
 from datetime import datetime, timedelta, timezone
 
@@ -173,6 +174,12 @@ def assess_quote(code, quote, as_of):
                 result["quote_reason"] = "缺少最近已完成交易日的收盘报价"
                 return result
             status, reason = "last_close", ""
+            if quote.get("source") == "tencent_historic_close":
+                reason = (
+                    "盘前除息参考价已核对，采用上一交易日未复权收盘"
+                    if quote.get("ex_cash_confirmed")
+                    else "盘前采用上一交易日未复权收盘"
+                )
             if market == "us" and stamp > cutoff.session_close + timedelta(
                 minutes=US_REGULAR_CLOSE_PUBLICATION_MINUTES
             ):
@@ -192,6 +199,70 @@ def assess_quote(code, quote, as_of):
     return result
 
 
+def _preopen_bar(code, quote, observed, config=None):
+    """Verify a pre-open Tencent reference price against raw daily bars.
+
+    The mainland feed rolls its clock before continuous trading. Its current
+    price may be an auction indication. Only the separately published prior
+    close may confirm the last completed bar. Do not reuse any auction OHLC.
+    """
+    if (
+        not isinstance(quote, dict)
+        or quote.get("source") != "tencent"
+        or quote.get("stock_code") != code
+        or detect_market(code) not in ("a_share", "hk")
+    ):
+        return quote
+    stamp = _clock(quote.get("quote_time"))
+    zone = ZoneInfo(ZONES[detect_market(code)])
+    today = observed.astimezone(zone).date()
+    if stamp > observed or stamp.astimezone(zone).date() != today:
+        return quote
+    session = resolve_market_session(code, as_of=observed)
+    if not session or observed >= session.open:
+        return quote
+    from ..data.web_crawler import raw_close_bars
+
+    cutoff = resolve_market_data_cutoff(code, today, as_of=observed)
+    previous = resolve_market_data_cutoff(
+        code, cutoff.effective_end - timedelta(days=1), as_of=observed
+    )
+    rows = raw_close_bars(code)
+
+    def bar(day):
+        (match,) = [r for r in rows if r[0] == day.isoformat()]
+        return match
+
+    current = bar(cutoff.effective_end)
+    prices = dict(zip(("open", "close", "high", "low"), map(positive, current[1:5])))
+    prices["prev_close"] = positive(bar(previous.effective_end)[2])
+    if (
+        len(prices) != len(PRICE_FIELDS)
+        or None in prices.values()
+        or positive(quote.get("prev_close")) is None
+    ):
+        raise ValueError("preopen_close_conflict")
+    reference = positive(quote["prev_close"])
+    changed = reference != prices["close"]
+    if changed:
+        from ..data.dividend_events import DailyDividendEventResolver
+
+        if not DailyDividendEventResolver(config or {}).confirms_fund_ex_cash(
+            code, today, prices["close"], reference
+        ):
+            raise ValueError("unconfirmed_preopen_reference")
+    return dict(
+        prices,
+        ex_cash_confirmed=changed,
+        stock_code=code,
+        name=quote.get("name"),
+        date=cutoff.effective_end.isoformat(),
+        quote_time=cutoff.session_close.isoformat(),
+        source="tencent_historic_close",
+        timestamp_kind="closed_session",
+    )
+
+
 def prepare_report_quotes(session, fetch_quote, *, clock=None):
     """Fetch once per configured symbol and freeze one assessment for all sinks.
 
@@ -208,7 +279,22 @@ def prepare_report_quotes(session, fetch_quote, *, clock=None):
     raw, fetched = {}, {}
     for code in codes:
         try:
-            raw[code] = fetch_quote(code)
+            quote = fetch_quote(code)
+            raw[code] = quote
+            if isinstance(quote, dict) and quote.get("source") == "tencent":
+                try:
+                    raw[code] = _preopen_bar(code, quote, _clock(now()), session.config)
+                except (
+                    ValueError,
+                    TypeError,
+                    LookupError,
+                    OSError,
+                    OverflowError,
+                ) as exc:
+                    # assess_quote still rejects the unconfirmed auction snapshot.
+                    logging.getLogger(__name__).warning(
+                        "%s 盘前昨收校验失败: %s", code, type(exc).__name__
+                    )
         except Exception:  # noqa: BLE001 - Isolate each provider failure.
             raw[code] = None
         fetched[code] = _clock(now()).isoformat()

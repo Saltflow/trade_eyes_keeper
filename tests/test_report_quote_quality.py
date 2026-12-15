@@ -471,3 +471,82 @@ def test_all_missing_is_failed_but_delivery_acknowledgement_is_retained():
     )
     assert result.status == "failed"
     assert result.deliveries["email"]["status"] == "sent"
+
+
+@pytest.mark.parametrize(
+    "cash,day,expected",
+    [
+        (0.003, "2026-12-15", "last_close"),
+        (0.002, "2026-12-15", "unavailable"),
+        (0.003, "2026-12-14", "unavailable"),
+        (None, "2026-12-15", "unavailable"),
+    ],
+)
+def test_preopen_uses_whole_close_only_with_confirmed_ex_cash(
+    monkeypatch, cash, day, expected
+):
+    from src.data.dividend_events import DailyDividendEventResolver
+
+    code = "159209"
+    session = SessionContext(session_id="auction", config={"stocks": [code]})
+    rows = [
+        ["2026-12-11", 1.08, 1.081, 1.09, 1.07],
+        ["2026-12-14", 1.079, 1.091, 1.096, 1.079],
+    ]
+    monkeypatch.setattr("src.data.web_crawler.raw_close_bars", lambda _: rows)
+    monkeypatch.setattr(
+        DailyDividendEventResolver,
+        "_mainland_fund_events",
+        lambda *a, **kw: [{"currency": "CNY", "ex_date": day, "cash_per_share": cash}],
+    )
+    raw = quote(
+        "2026-12-15T09:13:27+08:00",
+        source="tencent",
+        stock_code=code,
+        open=None,
+        low=None,
+        high=None,
+        prev_close=1.088,
+        close=1.088,
+    )
+    prepare_report_quotes(
+        session, lambda _: raw, clock=lambda: clock("2026-12-15T09:13:38+08:00")
+    )
+    current = session.stocks_data[code]
+    assert current.quote_status == expected
+    if expected == "last_close":
+        assert (current.close, current.prev_close, current.open) == (
+            1.091,
+            1.081,
+            1.079,
+        )
+        assert current.quote_time.startswith("2026-12-14")
+        assert "除息" in current.quote_reason
+    else:
+        assert current.close is None
+
+
+def test_preopen_requires_matching_days_and_never_replaces_live_quotes(monkeypatch):
+    from src.core.report_quotes import _preopen_bar
+
+    code = "601318"
+    bars = [["2026-12-11", 52, 53, 54, 52], ["2026-12-14", 54, 55, 56, 53]]
+    provider = Mock(return_value=bars)
+    monkeypatch.setattr("src.data.web_crawler.raw_close_bars", provider)
+    raw = quote(
+        "2026-12-15T09:13:27+08:00",
+        source="tencent",
+        stock_code=code,
+        open=None,
+        low=None,
+        high=None,
+        prev_close=55,
+        close=56,
+    )
+    assert _preopen_bar(code, raw, clock("2026-12-15T09:31:00+08:00")) is raw
+    provider.assert_not_called()
+    early = clock("2026-12-15T09:14:00+08:00")
+    assert _preopen_bar(code, raw, early)["close"] == 55
+    bars.pop()
+    with pytest.raises(ValueError):
+        _preopen_bar(code, raw, early)

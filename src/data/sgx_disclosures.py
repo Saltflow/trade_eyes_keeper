@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import codecs
 import json
+import logging
 import math
 import re
 import time
@@ -11,6 +12,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from urllib.parse import urlencode, urljoin, urlsplit
 
+import requests
 from bs4 import BeautifulSoup
 from zoneinfo import ZoneInfo
 
@@ -102,6 +104,20 @@ class SGXDisclosureProvider:
         self._token = None
 
     def _get(self, url, **kwargs):
+        # The directory adapter handles its own reconnect. Dividend details
+        # use AuthorityHTTP directly: retry one failed connection inside the
+        # existing admission, cancellation and absolute time budget.
+        try:
+            return self._get_once(url, **kwargs)
+        except (requests.exceptions.SSLError, requests.exceptions.ProxyError):
+            raise
+        except (requests.ConnectionError, requests.Timeout) as exc:
+            if exc.response is not None or not isinstance(self.http, AuthorityHTTP):
+                raise
+            logging.getLogger(__name__).warning("SGX 公告连接中断，按剩余预算重连一次")
+            return self._get_once(url, **kwargs)
+
+    def _get_once(self, url, **kwargs):
         if self.cancelled and self.cancelled():
             raise ValueError("sgx_collection_cancelled")
         timeout = self.timeout
