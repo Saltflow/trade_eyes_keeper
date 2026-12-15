@@ -1,4 +1,4 @@
-"""XBorder 1.7.2/1.7.3 fund packages. Project published points only, never price a fund."""
+"""XBorder export/3 fund packages. Project published points only, never price a fund."""
 
 from __future__ import annotations
 

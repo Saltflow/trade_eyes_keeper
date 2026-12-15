@@ -63,7 +63,7 @@ def test_receipt_identity(receipt, field, value):
         read_receipt(0, json.dumps({**receipt, field: value}).encode(), "BRK-B")
 
 
-@pytest.mark.parametrize("version", ["1.7.2", "1.7.3"])
+@pytest.mark.parametrize("version", ["1.7.2", "1.7.3", "1.8.0"])
 def test_reference_receipt_keeps_engine_binding(receipt, version):
     data = json.dumps(dict(receipt, producer_version=version)).encode()
     assert read_receipt(0, data, "BRK-B", version=version)["reference"] is True

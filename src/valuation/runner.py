@@ -141,7 +141,8 @@ class ExportRunner:
         version = self._verify_installation()
         if product != "stock" and version not in FUND_VERSIONS:
             raise Rejected(
-                "product_unsupported", message="基金估值需要已适配的 XBorder 1.7.2 或 1.7.3。"
+                "product_unsupported",
+                message=f"基金估值支持的 XBorder 版本为{'、'.join(FUND_VERSIONS)}。",
             )
         if profile is not None:
             validate_profile(profile, symbol)

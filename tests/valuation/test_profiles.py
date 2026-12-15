@@ -112,6 +112,22 @@ def test_closed_assumption(bad):
         build_profile(dict(ARGS, **bad))
 
 
+@pytest.mark.parametrize(
+    ("version", "model", "other"),
+    [
+        ("1.7.3", "38afbafaef1a5da5", "1.8.0"),
+        ("1.8.0", "8a22c11f3d9c4784", "1.7.3"),
+    ],
+)
+def test_sales_release_keeps_profile_versions_separate(version, model, other):
+    caps = dict(_caps(), producer_version=version, model_version=model)
+    verify_capabilities(caps, version)
+    with pytest.raises(Rejected, match="profile_unsupported"):
+        verify_capabilities(dict(caps, producer_version=other), other)
+    with pytest.raises(Rejected, match="profile_unsupported"):
+        verify_capabilities(dict(caps, unit="ratio"), version)
+
+
 def test_schema_and_capabilities():
     assert assumption_schema()["function"]["name"] == "valuation_assumption"
     assert digest(build_profile(ARGS)) == HASH

@@ -28,7 +28,7 @@ TEK 调用 XBorder 原生 `export` 和 `export-capabilities`。研究只在服�
 
 ## 服务器与资料时效
 
-当前适配 XBorder 1.7.3，部署前需用 `export-capabilities` 核对模型版本和契约。普通估值前台等候 10 秒，后台每个标的最多运行 600 秒。较慢的任务完成后回告原会话。启用 `interactive.feishu.assistant.valuation`，设置绝对路径 `python` 和 `engine`。前者使用独立虚拟环境，后者指向含 `xborder/__main__.py` 的目录。Linux 图文报告使用 WeasyPrint、中文字体和内嵌图表。引擎接收公开市场数据，不接收飞书、模型或交易账户凭据。
+TEK 1.24.1 支持 XBorder 1.8.0，并保留 1.7.3 的历史读取与回退能力，部署前需用 `export-capabilities` 核对模型版本和契约。普通估值前台等候 10 秒，后台每个标的最多运行 600 秒。较慢的任务完成后回告原会话。启用 `interactive.feishu.assistant.valuation`，设置绝对路径 `python` 和 `engine`。前者使用独立虚拟环境，后者指向含 `xborder/__main__.py` 的目录。Linux 图文报告使用 WeasyPrint、中文字体和内嵌图表。引擎接收公开市场数据，不接收飞书、模型或交易账户凭据。
 
 快照复用上限 24 小时，还会检查报价日期、来源和引擎指纹。源数据有各自的有效期，例如 A/H 行情缓存最多 15 分钟，跨过交易所收盘时刻须重新取数。显式刷新会重新请求源站。仅凭同步历史资料不能保证下个交易日可用。
 

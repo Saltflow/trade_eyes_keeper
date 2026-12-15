@@ -18,7 +18,7 @@ from . import (
     EXPORT_VERSIONS,
     FUND_VERSIONS,
     MAX_SYMBOLS,
-    QUOTE_VERSION,
+    QUOTE_VERSIONS,
     REFERENCE_VERSION,
     Rejected,
     funds,
@@ -197,7 +197,7 @@ def read_receipt(
         # Do not expose arbitrary provider payloads through the Bot.
         if (
             exit_code == 1
-            and receipt.get("producer_version") == QUOTE_VERSION
+            and receipt.get("producer_version") in QUOTE_VERSIONS
             and receipt.get("error_code") == "ah_quote_unavailable"
             and receipt.get("status") == "error"
         ):
@@ -212,7 +212,7 @@ def read_receipt(
         has_quotes = not exit_code and "caveats" in receipt
         if has_quotes:
             _require(
-                receipt.get("producer_version") == QUOTE_VERSION
+                receipt.get("producer_version") in QUOTE_VERSIONS
                 and isinstance(receipt["caveats"], list)
                 and receipt["caveats"]
                 and all(
