@@ -351,3 +351,187 @@ def test_authenticated_private_route(service, jobs):
     inbox.accept(body)
     inbox.dispatch(app, handle_feishu_message)
     assert app.send_message.call_count == 2
+
+
+@pytest.mark.parametrize(
+    "item,source,expected",
+    [
+        ({"title": "关于重大资产重组的公告"}, "cninfo", "重大资产重组"),
+        ({"title": "非常重大收購事項"}, "hkex", "重大收购或出售"),
+        ({"title": "PROFIT WARNING"}, "hkex", "业绩预告或预警"),
+        ({"type": "8-K"}, "sec", "重大事项（8-K）"),
+        ({"type": "10-Q"}, "sec", ""),
+        ({"title": "2026年年度报告"}, "cninfo", ""),
+        ({"title": "股东会通知"}, "cninfo", ""),
+    ],
+)
+def test_explicit_major_classification(item, source, expected):
+    from src.valuation.watch_topics import disclosure_kind
+
+    assert disclosure_kind(item, source, {"重大公告"}) == expected
+    if expected:
+        assert not disclosure_kind(item, source, {"财报"})
+
+
+def subscribe_topics(s, topics):
+    from src.interactive.tek_commands import reply
+
+    app = Mock(
+        assistant_enabled=True,
+        execution_runtime=s.watch.execution,
+        research_watch=s.watch,
+    )
+    app.gate.is_allowed.return_value = True
+    proposal = reply(app, "chat", "alice", f"/tek 订阅 601318 {topics}")
+    assert topics in proposal
+    assert "已订阅" in reply(app, "chat", "alice", proposal.splitlines()[-1])
+
+
+def test_legacy_grant_and_unconfirmed_replacement_never_expand_scope(service, jobs):
+    s = service
+    enroll(s)
+    s.step()
+    strict = s.watch.propose("chat", "alice", "601318", "重大公告")
+    s.source.items = [dict(report(s), title="关于重大合同的公告")]
+    s.step(INTERVAL)
+    assert "重大公告" not in s.watch.describe("chat", "alice")
+    with jobs.store.connection() as db:
+        assert db.execute("SELECT count(*) FROM valuation_jobs").fetchone()[0] == 0
+    with pytest.raises(ValueError, match="invalid_topics"):
+        s.watch.propose("chat", "alice", "601318", "全部")
+    subscribe_topics(s, "重大公告")
+    assert "无效" in s.watch.confirm(
+        "chat",
+        "alice",
+        "601318",
+        hashlib.sha256(strict.split()[-1].encode()).hexdigest(),
+    )
+    s.step()
+    s.source.items.extend(
+        [
+            report(s),
+            dict(report(s), title="重大诉讼公告"),
+            dict(report(s), title="重大诉讼公告"),
+        ]
+    )
+    s.step(INTERVAL)
+    with jobs.store.connection() as db:
+        runs = db.execute(
+            "select id from execution_runs where source='filing'"
+        ).fetchall()
+    assert len(runs) == 1
+    jobs.runtime.wait(runs[0][0], timeout=20)
+    s.step()
+    s.step(INTERVAL)
+    assert s.send.call_count == 1
+    assert "重大诉讼" in s.send.call_args.args[1]
+
+
+def test_effective_valuation_comparison_uses_admitted_package_only(service, jobs):
+    from src.valuation.watch_topics import latest_point
+
+    scope = scope_for("chat", "alice")
+    response = jobs.query(scope, "v", {"op": "get", "symbols": ["601318"]}, "v")
+    item = response["data"]["items"][0]
+    point = latest_point(jobs, scope, "601318.SS", service.clock[0])
+    assert point and point["id"] == item["snapshot_id"] and not point["filing"]
+    assert point["prices"] == item["scenarios"]["base"]["hurdle_prices_quote"]
+    assert not latest_point(
+        jobs, scope_for("chat", "bob"), "601318.SS", service.clock[0]
+    )
+    assert not latest_point(
+        jobs, scope, "601318.SS", service.clock[0] + timedelta(days=1)
+    )
+
+
+def test_value_change_private_summary_no_export_loop_and_revocation(
+    service, jobs, monkeypatch
+):
+    s = service
+    subscribe_topics(s, "估值变化")
+    current = [None]
+
+    def point(_jobs, scope, symbol, at):
+        assert scope == scope_for("chat", "alice") and symbol == "601318.SS"
+        return current[0]
+
+    monkeypatch.setattr("src.valuation.research_watch.latest_point", point)
+
+    def publish(snapshot, amount, filing=False):
+        current[0] = {
+            "id": snapshot,
+            "date": "2026-12-11",
+            "at": s.clock[0].isoformat(),
+            "prices": {"0.07": amount},
+            "currency": "CNY",
+            "basis": "dividend_pv",
+            "filing": filing,
+        }
+        s.step(INTERVAL)
+
+    s.step()
+    assert "等待有效" in s.watch.describe("chat", "alice")
+    publish("first", 90)
+    publish("same", 90)
+    publish("own", 100, True)
+    s.send.assert_not_called()
+    publish("changed", 110)
+    s.step(INTERVAL)
+    assert s.send.call_count == 1
+    assert "100 → 110" in s.send.call_args.args[1]
+    s.ctx.mark_side_effect = lambda _: False
+    publish("pending", 120)
+    s.watch.remove("chat", "alice", "601318")
+    s.ctx.mark_side_effect = lambda _: True
+    s.step(INTERVAL)
+    assert s.send.call_count == 1
+    s.source.fetch_announcements_status.assert_not_called()
+    with jobs.store.connection() as db:
+        assert db.execute("SELECT count(*) FROM valuation_jobs").fetchone()[0] == 0
+        assert db.execute("SELECT count(*) FROM filing_changes").fetchone()[0] == 0
+        assert (
+            db.execute(
+                "SELECT receipt FROM filing_events WHERE state='sent'"
+            ).fetchone()[0]
+            == "m"
+        )
+        assert (
+            db.execute(
+                "SELECT count(*) FROM filing_events WHERE state='stopped'"
+            ).fetchone()[0]
+            == 1
+        )
+
+
+def test_pre_upgrade_rows_and_consents_only_authorize_reports(jobs, now):
+    with jobs.store.connection() as db:
+        db.executescript("""
+            CREATE TABLE filing_watch (
+                scope TEXT, symbol TEXT, chat TEXT NOT NULL, generation TEXT UNIQUE,
+                started REAL NOT NULL, next_at REAL NOT NULL, checked REAL,
+                state TEXT NOT NULL, PRIMARY KEY(scope,symbol));
+            CREATE TABLE filing_consent (
+                scope TEXT PRIMARY KEY,symbol TEXT,digest TEXT,expires REAL);
+        """)
+        db.execute(
+            "INSERT INTO filing_watch VALUES ('scope','601318.SS','chat','generation',?,?,NULL,'new')",
+            (now.timestamp(), now.timestamp()),
+        )
+        db.execute(
+            "INSERT INTO filing_consent VALUES (?,?,?,?)",
+            (scope_for("chat", "alice"), "601318.SS", "proof", now.timestamp() + 900),
+        )
+    watch = ResearchWatch(
+        jobs.runtime,
+        jobs,
+        lambda: {"stocks": ["601318"]},
+        lambda _: True,
+        Mock(),
+        clock=lambda: now,
+    )
+    watch.arm = Mock()
+    watch.start()
+    assert "财报" in watch.confirm("chat", "alice", "601318", "proof")
+    with jobs.store.connection() as db:
+        rows = db.execute("SELECT topics FROM filing_watch").fetchall()
+        assert [r[0] for r in rows] == ["财报", "财报"]

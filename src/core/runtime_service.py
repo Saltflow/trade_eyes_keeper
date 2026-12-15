@@ -377,6 +377,28 @@ class RuntimeService:
                 "kind": "data_not_ready",
                 "reason": "已有公开派息计划超过通知时点，仍未找到对应日报任务。请在私聊用 /tek 自检 核对。",
             })
+        if module_health.get("triggers", {}).get("missing_disclosure_reports"):
+            issues.append({
+                "id": "trigger.disclosure.no_report",
+                "module_id": "triggers",
+                "kind": "data_not_ready",
+                "reason": "三季报已到通知时间，尚未找到对应报告任务。请在私聊用 /tek 自检 核对。",
+            })
+        watch = module_health.get("filing_watch", {})
+        if watch.get("source_gaps"):
+            issues.append({
+                "id": "filing_watch.source",
+                "module_id": "filing_watch",
+                "kind": "data_not_ready",
+                "reason": "主动研究未取得完整公告，下一轮将重查。可在订阅私聊用 /tek 研究 核对。",
+            })
+        if watch.get("unresolved"):
+            issues.append({
+                "id": "filing_watch.delivery",
+                "module_id": "filing_watch",
+                "kind": "delivery_failed",
+                "reason": "主动研究有未完成的任务或投递回执待核查，未自动重发。请在订阅私聊用 /tek 研究 核对。",
+            })
         if announcement_health["last_error"] or (
             state == "running"
             and announcement_health["enabled"]

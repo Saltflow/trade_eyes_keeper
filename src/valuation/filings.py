@@ -61,7 +61,9 @@ class _Bounded:
         )
 
 
-def disclosures(fetcher, symbol: str, at: datetime, cancelled) -> list[dict]:
+def disclosures(
+    fetcher, symbol: str, at: datetime, cancelled, *, classify=report_kind
+) -> list[dict]:
     identity = resolve(symbol)
     market = identity["market"]
     source = SOURCES[market]
@@ -74,7 +76,7 @@ def disclosures(fetcher, symbol: str, at: datetime, cancelled) -> list[dict]:
         raise ValueError("incomplete_disclosures")
     events = {}
     for row in result["items"]:
-        kind = report_kind(row, source)
+        kind = classify(row, source)
         if not kind:
             continue
         day = row["publication_date"]

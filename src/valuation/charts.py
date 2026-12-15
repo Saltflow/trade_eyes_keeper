@@ -66,7 +66,7 @@ def draw(panel: dict) -> bytes:
     font = ImageFont.truetype(path, 39)
     small = ImageFont.truetype(path, 32)
     pitch = 87 if dots else 63
-    top = 95 if ref is not None else 28
+    top = 90 if ref is not None else 28
     image = Image.new("RGB", (1400, top + len(series) * pitch + 30), "#f4f8fa")
     canvas = ImageDraw.Draw(image)
     values = [row[1] for row in series]
@@ -80,27 +80,44 @@ def draw(panel: dict) -> bytes:
     if ref is not None:
         values.append(ref)
     low, high = min(0, *values), max(0, *values)
-    left, right = 390, 1140
+
+    def printed(value):
+        if panel.get("decimals") == 6:
+            return f"{value:,.6f}"
+        return number(value, panel.get("percent", False))
+
+    # Reserve enough space for the longest printed number, including a minus
+    # sign and the six fractional digits used in per-unit fund valuations.
+    labels = [printed(row[1]) for row in series]
+    label_font = font
+    while max(label_font.getlength(t) for t in labels) > 270 and label_font.size > 22:
+        label_font = label_font.font_variant(size=label_font.size - 1)
+    left = 390
+    right = 1360 - max(190, max(label_font.getlength(t) for t in labels)) - 40
 
     def position(v):
         return left + (right - left) * (v - low) / (high - low or 1)
 
     origin = position(0)
     if ref is not None:
-        x = position(ref)
-        caption = (
-            "情景 " + panel["title"].split("·")[-1].strip()
-            if dots and "·" in panel["title"]
-            else "档位对照"
-        )
-        canvas.text((34, 45), caption, font=small, fill=INK, anchor="lm")
+        # Files also travel as standalone images, without the HTML caption.
+        title = panel["title"]
+        if panel.get("symbol"):
+            title = panel["symbol"] + "   /   " + title
+        canvas.text((34, 42), title, font=small, fill=INK, anchor="lm")
+        marker = 790
+        for offset in (0, 21, 42):
+            canvas.line(
+                (marker + offset, 42, marker + offset + 11, 42), fill=INK, width=4
+            )
         canvas.text(
-            (max(390, min(1190, x)), 45),
+            (860, 42),
             "市价 " + (str(ref) if panel.get("decimals") == 6 else number(ref)),
             font=small,
             fill=INK,
-            anchor="mm",
+            anchor="lm",
         )
+        canvas.text((1360, 42), panel["unit"], font=small, fill=INK, anchor="rm")
     canvas.line((origin, top, origin, image.height - 30), fill="#91aab9", width=3)
     for i, row in enumerate(series):
         label, value = row[:2]
@@ -111,9 +128,12 @@ def draw(panel: dict) -> bytes:
         origin, x = position(begin), position(end)
         label = str(label)
         label = label[:48]
-        while font.getlength(label) > 335:
+        row_font = font
+        while row_font.getlength(label) > 335 and row_font.size > 28:
+            row_font = row_font.font_variant(size=row_font.size - 1)
+        while row_font.getlength(label) > 335:
             label = label[:-2] + "…"
-        canvas.text((34, y), label, font=font, fill=INK, anchor="lm")
+        canvas.text((34, y), label, font=row_font, fill=INK, anchor="lm")
         canvas.line((left, y, right, y), fill="#d6e3e8", width=3)
         if dots:
             if key == "low":
@@ -128,13 +148,7 @@ def draw(panel: dict) -> bytes:
             canvas.rounded_rectangle(
                 (min(origin, x), y - 12, max(origin, x), y + 12), radius=5, fill=color
             )
-        text = (
-            f"{value:,.6f}"
-            if panel.get("decimals") == 6
-            else number(value, panel.get("percent", False))
-        )
-        text_font = font if font.getlength(text) < 210 else small
-        canvas.text((1360, y), text, font=text_font, fill=color, anchor="rm")
+        canvas.text((1360, y), labels[i], font=label_font, fill=color, anchor="rm")
     if ref is not None:
         x = position(ref)
         for y in range(top - 12, image.height - 24, 22):

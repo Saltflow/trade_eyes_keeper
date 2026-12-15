@@ -114,6 +114,8 @@ SOURCE_NAMES = {
 
 def reader_line(line: str) -> str:
     """Omit machine bookkeeping only. Keep dates, caveats and negative findings."""
+    if line in {"<!-- xborder-caveats:start -->", "<!-- xborder-caveats:end -->"}:
+        return ""
     if re.fullmatch(r"资料快照：[0-9a-f]{64}；结果：[0-9a-f]{64}", line):
         return ""
     if line == "- 数据缓存、URL、检索时间与 SHA-256 保存在 `data/cache/*.meta.json`。":
@@ -140,7 +142,10 @@ def reader_line(line: str) -> str:
         )
     line = line.replace("valuation_fx.yaml 固定换算", "模型预设的固定汇率换算")
     if "://" not in line:
-        line = line.replace("oil_gas", "油气")
+        line = line.replace("oil_gas", "油气").replace("/trust_unit", "/信托单位")
+        line = re.sub(
+            r"(?<![A-Za-z_])hurdle(?![A-Za-z_])", "折现率", line, flags=re.IGNORECASE
+        )
     return line
 
 
@@ -235,6 +240,11 @@ def _table(lines: list[str]) -> str:
         style = "dense" if count >= 7 else "standard"
         if sum(len(r[i]) for r in rows for i in group) < 430 and len(rows) <= 9:
             style += " compact"
+        # Short rows should travel in pairs across a page break. A single
+        # enormous tbody would prevent pagination of long historical series.
+        if len(body) >= 4 and "compact" not in style:
+            body[0] = body[0].replace("<tr", '<tr style="break-after:avoid"', 1)
+            body[-1] = body[-1].replace("<tr", '<tr style="break-before:avoid"', 1)
         pieces.append(
             f'<table class="{style}">{caption}<colgroup>{cols}</colgroup><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table>'
         )

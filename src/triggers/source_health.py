@@ -7,7 +7,7 @@ import sqlite3
 from datetime import datetime, timedelta
 
 from .dividend_lifecycle import PATH
-from .evaluator import dividend_target
+from .evaluator import dividend_target, event_occurrences
 from .facts import Q3_KIND, FactSnapshot, FactValue, monitored_symbols
 from .models import timestamp
 from .store import TriggerStore
@@ -70,6 +70,25 @@ def source_checks(dependencies: set[str], snapshot: FactSnapshot) -> dict:
     return checks
 
 
+def last_collection(db: sqlite3.Connection) -> dict | None:
+    """Manual checks do not replace a failed sample or authorize a retry."""
+    row = db.execute(
+        """SELECT seq, status, finished, payload, created FROM execution_runs
+        WHERE job_id='triggers.refresh' AND source='trigger_sources'
+          AND coalesce(json_extract(payload,'$.source_recheck'),0)=0
+        ORDER BY seq DESC LIMIT 1"""
+    ).fetchone()
+    if not row:
+        return None
+    return {
+        "seq": row[0],
+        "status": row[1],
+        "finished": row[2],
+        "payload": json.loads(row[3]),
+        "created": row[4],
+    }
+
+
 def latest_receipt(db: sqlite3.Connection) -> tuple[int, dict]:
     row = db.execute("""SELECT seq,result FROM execution_runs WHERE job_id='triggers.refresh'
         AND status IN ('succeeded','partial') AND reason IN
@@ -78,11 +97,11 @@ def latest_receipt(db: sqlite3.Connection) -> tuple[int, dict]:
     if not row:
         return 0, {}
     try:
-        checks = (json.loads(row[1] or "{}").get("artifacts") or {}).get(
-            "source_checks", {}
-        )
+        artifacts = json.loads(row[1] or "{}").get("artifacts") or {}
+        checks = artifacts.get("source_checks", {})
+        attempt = artifacts.get("source_recovery")
         return row[0], {
-            p: c
+            p: {**c, "recovery": attempt} if type(attempt) is int else c
             for p, c in checks.items()
             if p in LABELS
             and isinstance(c, dict)
@@ -115,6 +134,47 @@ def source_issues(checks: dict) -> list[dict]:
             }
         )
     return issues
+
+
+def missing_disclosures(
+    store: TriggerStore, now: datetime, snapshot: FactSnapshot | None, grace: timedelta
+) -> int:
+    """Check today's unconditional Q3 actions against real execution receipts."""
+    if not snapshot or not snapshot.events:
+        return 0
+    missing = 0
+    with store._connection() as db:
+        db.execute("BEGIN")
+        for item in store.active(db=db):
+            spec = item["spec"]
+            rule = spec.get("event", {})
+            if rule.get("kind") != Q3_KIND or spec.get("condition"):
+                continue
+            for occurrence in event_occurrences(rule, snapshot, now):
+                due = occurrence["due"]
+                if due + grace > now or timestamp(item["updated_at"]) > due:
+                    continue
+                for action in spec["actions"]:
+                    kind = action.get("kind")
+                    if kind not in {"daily", "brief"}:
+                        continue
+                    linked = db.execute(
+                        """SELECT 1 FROM trigger_actions a
+                        JOIN execution_runs r ON r.id=a.run_id
+                        WHERE a.owner=? AND a.number=? AND a.revision=?
+                        AND a.occurrence_key=? AND a.kind=? AND r.job_id=?""",
+                        (
+                            item["owner"],
+                            item["number"],
+                            item["revision"],
+                            occurrence["key"],
+                            kind,
+                            "reports." + kind,
+                        ),
+                    ).fetchone()
+                    if not linked:
+                        missing += 1
+    return missing
 
 
 def missing_payments(

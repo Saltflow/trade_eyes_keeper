@@ -1,5 +1,6 @@
 """Illustrated native reports use only validated public text and published points."""
 
+import gzip
 import json
 from pathlib import Path
 from unittest.mock import Mock
@@ -8,7 +9,7 @@ import pytest
 
 from src.valuation import FUND_VERSION
 from src.valuation.reports import VALIDATOR, scope_for
-from src.valuation.research_text import article, roe_series, unpack
+from src.valuation.research_text import article, reader_line, roe_series, unpack
 from tests.valuation.fund_fixture import unpack as replay
 
 
@@ -76,7 +77,7 @@ def test_annual_chart_uses_only_contiguous_observations():
 
 
 def test_illustrated_only_valid_on_prepare():
-    base = dict(op="prepare", snapshot_id="snapshot", illustrated=True)
+    base = {"op": "prepare", "snapshot_id": "snapshot", "illustrated": True}
     assert VALIDATOR.is_valid(base)
     assert not VALIDATOR.is_valid(dict(base, original=True))
     assert not VALIDATOR.is_valid(dict(base, op="read"))
@@ -111,14 +112,14 @@ def test_illustrated_fund_archive(jobs, monkeypatch, now, symbol):
     result = jobs.query(
         scope,
         "req",
-        dict(op="get", symbols=[symbol], product=fund_product(symbol)),
+        {"op": "get", "symbols": [symbol], "product": fund_product(symbol)},
         "query",
     )
     item = result["data"]["items"][0]
     api = jobs.reports
     api.allowed = lambda _: True
     api.transport = Mock()
-    query = dict(op="prepare", snapshot_id=item["snapshot_id"], illustrated=True)
+    query = {"op": "prepare", "snapshot_id": item["snapshot_id"], "illustrated": True}
     reply = api.query("chat", "alice", "preview", query, "req")
     assert reply["state"] == "requires_confirmation", reply
     data = reply["data"]
@@ -134,6 +135,60 @@ def test_illustrated_fund_archive(jobs, monkeypatch, now, symbol):
     assert "report.md" not in files
     rendered = files["report.html"].decode()
     assert "阅读索引" in rendered and symbol in rendered
+    scenario = item["fund"]["scenarios"]["base"]
+    assert f"对应价值 {scenario['price']:.6f}" in rendered.split("<article>")[0]
+    if symbol == "C38U.SI":
+        assert (
+            "SGD/信托单位" in rendered
+            and "/trust_unit" not in rendered.split("<article>")[0]
+        )
     assert "reference=true" not in rendered or item["fund"]["reference"]
     assert "markdown" not in json.loads(files["view.json"])
     api.transport.assert_not_called()
+
+
+def test_cross_currency_cover_uses_published_values_and_risk_topics(tmp_path):
+    from src.valuation.report_view import build_view
+    from src.valuation.research_layout import html
+
+    path = Path(__file__).parent / "oil/v1.json.gz"
+    envelope, bundle, markdown, _ = json.loads(gzip.decompress(path.read_bytes()))
+    stock = envelope["stock"]
+    snapshot = {
+        "snapshot_id": "a" * 32,
+        "model_fingerprint": "fixture",
+        "envelope_sha256": "fixture",
+        "published_at": "2026-12-13T00:00:00+08:00",
+        "identity": {
+            "name": envelope["name"],
+            "symbol": envelope["symbol"],
+            "market": "HK",
+        },
+        "grid": envelope["hurdles"]["grid"],
+        "scenarios": stock["scenarios"],
+        "gaps": [],
+    }
+    view = build_view("test", snapshot, envelope, bundle, markdown)
+    body = html(view, tmp_path)
+    cover = body.split("<article>")[0]
+    price = stock["scenarios"]["base"]["hurdle_prices_quote"]["0.07"]
+    assert f"基准情景对应 {price:.2f} HKD / 股" in cover
+    assert "按 7% 的要求年回报率折现" in cover
+    assert "财务报表使用 CNY" in cover and "使用 HKD" in cover
+    assert "油价与实现价格" in cover and "资本开支与储量接续" in cover
+    assert "xborder-caveats" not in body and "阅读索引" not in cover
+    view["markdown"] = "## Hurdle 估值\n## 风险"
+    article_html = html(view, tmp_path).split("<article>")[1]
+    assert article_html.index('class="hurdles"') < article_html.index("风险")
+
+
+def test_rates_and_pagination_keep_all_rows_and_source_urls():
+    assert reader_line("## Hurdle 估值") == "## 折现率 估值"
+    assert reader_line("7% hurdle 买入价") == "7% 折现率 买入价"
+    assert reader_line("https://example.org/hurdle") == "https://example.org/hurdle"
+    assert reader_line("hurdle_prices_quote") == "hurdle_prices_quote"
+    rows = ["| 年度 | 金额 |", "| --- | --- |"]
+    rows.extend(f"| {year} | — |" for year in range(2015, 2026))
+    body, _ = article(rows, lambda _: "")
+    assert body.count("break-after:avoid") == body.count("break-before:avoid") == 1
+    assert body.count("<tr") == 12

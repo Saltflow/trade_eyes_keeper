@@ -14,7 +14,9 @@ from ...triggers.facts import monitored_symbols
 
 # Bound on-demand source work per question. Single-code queries touch only
 # that security. Pool queries share a deadline; keep known plans on timeout.
-LOOKUP_SECONDS = 12
+# An interactive request has time for a slow official site. Keep the same
+# wall-clock allowance for a pool as for one security and honor explicit caps.
+LOOKUP_SECONDS = 45
 WORKERS = 4
 PREVIEW_ROWS = 12
 CALENDAR = "dividend:upcoming"
@@ -35,7 +37,7 @@ def date_query(text: str, previous: str, *, snapshot_loader=None) -> str | None:
         text,
     ):
         text = previous
-    if not TOPIC.search(text) or not WHEN.search(text) or OTHER.search(text):
+    if "公告" in text or not TOPIC.search(text) or not WHEN.search(text) or OTHER.search(text):
         return None
     codes = list(dict.fromkeys(NUMERIC.findall(text)))
     if len(codes) == 1:
@@ -60,7 +62,7 @@ def date_query(text: str, previous: str, *, snapshot_loader=None) -> str | None:
 def _codes(config, code):
     if code is None:
         return monitored_symbols(config)
-    if not NUMERIC.fullmatch(code):
+    if not NUMERIC.fullmatch(code) and code not in monitored_symbols(config):
         raise ValueError("invalid distribution calendar symbol")
     return [code]
 
@@ -76,7 +78,10 @@ def _fetch(config, code, today, deadline, stopped):
 
     try:
         resolver = DailyDividendEventResolver(config)
-        resolver.timeout = min(remaining(), resolver.timeout)
+        settings = config.get("announcements") or {}
+        resolver.timeout = min(
+            remaining(), float(settings.get("distribution_timeout_seconds", LOOKUP_SECONDS))
+        )
         result = resolver.public_schedule(
             {},
             pd.DataFrame({"stock_code": [code]}),
@@ -219,6 +224,10 @@ def render(result: dict) -> str:
         lines.append(
             f"截至 {today}，已查资料未列出今天或之后的分红日期，暂不能断定没有安排。"
         )
+    if result.get("official"):
+        from .official_lookup import render as render_official
+
+        lines.append(render_official(result["official"]))
     if result.get("more"):
         lines.append(f"另有 {result['total'] - len(events)} 项，可按代码查询。")
     if (

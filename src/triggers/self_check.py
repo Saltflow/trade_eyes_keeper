@@ -280,6 +280,8 @@ def describe_signals(report: dict, number: int | None = None) -> str:
             lines.append(f"{LABELS[path]}只取得部分数据，未覆盖的标的仍可能有事件。")
         else:
             lines.append(f"{LABELS[path]}最近一次采集完成。")
+        if check.get("recovery"):
+            lines.append(f"以上为第 {check['recovery']} 次自动复查结果。")
     stale = sorted({s for r in rules for s in r.get("stale_quotes", [])})
     if stale:
         lines.append("过期行情 " + "、".join(stale[:12]) + "，需等有效报价再判断。")

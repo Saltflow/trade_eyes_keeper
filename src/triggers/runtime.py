@@ -29,7 +29,15 @@ from .facts import FactSnapshot, load_trigger_facts, monitored_symbols
 from .models import condition_summary, timestamp
 from .schedule import due_times
 from .self_check import evaluation_counts
-from .source_health import DISCLOSURES, missing_payments, source_checks
+from .source_health import (
+    DISCLOSURES,
+    LABELS,
+    PAYMENT,
+    last_collection,
+    missing_disclosures,
+    missing_payments,
+    source_checks,
+)
 from .valuation_bindings import audience
 
 logger = logging.getLogger(__name__)
@@ -41,6 +49,10 @@ class TriggerRuntime:
     SLOW_SECONDS = 300
     # Allow one full existing refresh job timeout before declaring a missed task.
     SOURCE_TIMEOUT_SECONDS = 600
+
+    # One normal timer tick for transient failures, then one slow refresh
+    # interval for upstream throttling. A new scheduled sample supersedes both.
+    RECOVERY_DELAYS = (POLL_SECONDS, SLOW_SECONDS)
 
     def __init__(
         self,
@@ -213,6 +225,8 @@ class TriggerRuntime:
             collect = slot is not None and slot != self._last_data_poll
             if scheduled:
                 work = bool(dependencies) and (collect or self._dirty)
+            if scheduled and not collect and dependencies.intersection(LABELS):
+                self._recover_sources(config, now, dependencies)
             # Do not create durable execution rows for empty/future-only polls.
             if work:
                 with self._lock:
@@ -481,12 +495,76 @@ class TriggerRuntime:
             if not path.startswith("quotes.")
         }
 
+    def _last_collection(self):
+        with self.execution.store.connection() as db:
+            return last_collection(db)
+
+    def _recover_sources(self, config, now, dependencies):
+        """Resume a failed event scan from its receipt, including after restart."""
+        from .facts import LOCAL_ZONE
+        from .snapshots import load_report_snapshot
+
+        row = self._last_collection()
+        if not row or not row["finished"]:
+            return
+        failed = row["status"] in {"partial", "failed", "unknown"}
+        if not failed and (row["status"] != "succeeded" or PAYMENT not in dependencies):
+            return
+        parent = row["payload"]
+        attempt = parent.get("source_recovery", 0)
+        if not 0 <= attempt < len(self.RECOVERY_DELAYS):
+            return
+        if now.timestamp() - row["finished"] < self.RECOVERY_DELAYS[attempt]:
+            return
+        original = parent.get("sample_time", row["created"])
+        if datetime.fromtimestamp(original, LOCAL_ZONE).date() != now.astimezone(
+            LOCAL_ZONE
+        ).date():
+            return
+        slow = {p for p in dependencies if not p.startswith("quotes.")}
+        if sorted(slow) != parent["dependencies"]:
+            return
+        if not failed and not missing_payments(
+            self.store, config, now, self._payment_session or {},
+            timedelta(seconds=self.SOURCE_TIMEOUT_SECONDS),
+        ):
+            return
+        session = load_report_snapshot(config)
+        key = self._facts_key(slow, config, session)
+        if parent["key"] != key:
+            return
+        payload = {
+            **parent,
+            "source_recovery": attempt + 1,
+            "parent_seq": row["seq"],
+            "sample_time": original,
+        }
+        self._refresh_pending = self.execution.submit(
+            "triggers.refresh", payload,
+            request_id=f"source_recovery:{row['seq']}", source="trigger_sources",
+        )
+
+    def _current_recovery(self, payload):
+        from .facts import LOCAL_ZONE
+
+        latest = self._last_collection()
+        return bool(
+            latest
+            and latest["payload"] == payload
+            and latest["status"] == "running"
+            and datetime.fromtimestamp(payload["sample_time"], LOCAL_ZONE).date()
+            == self.clock().astimezone(LOCAL_ZONE).date()
+        )
+
     def _refresh_slow(self, payload, ctx):
         from .snapshots import load_report_snapshot
 
         # A manual source check uses the real worker and receipt, never quote
         # collection, action evaluation, or replacement of a scheduled sample.
         recheck = payload.get("source_recheck") is True
+        recovering = bool(payload.get("source_recovery")) and not recheck
+        fresh = recheck or recovering
+        admitted = 0
         try:
             if ctx.cancel_event.is_set():
                 return RunResult("skipped", "trigger_refresh_cancelled")
@@ -495,7 +573,9 @@ class TriggerRuntime:
                 raise ValueError("trigger runtime database path changed")
             session = load_report_snapshot(config)
             dependencies = set(payload["dependencies"])
-            if recheck and (
+            if recovering and not self._current_recovery(payload):
+                return RunResult("skipped", "trigger_recovery_superseded")
+            if fresh and (
                 not dependencies or dependencies != self._active_slow_dependencies()
             ):
                 return RunResult("skipped", "trigger_dependencies_changed")
@@ -511,30 +591,49 @@ class TriggerRuntime:
                 # Allow one slow refresh interval, inside the job timeout.
                 budget_seconds=self.SLOW_SECONDS if DISCLOSURES in dependencies else 120,
                 cancelled=ctx.cancel_event.is_set,
-                **({"source_recheck": True} if recheck else {}),
+                **({"source_recheck": True} if fresh else {}),
             )
             if ctx.cancel_event.is_set():
                 return RunResult("skipped", "trigger_refresh_cancelled")
-            if recheck:
+            if fresh:
                 current = self.config_provider()
+                if runtime_path(current).resolve() != self.execution.store.path.resolve():
+                    return RunResult("skipped", "database_changed")
                 if dependencies != self._active_slow_dependencies() or (
                     self._facts_key(dependencies, current, load_report_snapshot(current))
                     != payload["key"]
                 ):
                     return RunResult("skipped", "trigger_snapshot_changed")
-            else:
+            if recovering:
+                if not self._current_recovery(payload):
+                    return RunResult("skipped", "trigger_recovery_superseded")
+                with self._lock:
+                    self._slow_key, self._slow_at = payload["key"], self.clock()
+            if not recheck:
                 with self._lock:
                     if self._slow_key != payload["key"]:
                         return RunResult("skipped", "trigger_dependencies_changed")
                     self._slow_snapshot = snapshot
                     self._slow_loaded_key = payload["key"]
             checks = source_checks(dependencies, snapshot)
+            if recovering:
+                # Reuse occurrence admission and report routing. Do not retry a
+                # delivery, run a price condition or invent a missed past date.
+                actions = self.evaluator.evaluate(
+                    snapshot, now=self.clock(), event_paths=set(checks),
+                    check_prices=False,
+                )
+                admitted = len(actions)
+                if actions:
+                    self._submit_pending(current)
             degraded = any(c["status"] != "available" for c in checks.values())
             return RunResult(
                 "partial" if degraded else "succeeded",
                 "trigger_sources_incomplete" if degraded else "trigger_sources_refreshed",
                 artifacts={
                     "source_checks": checks,
+                    **({"source_recovery": payload["source_recovery"],
+                        "actions_admitted": admitted} if recovering else {}),
                     **(
                         {
                             "announcement_coverage": {
@@ -874,6 +973,10 @@ class TriggerRuntime:
                 self._payment_session = {
                     "dividend_schedule": load_report_snapshot(config).get("dividend_schedule")
                 }
+            result["missing_disclosure_reports"] = missing_disclosures(
+                self.store, self.clock(), self._slow_snapshot,
+                timedelta(seconds=self.SOURCE_TIMEOUT_SECONDS),
+            )
             result["missing_payment_reports"] = len(
                 missing_payments(
                     self.store, config, self.clock(), self._payment_session,

@@ -24,13 +24,14 @@ def illustrate_fund(view: dict) -> None:
     view["title"] = view["identity"]["name"]
     view["template_version"] = FUND_TEMPLATE
     view["unvalued"] = False
+    unit = f["unit"].replace("/trust_unit", "/信托单位")
     q = f["quality"]
     view["panels"] = [
-        dict(
-            key="overview",
-            unit=f["unit"],
-            price=str(f["price"]),
-            basis={
+        {
+            "key": "overview",
+            "unit": unit,
+            "price": str(f["price"]),
+            "basis": {
                 "etf_index": "跟踪指数现金流",
                 "etf_holdings": "持仓穿透",
                 "partial_holdings": "部分持仓穿透",
@@ -38,9 +39,9 @@ def illustrate_fund(view: dict) -> None:
                 "lifecycle_distributions": "生命周期分派",
                 "sg_reit_dpu_nav": "单位分派与净资产",
             }.get(f["valuation_basis"], f["valuation_basis"]),
-            period=f"报价 {f['quote_as_of']}　 · 　依据日 {f['as_of']}",
-            explanation=f["meaning"],
-            warning="　".join(
+            "period": f"报价 {f['quote_as_of']}　 · 　依据日 {f['as_of']}",
+            "explanation": f["meaning"],
+            "warning": "　".join(
                 filter(
                     None,
                     [
@@ -50,12 +51,12 @@ def illustrate_fund(view: dict) -> None:
                     ],
                 )
             ),
-        )
+        }
     ]
     for key, title, series, names, note in (
         (
             "scenario",
-            "三档对照",
+            "三档估值与折现率",
             f["scenarios"],
             {"low": "低", "base": "中", "high": "高"},
             {
@@ -66,7 +67,7 @@ def illustrate_fund(view: dict) -> None:
         ),
         (
             "hurdles",
-            "折现率与对应值",
+            "不同折现率下的每份价值",
             f["hurdles"],
             {"sell": "卖出", "buy": "买入", "sensitivity": "敏感性"},
             "按原版门槛逐档展示，不在档位之间插值。",
@@ -77,16 +78,16 @@ def illustrate_fund(view: dict) -> None:
             for k, label in names.items()
         ]
         view["panels"].append(
-            dict(
-                key=key,
-                title=title,
-                series=rows,
-                unit=f["unit"],
-                period=f["quote_as_of"],
-                reference=f["price"],
-                explanation=note,
-                decimals=6,
-            )
+            {
+                "key": key,
+                "title": title,
+                "series": rows,
+                "unit": unit,
+                "period": f["quote_as_of"],
+                "reference": f["price"],
+                "explanation": "虚线为市场报价。" + note,
+                "decimals": 6,
+            }
         )
 
 
@@ -150,13 +151,23 @@ def html(view: dict, folder: Path) -> str:
     if view.get("override"):
         grade = "用户假设　" + view["title"].rsplit(" · ", 1)[-1] + "。 " + grade
     lead = [t.lstrip("> ") for t in lines if t.startswith(">")]
-    opening = (
-        lead[:1]
-        if fund
-        else [t for t in lead[:2] if t.startswith(("**结论先行", "终值", "模型"))]
-    )
-    if view["unvalued"] or not opening or sum(map(len, opening)) > 330:
-        opening = [overview["explanation"]]
+    # Lead with the same published quote-currency comparison as the preview.
+    # The producer's full conclusion is retained in its original section below.
+    opening = [overview["explanation"]]
+    if fund:
+        base = fund["scenarios"]["base"]
+        opening = [
+            (
+                f"**基准情景**　按 {rate(base['rate'])} 折现，对应价值 "
+                f"{base['price']:.6f} {overview['unit']}。"
+            )
+        ]
+        if lead and len(lead[0]) <= 230:
+            opening.append(lead[0])
+    elif not view["unvalued"]:
+        opening.extend(
+            t for t in lead[:2] if t.startswith(("终值", "模型")) and len(t) <= 140
+        )
     lead_html = "".join(f"<p>{inline(t)}</p>" for t in opening)
     number_figure = 0
 
@@ -166,19 +177,19 @@ def html(view: dict, folder: Path) -> str:
         if not panel or not panel.get("series"):
             return ""
         number_figure += 1
-        return _figure(panel, folder, number_figure)
+        return _figure({**panel, "symbol": symbol}, folder, number_figure)
 
     main_chart = insert("scenario")
     points = roe_series(lines)
     if points:
-        panels["annual"] = dict(
-            key="annual",
-            title="历史净资产收益率",
-            unit="ROE · %",
-            period=f"{points[0][0]} – {points[-1][0]}",
-            series=points,
-            explanation="按原报告逐年披露值列示。",
-        )
+        panels["annual"] = {
+            "key": "annual",
+            "title": "历史净资产收益率",
+            "unit": "ROE · %",
+            "period": f"{points[0][0]} – {points[-1][0]}",
+            "series": points,
+            "explanation": "按原报告逐年披露值列示。",
+        }
 
     def illustrate(text: str) -> str:
         for pattern, key in (
@@ -186,10 +197,10 @@ def html(view: dict, folder: Path) -> str:
             ("当前估值与股东回报|可比性差异", "peers"),
             ("七年增长与回报|股东回报拆解", "returns"),
             ("基准情景.*预测|期末终值", "bridge"),
-            ("Hurdle 估值|三情景（|三档估值", "hurdles"),
+            (r"(?:Hurdle|折现率)\s*估值|三情景（|三档估值", "hurdles"),
             ("当前市价隐含|模型失效条件", "sensitivity"),
         ):
-            if re.search(pattern, text, re.I):
+            if re.search(pattern, text, re.IGNORECASE):
                 return insert(key)
         return ""
 
@@ -197,21 +208,26 @@ def html(view: dict, folder: Path) -> str:
     if fund:
         levels = fund["hurdles"]
         focus = (
-            '<div class="focus"><b>各档对应值</b>'
+            '<div class="focus"><b>折现率与对应值</b>'
             + "　 /　".join(
-                f"{rate(levels[k]['rate'])}　{levels[k]['price']:.6f} {escape(fund['unit'])}"
+                f"{rate(levels[k]['rate'])}　{levels[k]['price']:.6f}"
                 for k in ("sell", "buy", "sensitivity")
             )
-            + "</div>"
+            + f"　{escape(overview['unit'])}</div>"
         )
     elif not view["unvalued"]:
-        risks = [s for s in lines if re.match(r"^[123]\. \*\*.+?\*\*：", s)]
-        if risks and sum(map(len, risks[:3])) < 200:
-            focus = (
-                '<div class="focus"><b>主要风险</b>'
-                + "　".join(inline(t[3:]) for t in risks[:3])
-                + "</div>"
+        topics = overview.get("risk_topics", [])[:3]
+        reporting = overview.get("reporting_currency")
+        highlights = []
+        if reporting and reporting != view["currency"]:
+            highlights.append(
+                f"<b>币种口径</b>财务报表使用 {escape(reporting)}，"
+                f"报价和上图情景估值使用 {escape(view['currency'])}。"
             )
+        if topics and sum(map(len, topics)) <= 72:
+            highlights.append("<b>主要风险</b>" + "　 /　".join(map(escape, topics)))
+        if highlights:
+            focus = '<div class="focus">' + "<br>".join(highlights) + "</div>"
     body, titles = article(lines, illustrate)
     visuals = "".join(insert(key) for key in list(panels))
     if visuals:
@@ -250,7 +266,7 @@ def html(view: dict, folder: Path) -> str:
         opening=lead_html,
         chart=main_chart,
         focus=focus,
-        contents=_index(titles),
+        contents=_index(titles) if titles else "",
         body=body,
         appendix='<div class="appendix"><h2>附录　数据口径与局限</h2>'
         + "".join(appendix)

@@ -539,3 +539,88 @@ def test_missed_daily_is_independent_of_evaluator_and_clears_only_on_enqueue(pro
         assert tr.health()["missing_payment_reports"] == 0
     action, = tr.store.actions("alice")
     assert ex.store.get(action["run_id"])["job_id"] == "reports.daily"
+
+
+def test_automatic_source_recovery_after_restart_deduplicates(profile, monkeypatch):
+    from src.triggers import snapshots
+
+    profile["scheduler"] = {"data_collection_mode": "three_daily"}
+    monkeypatch.setattr(snapshots, "load_report_snapshot", lambda _: {})
+    tr, ex = payment_trigger(profile)
+    ex.store.owner_started("fixture")
+    payload = {"dependencies": [PAYMENT], "key": tr._facts_key({PAYMENT}, profile, {})}
+    run = ex.submit("triggers.refresh", payload, source="trigger_sources")
+    claim = ex.store.claim("fixture", "trigger_sources", ["triggers.refresh"])
+    failure = RunResult("partial", "trigger_sources_incomplete")
+    assert ex.store.finish(run, claim["claim_token"], failure)
+    with ex.store.connection() as db:
+        db.execute(
+            "UPDATE execution_runs SET finished=?,created=? WHERE id=?",
+            (NOW.timestamp(), NOW.timestamp(), run),
+        )
+    snapshot = FactSnapshot(as_of=NOW, observed_at=NOW,
+                            wildcard_symbols=tuple(profile["stocks"]))
+    snapshot.facts[PAYMENT] = FactValue(
+        value={"events": [{"code": "601088", "ex_date": "2026-10-20",
+                            "payment_date": "2026-11-02", "source": "announcement",
+                            "observed_at": NOW.isoformat()}]},
+        status="available", observed_at=NOW,
+    )
+    # No in-memory pending job or original snapshot is needed.
+    tr.fact_loader = Mock(return_value=snapshot)
+    tr._recover_sources(profile, NOW, {PAYMENT})
+    assert tr._refresh_pending is None
+    now = NOW + timedelta(seconds=tr.POLL_SECONDS)
+    tr.clock = lambda: now
+    tr._recover_sources(profile, now, {PAYMENT})
+    tr._recover_sources(profile, now, {PAYMENT})
+    assert ex.store.count_pending("triggers.refresh") == 1
+    claim = ex.store.claim("fixture", "trigger_sources", ["triggers.refresh"])
+    ctx = SimpleNamespace(cancel_event=threading.Event(), run_id=claim["id"])
+    result = tr._refresh_slow(claim["payload"], ctx)
+    assert result.status == "succeeded"
+    assert result.artifacts["source_recovery"] == 1
+    assert result.artifacts["actions_admitted"] == 1
+    assert tr.fact_loader.call_args.kwargs["source_recheck"]
+    assert ex.store.finish(claim["id"], claim["claim_token"], result)
+    assert len(tr.store.actions("alice")) == 1
+    assert ex.store.count_pending("reports.daily") == 1
+    assert tr._refresh_slow(claim["payload"], ctx).status == "skipped"
+    assert ex.store.count_pending("reports.daily") == 1
+
+
+def test_source_recovery_budget_and_calendar_boundaries(profile, monkeypatch):
+    from src.triggers import snapshots
+
+    monkeypatch.setattr(snapshots, "load_report_snapshot", lambda _: {})
+    tr, ex = payment_trigger(profile)
+    payload = {"dependencies": [PAYMENT], "key": tr._facts_key({PAYMENT}, profile, {})}
+    row = {"seq": 11, "status": "failed", "created": NOW.timestamp(),
+           "finished": NOW.timestamp(), "payload": payload}
+    tr._last_collection = lambda: row
+    tr._recover_sources(profile, NOW + timedelta(days=1), {PAYMENT})
+    tr._recover_sources(profile, NOW + timedelta(minutes=6), {DISCLOSURES})
+    payload["source_recovery"] = len(tr.RECOVERY_DELAYS)
+    tr._recover_sources(profile, NOW + timedelta(minutes=6), {PAYMENT})
+    assert ex.store.count_pending("triggers.refresh") == 0
+
+
+def test_overdue_disclosure_requires_a_linked_job(profile):
+    tr, ex = make_runtime(profile)
+    tr.store.create(
+        "alice", {"event": {"kind": "announcement.q3_report"},
+                  "actions": [{"kind": "brief", "payload": {"chat_id": "chat-a"}}]},
+        "q3", now=NOW - timedelta(days=1),
+    )
+    event = {"kind": "announcement.q3_report", "symbol": "601088",
+             "published_at": (NOW - timedelta(minutes=15)).isoformat(),
+             "id": "quarterly", "report_period": "2026Q3"}
+    snapshot = FactSnapshot(as_of=NOW, observed_at=NOW, events=[event])
+    tr.started = True
+    tr._slow_snapshot = snapshot
+    assert tr.health()["missing_disclosure_reports"] == 1
+    tr.evaluator.evaluate(snapshot, NOW)
+    assert tr.health()["missing_disclosure_reports"] == 1
+    tr._submit_pending(profile)
+    assert ex.store.count_pending("reports.brief") == 1
+    assert tr.health()["missing_disclosure_reports"] == 0

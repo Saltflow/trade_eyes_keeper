@@ -150,7 +150,10 @@ def build_view(
     source = next((c for c in e["caveats"] if c.get("code") == "US_CLOSE"), None)
     if source and not refused:
         bridge = (driver.get("projections") or {}).get("base", {}).get("bridge") or {}
-        if driver["profile"] == "statement" and bridge.get("revenue_growth") is not None:
+        if (
+            driver["profile"] == "statement"
+            and bridge.get("revenue_growth") is not None
+        ):
             warning += (
                 f" 基准情景假设收入增速过渡至 {number(bridge['revenue_growth'], True)}，"
                 "这一假设会影响终值，并非公司指引。"
@@ -167,7 +170,9 @@ def build_view(
         else None
     )
     headline = (
-        f"报价{compare}基准情景 {rate(default)} 对应值 {number(level)}，基准各档为 {span}。"
+        f"按 {rate(default)} 的要求年回报率折现，基准情景对应 {number(level)} {unit}，"
+        f"市场报价{compare}该值。"
+        + (f"基准情景各折现率对应 {span} {unit}。" if len(base) > 1 else "")
         if compare
         else "无法估值，仅供资料查阅。"
         if refused
@@ -204,6 +209,12 @@ def build_view(
         + basis,
         price=number(e["price"]),
         warning=warning,
+        risk_topics=[
+            risk.split("**", 2)[1]
+            for risk in s["risks"]
+            if risk.startswith("**") and "**：" in risk
+        ],
+        reporting_currency=s["financial_currency"],
     )
     gap = "无法估值，未提供可比较的模型结果。" if refused else ""
     dots = [
@@ -213,11 +224,11 @@ def build_view(
     ]
     panel(
         "scenario",
-        f"三情景对照 · {rate(default)}",
+        f"情景估值 · 折现率 {rate(default)}",
         unit,
         quote,
         "E.stock.scenarios E.hurdles.buy E.price",
-        "虚线为同日市价。情景按模型角色排列，点位只取模型默认买入档。"
+        "虚线为同日市价。各点均采用模型买入档的折现率，差异来自情景假设。"
         if dots
         else "没有可比较的默认档价格。",
         points=dots,
@@ -233,11 +244,11 @@ def build_view(
     ]
     panel(
         "hurdles",
-        "要求年回报率与报价",
+        "不同要求年回报率下的每股价值",
         unit,
         quote,
         "E.hurdles E.stock.scenarios.*.hurdle_prices_quote E.price",
-        "买入、卖出及敏感性均为模型定义。虚线为报价，空档不插值。"
+        "同一情景内仅改变折现率。虚线为市场报价，未披露的档位不插值。"
         if scenarios
         else "模型未给出可比价格。",
         ["情景", *labels] if scenarios else [],
@@ -348,7 +359,10 @@ def build_view(
     )
     bridge_note = f"现金流口径 {mode.get('cash_flow_basis') or MISSING} · 终值模式 {terminal or MISSING}。"
     if waterfall:
-        bridge_note += f"基准 {rate(composition['rate'])} 分项已核对。主值 {composition['reported_total']}，差额 {composition['difference']}，原包容差 {composition['tolerance']}。"
+        bridge_note += (
+            f"基准情景按 {rate(composition['rate'])} 折现，"
+            f"报告值为 {number(composition['reported_total'])} {fin}。"
+        )
     elif flows:
         bridge_note += "图列逐年每股股息，金额尚未折现。"
     else:

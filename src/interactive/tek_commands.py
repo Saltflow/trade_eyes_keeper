@@ -13,6 +13,7 @@ HELP = """TEK 私聊
 /tek 延迟　查看近 24 小时助手响应
 /tek 研究　查看主动研究订阅
 /tek 订阅 601318　预览新财报触发研究
+/tek 订阅 601318 财报 重大公告 估值变化　任选一项或多项，确认后替换原范围
 /tek 停止 601318　停止研究该标的
 仅跟踪监控池内的沪深、港股和美股公司。"""
 
@@ -66,8 +67,10 @@ def reply(app, chat: str, owner: str, text: str) -> str:
         return watch.describe(chat, owner)
     if len(args) == 2 and args[0] == "停止":
         return watch.remove(chat, owner, args[1])
-    if len(args) == 2 and args[0] == "订阅":
-        return watch.propose(chat, owner, args[1])
+    if len(args) >= 2 and args[0] == "订阅":
+        if len(args) == 2:
+            return watch.propose(chat, owner, args[1])
+        return watch.propose(chat, owner, args[1], " ".join(args[2:]))
     if len(args) == 3 and args[0] == "确认订阅":
         from .ingress import ingress_valuation_digest
         from .valuation_confirmation import HIDDEN, digest

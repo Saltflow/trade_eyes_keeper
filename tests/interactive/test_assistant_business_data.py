@@ -324,3 +324,51 @@ def test_body_search_records_real_citation_ranges(business_bot):
     citation = f"{row['path']}:L{row['start_line']}-L{row['end_line']}"
     assert not bot._citation_errors(citation)
     assert bot._turn_context.current["sources"]
+
+
+def test_direct_official_check_and_calendar_fallback(business_bot, monkeypatch):
+    from src.interactive.assistant import dividend_calendar, official_lookup
+
+    bot = business_bot()
+    monkeypatch.setattr(dividend_calendar, "_fetch", lambda *args: ([], False))
+
+    def provider(self, codes, start, end, **kwargs):
+        assert codes == ["01339"] and kwargs["source_recheck"]
+        return {"01339": {
+            "source": "hkex", "available": True, "coverage_start": start,
+            "coverage_end": end, "items": [
+                {"date": end, "stock_code": "01339", "title": "股息公告 Dividend",
+                 "url": "https://www.hkexnews.hk/test.pdf"},
+                {"date": end, "stock_code": "01339", "title": "第三季度报告",
+                 "url": "https://hkexnews.hk.other.invalid/abc.pdf"},
+            ],
+        }}
+
+    monkeypatch.setattr(official_lookup.AnnouncementFetcher,
+                        "fetch_announcements_status", provider)
+    for i, text in enumerate(("01339有没有最新公告", "01339最近要派息吗", "01339三季报披露了吗")):
+        bot.handle("chat", "owner", text, "lookup-" + str(i))
+        body = bot.send_message.call_args.args[1]
+        assert "港交所" in body and "other.invalid" not in body
+        assert ("第三季度报告" in body) == (i != 1)
+        assert ("hkexnews.hk/test.pdf" in body) == (i != 2)
+        assert ("暂不能断定" in body) == (i == 1)
+    bot.harness.run.assert_not_called()
+    assert not bot.trigger_store.list("owner")
+    with pytest.raises(ValueError):
+        bot.call_tool("chat", "owner", "data_read", {"data_id": "official:all:NVDA"})
+
+
+def test_recheck_scopes_and_source_error(monkeypatch):
+    from src.interactive.assistant import official_lookup as official
+
+    cfg = {"stocks": ["NVDA", "09999", "C38U-SI"]}
+    assert official.query("你确定？", "NVDA 最新公告", cfg, {}) == "official:all:NVDA"
+    assert official.query("C38U.SI 最近派息吗", "", cfg, {}) == "dividend:upcoming:C38U-SI"
+    for text in ("NVDA 公告提醒我", "NVDA 09999 公告", "NVDA估值", "别查09999公告"):
+        assert official.query(text, "", cfg, {}) is None
+    monkeypatch.setattr(official.AnnouncementFetcher, "fetch_announcements_status",
+                        Mock(side_effect=TimeoutError("secret")))
+    reply = official.lookup(cfg, "09999", datetime.now(timezone.utc), lambda: False)
+    text = official.render(official.select(reply, "all"))
+    assert "未取得完整" in text and "secret" not in text

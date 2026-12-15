@@ -998,6 +998,15 @@ class FeishuAssistant:
                         "scope": "authenticated_owner_chat",
                     }
                 )
+            if domain == "announcements":
+                from ...triggers.facts import monitored_symbols
+
+                for code in monitored_symbols(self._runtime_config()):
+                    if options.get("code") and options["code"].upper().replace(".", "-") != code:
+                        continue
+                    items.append({"data_id": "official:all:" + code,
+                                  "domain": domain, "title": code + " 最新官方公告目录",
+                                  "format": "json", "source": "official", "readable": True})
             if domain in (None, "dividends"):
                 items.append({
                     "data_id": "dividend:upcoming",
@@ -1074,7 +1083,30 @@ class FeishuAssistant:
                 + ["执行记录每类最多1000条。"],
             }
 
+        def official(config, code, topic):
+            from datetime import datetime
+
+            from . import official_lookup
+            from .dividend_calendar import ZONE
+
+            cache = context.setdefault("official_reads", {})
+            if code not in cache:
+                cache[code] = official_lookup.lookup(
+                    config, code, datetime.now(ZONE), self._stop.is_set
+                )
+            return official_lookup.select(cache[code], topic)
+
         def private_read(data_id, **options):
+            if data_id.startswith("official:"):
+                from .official_lookup import preview as directory_preview
+
+                _, topic, code = data_id.split(":", 2)
+                evidence = official(self._runtime_config(), code, topic)
+                return {
+                    "data_id": data_id,
+                    "directory": directory_preview(evidence),
+                    **paginate_rows(evidence["items"], **options),
+                }
             if data_id.startswith("report_artifact:"):
                 return self._report_tools_for(chat, sender).read_artifact(data_id, **options)
             if data_id == "personal:status":
@@ -1132,6 +1164,15 @@ class FeishuAssistant:
                     )
                 projected = cache[data_id]
                 if live:
+                    from ...triggers.facts import monitored_symbols
+
+                    if (code and code in monitored_symbols(config)
+                            and not any(r["checked_now"] and r["payment_date"] for r in projected["events"])
+                            and not self._stop.is_set()):
+                        evidence = official(config, code, "cash")
+                        from .official_lookup import preview as directory_preview
+
+                        projected["official"] = directory_preview(evidence)
                     return {
                         "data_id": data_id,
                         "source": "public_calendar",
@@ -1468,9 +1509,18 @@ class FeishuAssistant:
         request = date_query(
             text, previous, snapshot_loader=lambda: self._dividend_inputs()[1]
         )
+        from . import official_lookup
+
+        if (not request and not context.get("attachments")
+                and (official_lookup.QUESTION.search(text)
+                     or official_lookup.TOPIC.search(text)
+                     or official_lookup.FOLLOWUP.fullmatch(text))):
+            request = official_lookup.query(text, previous, *self._dividend_inputs())
         if request and not context.get("attachments"):
             result = self.call_tool(chat, sender, "data_read", {"data_id": request})
-            answer = render(result["upcoming"])
+            answer = (official_lookup.render(result["directory"])
+                      if request.startswith(official_lookup.PREFIX)
+                      else render(result["upcoming"]))
             if self._reply(chat, answer):
                 self._history.pop(key, None)  # Reload the committed turn on follow-up.
             return
