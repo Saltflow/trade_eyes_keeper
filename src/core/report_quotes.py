@@ -208,6 +208,8 @@ def assess_quote(code, quote, as_of):
                 result["quote_reason"] = "缺少最近已完成交易日的收盘报价"
                 return result
             status, reason = "last_close", ""
+            if quote.get("source") == "tencent_half_day_bar":
+                reason = "港股半日市，11:59:59 快照已与当日未复权日线核对，采用日线收盘"
             if quote.get("source") == "tencent_historic_close":
                 reason = (
                     "盘前除息参考价已核对，采用上一交易日未复权收盘"
@@ -231,6 +233,52 @@ def assess_quote(code, quote, as_of):
         quote_status=status, quote_reason=reason, quote_missing_fields=missing
     )
     return result
+
+
+def _hk_half_day_bar(code: str, quote: dict, observed: datetime) -> dict:
+    """Tencent froze both HK feeds at 11:59:59 on 2026-12-24.
+
+    Only the last second of an actual half session warrants this check.
+    Wait out the HK publication window and require the final raw bar.
+    Do not widen the live quote clock or treat a normal lunch as a close.
+    """
+    if (
+        quote.get("stock_code") != code
+        or quote.get("source") != "tencent"
+        or quote.get("no_trade")
+        or detect_market(code) != "hk"
+    ):
+        return quote
+    zone = ZoneInfo(ZONES["hk"])
+    stamp = _clock(quote.get("quote_time")).astimezone(zone)
+    if stamp.strftime("%H:%M:%S") != "11:59:59":
+        return quote
+    cutoff = resolve_market_data_cutoff(
+        code, observed.astimezone(zone).date(), as_of=observed
+    )
+    close = cutoff.session_close
+    grace = timedelta(minutes=TENCENT_CLOSE_PUBLICATION_MINUTES["hk"])
+    if stamp + timedelta(seconds=1) != close or observed < close + grace:
+        return quote
+    from ..data.web_crawler import raw_close_bars
+
+    day = cutoff.effective_end.isoformat()
+    (bar,) = [r for r in raw_close_bars(code) if r[0] == day]
+    fields = ("open", "close", "high", "low")
+    prices = dict(zip(fields, map(positive, bar[1:5]), strict=True))
+    if any(v is None or v != positive(quote.get(k)) for k, v in prices.items()):
+        return quote
+    return dict(
+        prices,
+        stock_code=code,
+        name=quote.get("name"),
+        prev_close=positive(quote.get("prev_close")),
+        source="tencent_half_day_bar",
+        date=day,
+        quote_time=close.isoformat(),
+        snapshot_time=stamp.isoformat(),
+        timestamp_kind="closed_session",
+    )
 
 
 def _preopen_bar(code, quote, observed, config=None):
@@ -329,7 +377,9 @@ def prepare_report_quotes(session, fetch_quote, *, clock=None):
             raw[code] = quote
             if isinstance(quote, dict) and quote.get("source") == "tencent":
                 try:
-                    raw[code] = _preopen_bar(code, quote, _clock(now()), session.config)
+                    at = _clock(now())
+                    quote = _hk_half_day_bar(code, quote, at)
+                    raw[code] = _preopen_bar(code, quote, at, session.config)
                 except (
                     ValueError,
                     TypeError,

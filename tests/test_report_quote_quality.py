@@ -40,6 +40,40 @@ def prevent_live_http(monkeypatch):
 
 
 @pytest.mark.parametrize(
+    "day,stamp,observed,bar,expected",
+    [
+        ("24", "11:59:59", "27T19:00:00", 10, "last_close"),
+        ("24", "11:59:59", "24T12:09:59", 10, "unavailable"),
+        ("24", "11:59:59", "27T19:00:00", 9, "unavailable"),
+        ("24", "11:59:59", "27T19:00:00", None, "unavailable"),
+        ("24", "11:59:58", "27T19:00:00", 10, "unavailable"),
+        ("23", "11:59:59", "23T19:00:00", 10, "unavailable"),
+        ("24", "11:59:59", "28T19:00:00", 10, "unavailable"),
+    ],
+)
+def test_hk_half_day_requires_matching_final_bar(
+    monkeypatch, day, stamp, observed, bar, expected
+):
+    code = "00883"
+    session = SessionContext(session_id="hk-close", config={"stocks": [code]})
+    source = f"2026-12-{day}T{stamp}+08:00"
+    raw = quote(source, stock_code=code, source="tencent")
+    rows = [[source[:10], 9, bar, 11, 8]] if bar else []
+    monkeypatch.setattr("src.data.web_crawler.raw_close_bars", lambda _: rows)
+    fetch = prepare_report_quotes(
+        session, lambda _: raw, clock=lambda: clock(f"2026-12-{observed}+08:00")
+    )
+    current = session.stocks_data[code]
+    assert current.quote_status == expected
+    if expected == "last_close":
+        assert current.close == 10 and "11:59:59" in current.quote_reason
+        assert fetch(code)["snapshot_time"] == source
+        assert fetch(code)["source"] == "tencent_half_day_bar"
+    else:
+        assert current.close is None
+
+
+@pytest.mark.parametrize(
     "code,observed,stamp,expected",
     [
         (
