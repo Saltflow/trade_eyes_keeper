@@ -1,4 +1,4 @@
-"""Authenticated two-message proposals for stock and oil thresholds (Pi §2.3–4)."""
+"""Authenticated two-message proposals for stock, oil and ETF option triggers."""
 
 from __future__ import annotations
 
@@ -241,11 +241,56 @@ def _oil_rule(oil: dict, config: dict, profiles, scope: str) -> dict:
     }
 
 
+def _option_rule(raw: dict) -> dict:
+    from ..triggers.option_watch import condition
+
+    strategy, symbol = raw["strategy"], raw["symbol"]
+    locked = raw.get("locked", 0)
+    single = raw["operation"] == "value"
+    # One standard M contract covers 10,000 units. Never infer units from exposure.
+    needs_units = strategy in {"covered_call", "collar"} or (
+        single and strategy == "protective_put"
+    )
+    if type(locked) is not int or (needs_units and locked < 10_000):
+        raise Rejected(
+            "assumption_ambiguous",
+            message="请明确同标的可锁定份额（单笔保护性认沽为已持有份额），一组至少 10,000 份。",
+        )
+    schema = PREVIEW["properties"]["option"]["properties"]["params"]["properties"]
+    keys = ["fee", "slip"]
+    if single:
+        keys.extend(("method", "first", "last", "markup"))
+    p = {k: schema[k]["default"] for k in keys} | raw["params"]
+    if (
+        any(not math.isfinite(v) for k, v in p.items() if k != "method")
+        or (
+            single
+            and not (
+                type(p["first"]) is type(p["last"]) is int and p["first"] <= p["last"]
+            )
+        )
+        or (not single and p["loss"] >= p["shock"])
+    ):
+        raise Rejected("invalid_request", message="请检查期限、损失上限与到期跌幅。")
+    option = dict(raw, locked=locked, params=p)
+    return {
+        "kind": "option",
+        "identity": {"symbol": symbol, "market": "A", "currency": "CNY"},
+        "condition": condition(option),
+        "option": option,
+        "model_basis": "单笔期望简单年化" if single else "敞口到期压力损失",
+        "snapshot_ref": {},
+        "gaps": [],
+    }
+
+
 def _spec(rule: dict, chat: str) -> dict:
     c = rule["condition"]
     oil = rule.get("kind") == "oil_price"
     label = (
-        f"00883 估值 {rule['series']['benchmark']} ≤ {c['value']} USD/bbl"
+        f"{rule['identity']['symbol']} 期权 {rule['option']['strategy']} · {rule['model_basis']}"
+        if "option" in rule
+        else f"00883 估值 {rule['series']['benchmark']} ≤ {c['value']} USD/bbl"
         if oil
         else f"{reference.NOTICE} {rule['identity']['symbol']} {c['scenario']} {c['rate']:.0%}"
         if "rate" in c
@@ -260,6 +305,7 @@ def _spec(rule: dict, chat: str) -> dict:
             "actions": [{"kind": rule["report"], "payload": {"chat_id": chat}}],
         },
         oil_binding=oil,
+        option_binding="option" in rule,
     )
 
 
@@ -297,8 +343,12 @@ class ValuationTriggers:
             # Reject durations outside the timestamp representation before display.
             if options["valid_days"] > (date.max - now.date()).days:
                 raise Rejected("invalid_request", "parse")
-        if "oil" in args:
-            rule = _oil_rule(args["oil"], config, self.jobs.snapshots.profiles, scope)
+        if "oil" in args or "option" in args:
+            rule = (
+                _option_rule(args["option"])
+                if "option" in args
+                else _oil_rule(args["oil"], config, self.jobs.snapshots.profiles, scope)
+            )
             if action == "renew" and before[0]["consumed"]:
                 raise Rejected(
                     "rule_conflict", message="一次规则已消费，重新监控须明确替换。"
@@ -396,6 +446,9 @@ class ValuationTriggers:
                 )
             if not channels:
                 raise Rejected("audience_unavailable")
+        # A preview has no market collection slot. Only the ordinary TEK
+        # evaluation batch may sample the option book and decide a match.
+        if paths and "option" not in rules[0]:
             snapshot = self.load(
                 paths, config, as_of=now, clock=self.clock, budget_seconds=30
             )
@@ -652,6 +705,8 @@ class ValuationTriggers:
                 continue
             if "expires_at" in new and now >= timestamp(new["expires_at"]):
                 raise Rejected("preview_changed")
+            if "option" in new:
+                continue
             observed, _ = observe(new, snapshot, now)
             if satisfies(new, observed) and not old.get("satisfied"):
                 raise Rejected(
@@ -720,7 +775,7 @@ class ValuationTriggers:
                     self._change(db, owner, number, rule["status"], stamp)
                 item = self.store.get(owner, number, db=db)
             entry = dict(rule, number=number, revision=item["revision"])
-            if rule["status"] == "active":
+            if rule["status"] == "active" and "option" not in rule:
                 item["valuation_binding"] = rule
                 obs, reason = observe(rule, snapshot, now)
                 entry.update(

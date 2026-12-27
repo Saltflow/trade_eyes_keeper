@@ -23,7 +23,8 @@
     "kind": {
       "enum": [
         "stock_price",
-        "oil_price"
+        "oil_price",
+        "option"
       ]
     },
     "lines": {
@@ -137,6 +138,55 @@
         }
       ]
     },
+    "option": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["symbol", "operation", "strategy", "params"],
+      "properties": {
+        "symbol": {"enum": ["510300", "588000"]},
+        "operation": {"enum": ["value", "protect"]},
+        "strategy": {"enum": ["bear_call", "bull_call", "covered_call", "protective_put", "collar", "any"]},
+        "locked": {"type": "integer", "minimum": 0, "description": "用户确认的同标的可锁定份额。单笔保护性认沽填已持有份额。不可由敞口换算。"},
+        "params": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "capital": {"type": "number", "exclusiveMinimum": 0, "description": "价差本金或持有现货时的新增现金上限，元"},
+            "hurdle": {"type": "number", "minimum": 0, "description": "单笔期望简单年化下限，5% 传 0.05"},
+            "first": {"type": "integer", "minimum": 1, "default": 30},
+            "last": {"type": "integer", "minimum": 1, "default": 60},
+            "method": {"enum": ["history", "rv20", "rv60", "pair_max", "three_max"], "default": "three_max"},
+            "markup": {"type": "number", "minimum": 0, "default": 0.2},
+            "exposure": {"type": "number", "exclusiveMinimum": 0},
+            "shock": {"type": "number", "exclusiveMinimum": 0, "maximum": 1},
+            "loss": {"type": "number", "minimum": 0, "exclusiveMaximum": 1},
+            "fee": {"type": "number", "minimum": 0, "default": 2},
+            "slip": {"type": "number", "minimum": 0, "default": 0.0001}
+          }
+        }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "operation": {"const": "value"},
+            "strategy": {"not": {"const": "any"}},
+            "params": {
+              "required": ["capital", "hurdle"],
+              "properties": {"exposure": false, "shock": false, "loss": false}
+            }
+          }
+        },
+        {
+          "properties": {
+            "operation": {"const": "protect"},
+            "params": {
+              "required": ["exposure", "shock", "loss"],
+              "properties": {"capital": false, "hurdle": false, "first": false, "last": false, "method": false, "markup": false}
+            }
+          }
+        }
+      ]
+    },
     "policy": {
       "enum": [
         "once",
@@ -209,6 +259,7 @@
                 "kind": {
                   "const": "stock_price"
                 },
+                "option": false,
                 "oil": false
               },
               "required": [
@@ -220,6 +271,7 @@
                 "kind": {
                   "const": "oil_price"
                 },
+                "option": false,
                 "lines": false,
                 "policy": {
                   "const": "once"
@@ -229,6 +281,14 @@
               "required": [
                 "oil"
               ]
+            },
+            {
+              "properties": {
+                "kind": {"const": "option"},
+                "lines": false,
+                "oil": false
+              },
+              "required": ["option"]
             }
           ]
         }
@@ -246,6 +306,7 @@
         "kind": false,
         "lines": false,
         "oil": false,
+        "option": false,
         "policy": false,
         "cooldown_seconds": false,
         "valid_days": false,

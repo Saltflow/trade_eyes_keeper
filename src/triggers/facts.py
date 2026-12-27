@@ -75,6 +75,8 @@ class FactSnapshot:
     facts: dict[str, FactValue] = field(default_factory=dict)
     events: list[AnnouncementEvent] = field(default_factory=list)
     wildcard_symbols: tuple[str, ...] | None = None
+    # Only authenticated valuation bindings may resolve these rule-specific facts.
+    options: dict[str, FactValue] = field(default_factory=dict)
 
     def resolve(self, path: str) -> FactValue:
         if not safe_path(path):

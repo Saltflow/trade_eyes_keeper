@@ -1,5 +1,9 @@
 # TEK 维护说明
 
+## 2026-12-16 · XBorder 接入按契约和能力校验
+
+无需维护引擎版本或模型指纹白名单。股票、基金和参考估值核对各自的导出契约及同次调用的原件。固定假设另核对能力声明、Schema 摘要和逐期生效证据。新配方记录实际模型指纹，旧配方禁止静默迁移。引擎内容指纹用于实时缓存失效和执行中变更检测。按编号查看有效期内的原报告独立复核已存原件。见[接入设计](../design/pi_xborder_agent.md)。
+
 ## 2026-12-15 · TEK 1.24.1 与 XBorder 1.8.0
 
 从独立仓库 `dsh-xborder` 的 `v1.8.0` 安装引擎。用 `export-capabilities` 核对版本 1.8.0 与模型指纹 `8a22c11f3d9c4784`，保留 1.7.3 历史版本及指纹。A/H 来源回执、基金导出、参考估值沿用原有校验，旧参数不自动改绑。生产切换时按 [部署流程](../deployment.md) 隔离验收，核对主服务报告的发布摘要、实际引擎路径和进程心跳。
@@ -231,3 +235,11 @@
 - 依据设计 §6（Q16、Q24），宿主受理预算 3 秒，工具前台最多等 10 秒，单标的执行预算 300 秒。原消息累计最多 5 只，独立 valuation 队列共享现有 SQLite 租约，最多并行 2 个。受理从工具调用计时，模型、Pi 冷启动和渠道延迟另计。取消解除本请求的订阅，最后一位订阅者撤销才终止计算。
 - `valuation_jobs → valuation_items → execution_runs → valuation_snapshots` 关联消息、任务和发布证据。包位于助手库同级 `valuation/<snapshot_id>/`，来源缓存独立。摘要、股类、币种、交易日、来源、股数依据和情景核验通过后登记收包时刻。复用区间为 UTC 的 [收包时刻, 收包时刻 + 24 小时)，命中不续期。重启未知状态只核验已登记的快照，不自动重算。
 - Windows 实测指定安装包 1.5.1 与 Node 24 Pi 桥。模型回复使用固定输入，未接生产渠道。601318.SS 通过快照读取，BRK-B 因股本证据不足返回 `unvalued`。回归样本 `tests/valuation/fixtures` 从 601318 本机原件裁剪，保留报价精度，来源和报告节选后重算摘要。未验证 Linux 生产运行。
+
+### 2026-12-27 ETF 期权按需联调
+
+- 兼容入口 `python -m src.valuation.bear_call --engine E:/CodeBases/dsh-xborder/engine --python E:/CodeBases/dsh-xborder/.venv/Scripts/python.exe`。默认分别查询 510300、588000。服务端使用配置中的引擎与解释器绝对路径。
+- 单笔查询可加 `--symbol 510300 --operation value --params '{"strategy":"bear_call","capital":25000,"hurdle":0.05,"markup":0.2}'`。支持 bear_call、bull_call、covered_call、protective_put、collar 和现货三策略对照 holdings。保护报价用 `--symbol 588000 --operation protect --locked 0 --params '{"exposure":200000,"shock":0.10,"loss":0.05}'`。锁券默认零，仅能对单一标的指定。不要传旧参数 years。
+- `src.valuation.bear_call.query` 通过 ExportRunner 调用 XBorder，校验请求回显、策略腿、完整报价组、报告日期及状态。可传 expected_end 或 CLI 的 --expected-end 指定预期收盘交易日。不检查产品版本。单笔 no_solution 与资料缺口或执行失败分开处理。保护报价必须检查具体策略行的 tested 和 meets。
+- 单笔和保护报价可加 `--sampling intraday`，不接受过期或隔夜报价。工作台可切换最近收盘或盘中同步盘口。
+- 机器人使用原有 `valuation_trigger_preview` 的 `kind=option` 及原确认流程。TriggerRuntime 在行情采样批次调用 XBorder `options batch`，命中时将冻结的合约、价格与风险摘要传给原有日报或简报。见 [期权监视](../design/option_watch.md)。不新增定时任务和投递动作。

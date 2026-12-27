@@ -19,7 +19,17 @@ _STATUS = {
     "done": "已结束",
 }
 _SCENARIO = {"low": "悲观", "base": "基准", "high": "乐观"}
+_STRATEGY = {
+    "bear_call": "认购熊市价差",
+    "bull_call": "认购牛市价差",
+    "covered_call": "备兑",
+    "protective_put": "保护性认沽",
+    "collar": "领口",
+    "any": "任一可行策略",
+}
+_OPTION = r"期权|备兑|领口|保护性?认沽|认购.{0,6}价差|牛市价差|熊市价差|敞口.{0,10}(?:防跌|保护|跌)"
 INTENT = re.compile(
+    _OPTION + "|"
     r"Brent|布伦特|WTI|BZ=F|CL=F|原油|油价|估值|估价|估算价值|合理价|目标价|内在价值|xborder|valuation|hurdle|"
     r"(?:悲观|乐观|基准)(?:价|线|情景|场景|档|方案|.{0,10}\d+(?:\.\d+)?\s*[%％])|"
     r"要求(?:年)?回报率|(?:low|base|high)\s*\d+\s*[%％]|snapshot_id|估算价格",
@@ -28,7 +38,10 @@ INTENT = re.compile(
 PROMPT = """
 估值价格线是普通触发器的例外。悲观/基准/乐观要求回报率触价通知使用 valuation_get，
 再按已核实快照调用 valuation_trigger_preview，禁止复制估值到普通规则或 report_request。
-ETF、REIT 暂不支持估值挂线，禁止建议可挂或用其他触发器替代。股票参考估值使用 stock_price，每行一个 scenarios 项和原始 rate，禁止传 hurdle。
+ETF、REIT 自身估值不支持挂线。股票参考估值使用 stock_price，每行一个 scenarios 项和原始 rate，禁止传 hurdle。
+510300、588000 的期权机会监视直接用 valuation_trigger_preview，kind=option，不先查基金。option.strategy 分别用 bear_call 认购熊市价差、bull_call 认购牛市价差、covered_call 备兑、protective_put 保护性认沽、collar 领口。
+option.operation=value 是一组单笔机会，params 给 capital 和 hurdle。现货策略先问已持有份额，备兑和领口须确认可锁定份额，填 option.locked。
+protect 是到期敞口保护，params 给 exposure、shock、loss（跌10%最多亏5%为0.1和0.05），不限策略传 any。未确认可锁定份额按零，不得从敞口推算。条件不明先问。沿用 TEK 采样与报告，不下单。
 BRK.B 悲观 9%、基准 7%、乐观 5%。原文要求悲观与基准均为 7% 时必须澄清，不得擅改或只挂基准。
 每条线独立，默认 once、90 天、完整 brief，edge 默认冷却 86400 秒。
 等油价下跌再估 00883 仅用 kind=oil_price，默认建议 Brent / brent (BZ=F)，WTI / wti (CL=F) 可选。
@@ -93,7 +106,7 @@ def schemas() -> list[dict]:
                 PREVIEW_TOOL,
                 PREVIEW,
                 (
-                    "预览股票估值价格线，或油价下跌至阈值后估 00883。基金不支持挂线。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。参考估值逐行传原档 rate，禁止传 hurdle。"
+                    "预览股票估值价格线、油价下跌至阈值后估 00883，或 kind=option 监视 ETF 期权单笔年化或敞口保护。基金自身不支持挂线。Brent 用 brent，WTI 用 wti。low/base/high 分别为悲观/基准/乐观，7% 传 0.07。参考估值逐行传原档 rate，禁止传 hurdle。"
                     "修改、续期、暂停、恢复、删除必须重新预览整组。不传股价、身份或投递地址。"
                 ),
             ),
@@ -196,6 +209,10 @@ def invoke(assistant, chat: str, sender: str, name: str, args: dict) -> dict:
         return _denied("denied")
     if args.get("kind") == "oil_price" and not _oil_authorized(text, args.get("oil")):
         return _denied("assumption_ambiguous")
+    if args.get("kind") == "option" and not (
+        re.search(_OPTION, text) or context.get("valuation_history")
+    ):
+        return _denied("assumption_ambiguous")
     response = service.preview(sender, chat, message, args, original_text=text)
     if response["state"] == "requires_confirmation":
         # Only this host-owned copy may be displayed and activated.
@@ -253,6 +270,38 @@ def confirm_turn(assistant, context: dict) -> None:
     assistant._reply(chat, "\n".join(lines))
 
 
+def option_summary(option: dict) -> str:
+    p = option["params"]
+    k = option["strategy"]
+    headline = f"{option['symbol']} {_STRATEGY[k]}"
+
+    def percent(key: str) -> str:
+        return f"{(Decimal(str(p[key])) * 100).normalize():f}%"
+
+    if option["operation"] == "protect":
+        return (
+            f"{headline} · 敞口 {p['exposure']} 元，可锁定 {option['locked']} 份，"
+            f"到期跌 {percent('shock')} 时损失不超过 {percent('loss')}。"
+            "仅检验该跌幅，不保证最大回撤。"
+        )
+    method = {
+        "history": "长期历史",
+        "rv20": "20 日波动调整",
+        "rv60": "60 日波动调整",
+        "pair_max": "长期与 60 日取较低净收益",
+        "three_max": "长期、20 日与 60 日取最低净收益",
+    }[p["method"]]
+    if k in {"bear_call", "bull_call"}:
+        basis = f"保证金上浮 {percent('markup')}，本金"
+    else:
+        holdings = "已持有" if k == "protective_put" else "可锁定"
+        basis = f"{holdings} {option['locked']} 份，用其中 10,000 份，新增现金上限"
+    return (
+        f"{headline} · 每腿一张，距到期 {p['first']}–{p['last']} 天，"
+        f"{basis} {p['capital']} 元，单笔期望简单年化 ≥ {percent('hurdle')}（{method}）"
+    )
+
+
 def _rule(rule: dict) -> str:
     identity = rule["identity"]
     condition = rule["condition"]
@@ -281,6 +330,14 @@ def _rule(rule: dict) -> str:
     ]
     name = " ".join(identity.get("name", "").split())
     report = "简报" if rule["report"] == "brief" else "日报"
+    if option := rule.get("option"):
+        p = option["params"]
+        return (
+            f"{number}{option_summary(option)}\n"
+            f"每腿每次手续费 {p['fee']} 元，滑点 {p['slip']} 元/份。"
+            f"采样 {interval}，以当批盘口为准。缺报价或深度不足不触发，预览和确认不取行情。\n"
+            f"{policy}，有效 {rule['valid_days']} 天，完整{report}，{status} {rule.get('expires_at', '')}"
+        )
     if "series" in rule:
         s = rule["series"]
         sample = rule.get("last_sample") or {"last": "—", "source_time": ""}

@@ -711,6 +711,9 @@ class RuntimeService:
                     assistant = self._assistant(self.bots["feishu"])
                     if assistant is not None:
                         assistant.trigger_runtime = self.trigger_runtime
+                        self.trigger_runtime.option_runner = getattr(
+                            getattr(assistant, "valuation", None), "runner", None
+                        )
                         assistant.trigger_changed = self.trigger_runtime.kick
                         if self.bot_factory is None and getattr(
                             assistant, "valuation", None

@@ -37,19 +37,19 @@ from .report_builders import (  # noqa: F401
     group_daily_event_rows,
 )
 from .report_policy import (
-    nav_label,
     PRICE_COLORS,
     ROE_ESTIMATE_NOTE,
     format_price,
     format_roe,
     fundamental_rows,
     implied_ke,
+    nav_label,
     price_movement,
     quote_presentation,
     quote_status_summary,
 )
 from .settings import channel_enabled
-from .valuation_context import valuation_html
+from .valuation_context import has_option_hits, valuation_html, valuation_summary
 
 logger = logging.getLogger(__name__)
 
@@ -1109,6 +1109,8 @@ class EmailNotifier(BaseNotifier):
     def _generate_daily_pdf(self, session, stock_data):
         context = render_announcement_context(self.config)
         kwargs = {"context": context} if context.context_text else {}
+        if has_option_hits(self.config):
+            kwargs["valuation"] = valuation_summary(self.config)
         return generate_daily_pdf(
             session, stock_data, get_server_info=self._get_server_info, **kwargs
         )

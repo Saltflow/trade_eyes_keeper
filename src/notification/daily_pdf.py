@@ -139,6 +139,7 @@ def generate_daily_pdf(
     *,
     get_server_info,
     context: AnnouncementContext | None = None,
+    valuation: str = "",
 ) -> bytes | None:
     """生成日报 PDF（xelatex 编译 LaTeX 模板），返回 bytes"""
     import tempfile
@@ -369,6 +370,17 @@ def generate_daily_pdf(
         html = html.replace("\\VAR{events_section}", events_section)
         html = html.replace("\\VAR{table_section}", table_section)
         html = html.replace("\\VAR{fundamental_note}", bt_text)
+        if valuation:
+            title, _, details = valuation.partition("\n\n")
+            section = (
+                r"\section*{\color{navy}" + _esc(title) + "}\n"
+                r"\begingroup\small\raggedright "
+                + _esc(details).replace("\n", r"\par ")
+                + r"\par\endgroup"
+            )
+            html = html.replace(
+                r"\begin{document}", r"\begin{document}" + "\n" + section, 1
+            )
 
         context = (
             context if context is not None else render_announcement_context(config)

@@ -63,13 +63,28 @@ def _oil_lines(hit: dict) -> str:
     return "\n".join(lines)
 
 
+def has_option_hits(config: Mapping) -> bool:
+    binding = config.get("_trigger_context")
+    return isinstance(binding, Mapping) and any(
+        "option_summary" in hit["observed"]
+        for hit in binding.get("valuation_hits") or ()
+    )
+
+
 def valuation_summary(config: Mapping) -> str:
     """Use event prices and clocks, never the later report quote or Pi's reason."""
     binding = config.get("_trigger_context")
     if not isinstance(binding, Mapping) or not binding.get("valuation_hits"):
         return ""
-    oil = any("on_hit" in hit for hit in binding["valuation_hits"])
-    lines = ["油价条件命中 · 估值结果" if oil else "估值价格线命中"]
+    hits = binding["valuation_hits"]
+    titles = []
+    if any("on_hit" in hit for hit in hits):
+        titles.append("油价条件命中 · 估值结果")
+    if any("on_hit" not in h and "option_summary" not in h["observed"] for h in hits):
+        titles.append("估值价格线命中")
+    if has_option_hits(config):
+        titles.append("期权条件命中")
+    lines = [" · ".join(titles)]
     if any(
         hit.get("snapshot_ref", {}).get("reference")
         for hit in binding["valuation_hits"]
@@ -84,6 +99,13 @@ def valuation_summary(config: Mapping) -> str:
         rule = hit["rule_ref"]
         stock = hit["identity"]
         observed = hit["observed"]
+        if "option_summary" in observed:
+            stamp = _source_time(observed["observed_at"], None)
+            lines.append(
+                f"规则 #{rule['number']} · {stock['symbol']} · 报价 {stamp}\n"
+                + " ".join(observed["option_summary"].split())
+            )
+            continue
         condition = hit["condition"]
         scenario = _SCENARIOS[condition["scenario"]]
         reference = hit["snapshot_ref"].get("reference")

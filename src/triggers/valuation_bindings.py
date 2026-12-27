@@ -102,6 +102,10 @@ def observe(rule: dict, snapshot, now: datetime, since=None) -> tuple[dict | Non
     """Return only a verified quote. Unknown must never count as a false edge."""
     condition = rule["condition"]
     path = condition["field"]
+    if "option" in rule:
+        from .option_watch import observation
+
+        return observation(rule, snapshot, now, since)
     fact = getattr(snapshot, "facts", {}).get(path)
     if not isinstance(fact, FactValue) or fact.security != path.split(".")[1]:
         return None, "quote_unavailable"
@@ -146,6 +150,8 @@ def observe(rule: dict, snapshot, now: datetime, since=None) -> tuple[dict | Non
 def satisfies(rule: dict, observation: dict | None) -> bool | None:
     if observation is None:
         return None
+    if "option" in rule:
+        return observation["last"] == 1
     return Decimal(str(observation["last"])) <= Decimal(str(rule["condition"]["value"]))
 
 

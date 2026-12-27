@@ -173,7 +173,9 @@ def clock(value: object) -> str:
     return value
 
 
-def normalize_spec(spec: dict, *, oil_binding: bool = False) -> dict:
+def normalize_spec(
+    spec: dict, *, oil_binding: bool = False, option_binding: bool = False
+) -> dict:
     if not isinstance(spec, dict) or set(spec) - {
         "label",
         "name",
@@ -231,6 +233,10 @@ def normalize_spec(spec: dict, *, oil_binding: bool = False) -> dict:
     result["cooldown_seconds"] = float(cooldown)
     if spec.get("condition") is not None:
         result["condition"] = normalize_condition(spec["condition"])
+        if not option_binding and any(
+            path.startswith("options.") for path in collect_dependencies(result)
+        ):
+            raise ValueError("期权条件仅可通过 valuation_trigger_preview 绑定")
         if not oil_binding and any(
             path.startswith("commodities.") for path in collect_dependencies(result)
         ):

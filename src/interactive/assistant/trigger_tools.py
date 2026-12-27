@@ -986,7 +986,11 @@ class TriggerTools:
             "deleted": "已删除",
         }.get(record["state"], "状态待核实")
         summary = []
-        if "condition" in spec:
+        if option := record.get("valuation_binding", {}).get("option"):
+            from .valuation_trigger_tools import option_summary
+
+            summary.append(option_summary(option))
+        elif "condition" in spec:
             summary.append(condition_summary(spec["condition"]))
         schedule = spec.get("schedule")
         next_label = "条件命中时发送"

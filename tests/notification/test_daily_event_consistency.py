@@ -545,6 +545,8 @@ def test_amount_precision_special_characters_and_legacy_single_link(
 def session():
     frame = pd.DataFrame([{"stock_code": "601088", "stock_name": "中国神华"}])
     return SimpleNamespace(
+        # Keep the Oct 21 announcement inside the report's two-month window.
+        created_at="2026-10-22",
         config={"stocks": ["601088"]},
         stocks_data={"601088": object()},
         errors=[],
@@ -700,6 +702,7 @@ def test_event_rows_keep_finite_missing_amounts_and_safe_links(session):
         session.placements,
         session.get_all_dataframe(),
         session.dividend_events,
+        as_of=session.created_at,
     )
     assert len(rows) == 3
     assert rows[0]["kind"] == "未除权"

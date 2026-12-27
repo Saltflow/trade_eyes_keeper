@@ -383,6 +383,12 @@ class TriggerStore:
                 rule = item.pop("valuation_rule")
                 if rule:
                     item["valuation_binding"] = json.loads(rule)
+                    if (
+                        spent
+                        and "option" in item["valuation_binding"]
+                        and item["valuation_binding"]["policy"] == "once"
+                    ):
+                        item["option_consumed"] = True
                     if spent and "series" in item["valuation_binding"]:
                         item["oil_consumed"] = True
                 items.append(item)

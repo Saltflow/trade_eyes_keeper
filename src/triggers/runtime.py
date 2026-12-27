@@ -73,6 +73,7 @@ class TriggerRuntime:
         self.config_path = config_path
         self.config_provider = config_provider or (lambda: self.config)
         self.fact_loader = fact_loader or load_trigger_facts
+        self.option_runner = None
         self.clock = clock or (lambda: datetime.now(timezone.utc))
         self._lock = threading.RLock()
         self.started = False
@@ -214,7 +215,7 @@ class TriggerRuntime:
                 self._schedule_oil(now, scheduled, slot)
             interval = (
                 self.POLL_SECONDS
-                if any(path.startswith("quotes.") for path in dependencies)
+                if any(path.startswith(("quotes.", "options.")) for path in dependencies)
                 else self.SLOW_SECONDS
             )
             work = bool(dependencies) and (
@@ -399,7 +400,7 @@ class TriggerRuntime:
         session = load_report_snapshot(config)
         self._payment_session = {"dividend_schedule": session.get("dividend_schedule")}
         fast = {path for path in dependencies if path.startswith("quotes.")}
-        slow = dependencies - fast
+        slow = {p for p in dependencies - fast if not p.startswith("options.")}
         key = self._facts_key(slow, config, session)
         if slow and refresh:
             with self._lock:
@@ -436,6 +437,7 @@ class TriggerRuntime:
             else FactSnapshot(as_of=self.clock(), observed_at=self.clock())
         )
         if not refresh:
+            snapshot.options = {}
             snapshot.facts = {
                 k: v for k, v in snapshot.facts.items() if k.startswith("quotes.")
             }
@@ -492,7 +494,7 @@ class TriggerRuntime:
             for item in self.store.active()
             if "series" not in item.get("valuation_binding", {})
             for path in collect_dependencies(item["spec"])
-            if not path.startswith("quotes.")
+            if not path.startswith(("quotes.", "options."))
         }
 
     def _last_collection(self):
@@ -717,6 +719,15 @@ class TriggerRuntime:
                     cancelled=ctx.cancel_event.is_set,
                     refresh=not payload.get("cached_only", False),
                 )
+                if not payload.get("cached_only") and any(
+                    path.startswith("options.") for path in dependencies
+                ):
+                    from .option_watch import collect
+
+                    snapshot.options = collect(
+                        self.store.active(), self.option_runner, self.clock,
+                        ctx.cancel_event.is_set, slot, self.POLL_SECONDS,
+                    )
                 if ctx.cancel_event.is_set():
                     return RunResult("skipped", "trigger_evaluation_cancelled")
                 self.evaluator.evaluate(
