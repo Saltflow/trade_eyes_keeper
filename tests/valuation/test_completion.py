@@ -42,7 +42,7 @@ def app_context(jobs):
     return app, assistant
 
 
-@pytest.mark.parametrize("version", ["1.7.3", "1.8.0"])
+@pytest.mark.parametrize("version", ["1.7.3", "1.8.0", "1.8.1", "2.0.0"])
 def test_quote_receipt_distinguishes_refusal_from_unknown_fields(receipt, version):
     symbol = receipt["symbol"]
     receipt.update(producer_version=version, caveats=[{"code": "AH_SOURCE"}])

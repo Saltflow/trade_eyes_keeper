@@ -1,4 +1,4 @@
-"""XBorder 1.7.1 stock references. A rate identifies one published row only."""
+"""XBorder reference/1. A rate identifies one published row only."""
 
 from __future__ import annotations
 

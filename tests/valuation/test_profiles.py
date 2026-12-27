@@ -20,7 +20,6 @@ from src.valuation.contracts import read_package, read_receipt
 from src.valuation.profiles import (
     EXPORT,
     FIELD,
-    MODEL_VERSION,
     PROFILE,
     SCENARIOS,
     build_profile,
@@ -113,19 +112,32 @@ def test_closed_assumption(bad):
 
 
 @pytest.mark.parametrize(
-    ("version", "model", "other"),
+    ("version", "model"),
     [
-        ("1.7.3", "38afbafaef1a5da5", "1.8.0"),
-        ("1.8.0", "8a22c11f3d9c4784", "1.7.3"),
+        ("1.8.0", "8a22c11f3d9c4784"),
+        ("1.8.1", "8a22c11f3d9c4784"),
+        ("2.0.0", "8a22c11f3d9c4784"),
+        ("1.8.0", "e155ee155ee155ee"),
     ],
 )
-def test_sales_release_keeps_profile_versions_separate(version, model, other):
+def test_capabilities_follow_contract_not_release(runner, monkeypatch, version, model):
     caps = dict(_caps(), producer_version=version, model_version=model)
     verify_capabilities(caps, version)
+    (runner.engine / "xborder/__init__.py").write_text(f'__version__="{version}"')
+    monkeypatch.setattr(runner, "_run", lambda *_: (0, json.dumps(caps).encode()))
+    assert runner.check_capabilities() == model
     with pytest.raises(Rejected, match="profile_unsupported"):
-        verify_capabilities(dict(caps, producer_version=other), other)
+        verify_capabilities(caps, "different")
+    caps["unit"] = "ratio"
     with pytest.raises(Rejected, match="profile_unsupported"):
-        verify_capabilities(dict(caps, unit="ratio"), version)
+        runner.check_capabilities()
+
+
+@pytest.mark.parametrize("field", ["producer_version", "model_version"])
+@pytest.mark.parametrize("invalid", [None, "", "  ", True, 123, []])
+def test_capability_identifiers_are_nonempty_strings(field, invalid):
+    with pytest.raises(Rejected, match="profile_unsupported"):
+        verify_capabilities(dict(_caps(), **{field: invalid}))
 
 
 def test_schema_and_capabilities():
@@ -141,21 +153,12 @@ def test_schema_and_capabilities():
         == 0
     )
     caps = _caps()
-    newer = dict(caps, producer_version="1.7.2", model_version="8a6f6e655d1ef04d")
-    verify_capabilities(newer, "1.7.2")
-    for revision in ("823fd80c68fda2fc", "6abb74baff03a1d3", "9222c0baaacdbd7f"):
-        verify_capabilities(dict(newer, model_version=revision), "1.7.2")
-        with pytest.raises(Rejected, match="profile_unsupported"):
-            verify_capabilities(dict(newer, model_version=revision), "1.6.0")
-    with pytest.raises(Rejected, match="profile_unsupported"):
-        verify_capabilities(dict(newer, model_version="other"), "1.7.2")
-    with pytest.raises(Rejected, match="profile_unsupported"):
-        verify_capabilities(caps, "1.7.2")
     verify_capabilities(caps)
     for key in (
-        "model_version",
-        "unit",
-        "producer_version",
+        "capability_version",
+        "field",
+        "period",
+        "tail_policy",
         "schema_sha256",
         "scenarios",
         "schemas",
@@ -165,6 +168,29 @@ def test_schema_and_capabilities():
     caps["schemas"][PROFILE]["additionalProperties"] = True
     with pytest.raises(Rejected, match="profile_unsupported"):
         verify_capabilities(caps)
+
+
+def test_new_model_can_be_saved_and_audited_without_rebinding(jobs, tmp_path):
+    env, raw, md, receipt = _fixture()
+    model = "e155ee155ee155ee"
+    raw["engine_version"] = "2.0.0"
+    receipt["producer_version"] = env["producer_version"] = raw["engine_version"]
+    bench = raw["workbench"]
+    for data in (
+        env["stock"], env["profile_audit"], raw["profile_audit"], bench["recipe"]
+    ):
+        data["model_version"] = model
+    bench["result_id"] = digest(bench["recipe"])
+    folder = tmp_path / "new-model"
+    _write(folder, env, raw, md)
+    profiles = jobs.snapshots.profiles
+    args = ("owner", "msg", "req", TEXT, "evaluate", build_profile(ARGS))
+    saved = profiles.save(*args, model_version=model)
+    loaded = profiles.load("owner", saved["profile_id"])
+    assert loaded["model_version"] == model
+    assert read_package(folder, receipt, NOW, profile=loaded["requested"])[0] == env
+    with pytest.raises(Rejected, match="profile_mismatch"):
+        profiles.save(*args, model_version="different")
 
 
 @pytest.mark.parametrize(
@@ -365,7 +391,6 @@ def test_refusal(tmp_path):
 
 
 def test_profile_does_not_cross_disclosure_revision(runner, monkeypatch):
-    (runner.engine / "xborder/__init__.py").write_text('__version__="1.7.2"')
     caps = dict(_caps(), producer_version="1.7.2", model_version="6abb74baff03a1d3")
 
     def run(args, *unused):
@@ -381,10 +406,23 @@ def test_profile_does_not_cross_disclosure_revision(runner, monkeypatch):
         )
 
 
+def test_profile_receipt_must_match_advertised_producer(runner, monkeypatch):
+    caps = dict(_caps(), producer_version="2.0.0")
+    receipt = _fixture()[3]
+    responses = iter([caps, receipt])
+    monkeypatch.setattr(
+        runner, "_run", lambda *_: (0, json.dumps(next(responses)).encode())
+    )
+    with pytest.raises(Rejected, match="version_mismatch"):
+        runner.export(
+            "0883.HK", uuid4().hex, False, time.monotonic() + 10, lambda: False,
+            profile=build_profile(ARGS), profile_version=caps["model_version"],
+        )
+
+
 def test_host_only_file_and_failure(runner, monkeypatch):
     with pytest.raises(Rejected, match="profile_unsupported"):
         runner.check_capabilities()
-    (runner.engine / "xborder/__init__.py").write_text('__version__="1.6.0"')
     seen = []
 
     def run(args, *unused):
@@ -423,13 +461,13 @@ def test_host_only_file_and_failure(runner, monkeypatch):
 def test_fixed_roundtrip(jobs, runner, monkeypatch):
     monkeypatch.setattr("src.valuation.snapshots.utcnow", lambda: NOW)
     monkeypatch.setattr("src.valuation.jobs.utcnow", lambda: NOW)
-    # Both fixture exports were produced by the same 1.6.0 model.
-    (runner.engine / "xborder/__init__.py").write_text('__version__="1.6.0"')
+    model = _caps()["model_version"]
     profiles = jobs.snapshots.profiles
 
     def save(message="m", text=TEXT):
         return profiles.save(
-            "owner", message, "req", text, "evaluate", build_profile(ARGS)
+            "owner", message, "req", text, "evaluate", build_profile(ARGS),
+            model_version=model,
         )
 
     saved = save()
@@ -441,7 +479,7 @@ def test_fixed_roundtrip(jobs, runner, monkeypatch):
     exports = []
 
     def export(symbol, snapshot, *unused, profile=None, profile_version=None):
-        assert profile_version == (MODEL_VERSION if profile else None)
+        assert profile_version == (model if profile else None)
         assert symbol == "0883.HK"
         exports.append(profile)
         env, raw, md, receipt = _fixture("v2-50" if profile else "v1")

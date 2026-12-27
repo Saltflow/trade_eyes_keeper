@@ -56,6 +56,16 @@ def test_ambiguous_zero_padding_prompts_without_calculation(owner):
     bot._reply.assert_called_once()
 
 
+def test_dated_report_survives_engine_change_but_live_cache_does_not(owner, now):
+    bot, _, scope, key = owner
+    jobs = bot.valuation
+    original = jobs.runner.fingerprint()
+    (jobs.runner.engine / "xborder/__init__.py").write_text('__version__="2.0.0"')
+    assert jobs.snapshots.by_id(scope, key, jobs.runner.fingerprint(), now) is None
+    jobs.runner.python = jobs.runner.engine / "absent"
+    assert _validate_snapshot(jobs, scope, key)["model_fingerprint"] == original
+
+
 def test_original_package_survives_close_only_for_dated_report(owner, monkeypatch, now):
     bot, _, scope, key = owner
     jobs = bot.valuation

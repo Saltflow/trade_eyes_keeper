@@ -19,7 +19,7 @@ from src.interactive.feishu_handler import handle_feishu_message
 from src.interactive.ingress import DurableIngress
 from src.interactive.valuation_confirmation import TOKEN
 from src.triggers.facts import FactSnapshot, FactValue
-from src.valuation import VERSION, Rejected
+from src.valuation import Rejected
 from src.valuation.contracts import ARTIFACTS, validate_request
 from tests.valuation.fund_fixture import unpack
 from tests.valuation.reference_fixture import copy_reference, receipt_data
@@ -244,6 +244,7 @@ def valuation_bot(make_bot, monkeypatch, real_pi_bridge):
     scope = hashlib.sha256(
         json.dumps(["feishu", "chat", "sender"]).encode()
     ).hexdigest()
+    env = json.loads((folder / "envelope.json").read_bytes())
     bot.valuation.snapshots.publish(
         scope,
         "run",
@@ -252,7 +253,7 @@ def valuation_bot(make_bot, monkeypatch, real_pi_bridge):
         {
             "product": "stock",
             "symbol": "601318.SS",
-            "producer_version": VERSION,
+            "producer_version": env["producer_version"],
             "artifacts": ARTIFACTS,
             "warnings": [],
             "message": None,
@@ -263,7 +264,7 @@ def valuation_bot(make_bot, monkeypatch, real_pi_bridge):
         lambda: None,
     )
     quote = FactValue(
-        value=json.loads((folder / "envelope.json").read_bytes())["price"],
+        value=env["price"],
         status="available",
         as_of=now,
         observed_at=now,
@@ -743,7 +744,7 @@ def test_duplicate_assumption_key_before_pi(monkeypatch):
 
 @pytest.mark.skipif(
     not os.getenv("TEK_P4B_PACKAGE"),
-    reason="opt-in XBorder 1.6.0 engine and real source cache",
+    reason="opt-in XBorder engine and real source cache",
 )
 def test_official_00883(make_bot, real_pi_bridge):
     """Run unmodified export three times. Second owner avoids a hit without --refresh."""

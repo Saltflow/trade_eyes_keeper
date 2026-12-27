@@ -130,6 +130,7 @@ def rig(tmp_path, runner, monkeypatch):
             "explicit",
             "prepare_profile",
             build_profile(ARGS),
+            model_version=_caps()["model_version"],
         )
         r.args["oil"].update(on_hit="fixed_profile", profile_id=saved["profile_id"])
         return saved
@@ -138,8 +139,6 @@ def rig(tmp_path, runner, monkeypatch):
 
     # Exercise the real runner through command construction and receipt parsing.
     # Replace only the external process with P4's two pinned package captures.
-    monkeypatch.setattr(runner, "_verify_installation", lambda: "1.6.0")
-
     def export(command, *_):
         if command == ["export-capabilities"]:
             return 0, json.dumps(_caps()).encode()

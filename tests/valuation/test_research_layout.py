@@ -7,7 +7,6 @@ from unittest.mock import Mock
 
 import pytest
 
-from src.valuation import FUND_VERSION
 from src.valuation.reports import VALIDATOR, scope_for
 from src.valuation.research_text import article, reader_line, roe_series, unpack
 from tests.valuation.fund_fixture import unpack as replay
@@ -92,9 +91,6 @@ def test_illustrated_fund_archive(jobs, monkeypatch, now, symbol):
     now = datetime(2026, 12, 13, 15, tzinfo=timezone.utc)
     for module in ("artifacts", "reports", "jobs", "snapshots"):
         monkeypatch.setattr(f"src.valuation.{module}.utcnow", lambda: now)
-    (jobs.runner.engine / "xborder/__init__.py").write_text(
-        f'__version__ = "{FUND_VERSION}"'
-    )
 
     def export(command, *_):
         receipt = replay(Path(command[3]).parent, symbol)

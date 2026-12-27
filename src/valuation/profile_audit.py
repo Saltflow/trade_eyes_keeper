@@ -6,10 +6,10 @@ from datetime import date, timedelta
 from math import isclose
 from statistics import median
 
-from . import Rejected
-from .profiles import FIELD, PROFILE_MODELS, SCENARIOS, digest
+from . import Rejected, has_identifier
+from .profiles import FIELD, SCENARIOS, digest
 
-# XBorder 1.6.0 export_profile._records and docs/export-profile-v2.md.
+# XBorder export_profile._records and docs/export-profile-v2.md.
 PRICE_RTOL = 1e-14
 # The workbench sums per-share PVs, the engine divides the total by shares.
 # Allow only their rounding difference (P4a independent reconciliation).
@@ -21,7 +21,7 @@ def _check(valid: bool) -> None:
         raise Rejected("override_not_applied")
 
 
-# These are cross-checks against the pinned 1.6.0 drivers.py formulas only.
+# Cross-check the oil profile's published evidence in the export/2 contract.
 # They never set assumptions or supply a missing model value.
 # _level_range uses linear interpolation at P20, median and P80.
 DEFAULT_QUANTILES = (0.20, 0.80)
@@ -84,10 +84,10 @@ def verify_audit(
         panel = raw["industry"]
         years = raw["forecast_years"]
         _check(
-            audit["model_version"]
+            has_identifier(audit["model_version"])
+            and audit["model_version"]
             == env["stock"]["model_version"]
             == recipe["model_version"]
-            in PROFILE_MODELS[env["producer_version"]]
             and recipe["model_id"] == panel["profile"] == model["profile"] == "oil_gas"
             and not panel.get("profile_conflict")
             and model["status"] == "ok"

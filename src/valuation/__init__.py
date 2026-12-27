@@ -2,15 +2,6 @@
 
 from datetime import timedelta
 
-VERSION = "1.5.1"
-PROFILE_VERSION = "1.6.0"
-REFERENCE_VERSION = "1.7.1"
-FUND_VERSION = "1.7.2"
-QUOTE_VERSION = "1.7.3"
-SALES_VERSION = "1.8.0"
-QUOTE_VERSIONS = (QUOTE_VERSION, SALES_VERSION)
-FUND_VERSIONS = (FUND_VERSION, *QUOTE_VERSIONS)
-EXPORT_VERSIONS = (VERSION, PROFILE_VERSION, REFERENCE_VERSION, *FUND_VERSIONS)
 MAX_SYMBOLS = 5
 CONCURRENCY = 2
 ADMISSION_SECONDS = 3
@@ -18,6 +9,11 @@ FOREGROUND_SECONDS = 10
 # Allow slow source retries in the background. The foreground wait stays at 10s.
 TIMEOUT_SECONDS = 600
 REUSE = timedelta(hours=24)
+
+
+def has_identifier(value: object) -> bool:
+    """Producer and model IDs are opaque provenance, independent of the schema."""
+    return isinstance(value, str) and bool(value.strip())
 
 
 class Rejected(ValueError):

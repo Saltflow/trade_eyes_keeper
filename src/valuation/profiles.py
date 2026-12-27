@@ -1,4 +1,4 @@
-"""Pinned XBorder export-capabilities and host-owned immutable requests."""
+"""Validate the advertised export contract and preserve immutable requests."""
 
 from __future__ import annotations
 
@@ -10,35 +10,17 @@ from uuid import uuid4
 
 from jsonschema import Draft202012Validator, FormatChecker
 
-from . import FUND_VERSION, PROFILE_VERSION, QUOTE_VERSION, SALES_VERSION, Rejected
+from . import Rejected, has_identifier
 from .identity import resolve
 
 PROFILE = "xborder.profile/1"
 EXPORT = "xborder.export/2"
-MODEL_VERSION = "f4b0c06a44113ed7"
-# Reviewed Git archives: original, HK_CLOSE, US_CLOSE and holding cash flows.
-# Keep old snapshots readable. Never migrate a saved profile across revisions.
-PROFILE_MODELS = {
-    SALES_VERSION: ("8a22c11f3d9c4784",),  # XBorder v1.8.0, ac7f01b
-    PROFILE_VERSION: (MODEL_VERSION,),
-    QUOTE_VERSION: (
-        "408b93cfd20e7317",
-        "38afbafaef1a5da5",  # disclose the official share receipt budget
-    ),  # 1.7.3 with dated growth inputs and raw closes
-    FUND_VERSION: (
-        "8a6f6e655d1ef04d",
-        "823fd80c68fda2fc",
-        "6abb74baff03a1d3",
-        "9222c0baaacdbd7f",
-    ),
-}
-KNOWN_MODELS = frozenset(m for models in PROFILE_MODELS.values() for m in models)
 SCENARIOS = ("low", "base", "high")
 FIELD = "realized_oil_price_usd_bbl"
 HERE = Path(__file__).parent
 PARAMETERS = json.loads((HERE / "valuation_assumption.json").read_bytes())
 _INPUT = Draft202012Validator(PARAMETERS)
-# XBorder 1.6.0 docs/export-profile-v2.md, 2026-12-13.
+# Frozen request and response schemas from XBorder docs/export-profile-v2.md.
 HASHES = {
     PROFILE: "9e0134c6a5028121c30f589ab351a076efea81541a4e06f877e8b9c2de8b47c9",
     EXPORT: "7114e3aeffdffc1c2cee7199dfd761d63767c4b25e76e887f29cef6fecc6af8f",
@@ -78,12 +60,17 @@ _REQUEST = _validator(PROFILE, "xborder_profile_v1.schema.json")
 EXPORT_VALIDATOR = _validator(EXPORT, "xborder_export_v2.schema.json")
 
 
-def verify_capabilities(caps: dict, version: str = PROFILE_VERSION) -> None:
-    if caps.get("model_version") not in PROFILE_MODELS.get(version, ()):
+def verify_capabilities(caps: dict, version: str | None = None) -> None:
+    producer = caps.get("producer_version")
+    if (
+        not has_identifier(producer)
+        or not has_identifier(caps.get("model_version"))
+        or (version is not None and version != producer)
+    ):
         raise Rejected("profile_unsupported")
     expected = {
         "capability_version": 1,
-        "producer_version": version,
+        "producer_version": producer,
         "profile_schema": PROFILE,
         "export_schema": EXPORT,
         "product": "stock",
@@ -164,9 +151,10 @@ class Profiles:
         text: str,
         op: str,
         profile: dict,
-        model_version: str = MODEL_VERSION,
+        *,
+        model_version: str,
     ) -> dict:
-        if model_version not in KNOWN_MODELS:
+        if not has_identifier(model_version):
             raise Rejected("profile_unsupported")
         body = json.dumps(profile, ensure_ascii=False, allow_nan=False)
         with self.store.connection() as db:
@@ -216,7 +204,7 @@ class Profiles:
         validate_profile(profile, identity["symbol"])
         if (
             digest(profile) != row["hash"]
-            or row["model_version"] not in KNOWN_MODELS
+            or not has_identifier(row["model_version"])
             or row["capability_version"] != 1
         ):
             raise Rejected("profile_mismatch")

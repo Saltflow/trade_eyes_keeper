@@ -41,8 +41,6 @@ def package(tmp_path):
 def item(jobs, monkeypatch, now):
     for module in ("artifacts", "reports"):
         monkeypatch.setattr(f"src.valuation.{module}.utcnow", lambda: now)
-    init = jobs.runner.engine / "xborder/__init__.py"
-    init.write_text('__version__ = "1.7.1"')
     response = jobs.query(SCOPE, "r", {"op": "get", "symbols": ["BRK.B"]}, "m")
     assert response["state"] == "ready", response
     return response["data"]["items"][0]
@@ -54,8 +52,8 @@ def item(jobs, monkeypatch, now):
         ("schema", "xborder.export/1"),
         ("reference", 1),
         ("status", "unvalued"),
-        ("producer_version", "1.6.0"),
-        ("producer_version", "1.7.4"),
+        ("producer_version", " "),
+        ("producer_version", 174),
     ],
 )
 def test_receipt_identity(receipt, field, value):
@@ -63,7 +61,7 @@ def test_receipt_identity(receipt, field, value):
         read_receipt(0, json.dumps({**receipt, field: value}).encode(), "BRK-B")
 
 
-@pytest.mark.parametrize("version", ["1.7.2", "1.7.3", "1.8.0"])
+@pytest.mark.parametrize("version", ["1.6.0", "1.7.4", "1.8.0", "2.0.0"])
 def test_reference_receipt_keeps_engine_binding(receipt, version):
     data = json.dumps(dict(receipt, producer_version=version)).encode()
     assert read_receipt(0, data, "BRK-B", version=version)["reference"] is True

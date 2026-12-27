@@ -15,15 +15,10 @@ from typing import Callable
 
 import psutil
 
-from . import (
-    ADMISSION_SECONDS,
-    EXPORT_VERSIONS,
-    FUND_VERSIONS,
-    Rejected,
-)
+from . import ADMISSION_SECONDS, Rejected
 from .contracts import decode_object, read_receipt
 from .identity import fund_product, resolve
-from .profiles import PROFILE_MODELS, digest, validate_profile, verify_capabilities
+from .profiles import digest, validate_profile, verify_capabilities
 
 
 def check_budget(deadline: float, cancelled: Callable[[], bool]) -> None:
@@ -58,7 +53,7 @@ class ExportRunner:
     def __init__(self, python: Path, engine: Path, root: Path):
         self.python, self.engine, self.root = python, engine, root.resolve()
 
-    def _verify_installation(self) -> str:
+    def _verify_installation(self) -> None:
         source = self.engine / "xborder"
         if not (
             self.engine.is_absolute()
@@ -67,21 +62,12 @@ class ExportRunner:
             and (source / "__main__.py").is_file()
         ):
             raise Rejected("engine_unavailable", "calculation")
-        try:
-            version = (source / "__init__.py").read_text(encoding="utf-8")
-        except (OSError, UnicodeError):
-            raise Rejected("engine_unavailable", "calculation") from None
-        match = re.search(
-            r"""^__version__\s*=\s*["']([^"']+)["']\s*$""", version, re.MULTILINE
-        )
-        if not match or match[1] not in EXPORT_VERSIONS:
-            raise Rejected("version_mismatch")
-        return match[1]
 
     def check_capabilities(self) -> str:
-        version = self._verify_installation()
-        if version not in PROFILE_MODELS:
-            raise Rejected("profile_unsupported")
+        return self._capabilities()["model_version"]
+
+    def _capabilities(self) -> dict:
+        self._verify_installation()
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         rc, stdout = self._run(
             ["export-capabilities"], time.monotonic() + ADMISSION_SECONDS, lambda: False
@@ -90,14 +76,14 @@ class ExportRunner:
             if rc or len(stdout.splitlines()) != 1:
                 raise ValueError
             caps = decode_object(stdout)
-            verify_capabilities(caps, version)
-            return caps["model_version"]
+            verify_capabilities(caps)
+            return caps
         except (ValueError, RecursionError):
             raise Rejected("profile_unsupported") from None
 
     def fingerprint(self) -> str:
         """Include packaged models/data, interpreter and installed dependency versions."""
-        version = self._verify_installation()
+        self._verify_installation()
         source = self.engine / "xborder"
         try:
             digest = hashlib.sha256(self.python.read_bytes())
@@ -116,7 +102,7 @@ class ExportRunner:
             for pattern in ("Lib/site-packages", "lib/python*/site-packages"):
                 for meta in sorted(prefix.glob(pattern + "/*.dist-info/METADATA")):
                     digest.update(meta.parent.name.encode())
-            return version + ":" + digest.hexdigest()
+            return digest.hexdigest()
         except OSError:
             raise Rejected("engine_unavailable", "calculation") from None
 
@@ -138,16 +124,13 @@ class ExportRunner:
             or not re.fullmatch("[0-9a-f]{32}", snapshot_id)
         ):
             raise Rejected("invalid_request", "parse")
-        version = self._verify_installation()
-        if product != "stock" and version not in FUND_VERSIONS:
-            raise Rejected(
-                "product_unsupported",
-                message=f"基金估值支持的 XBorder 版本为{'、'.join(FUND_VERSIONS)}。",
-            )
+        self._verify_installation()
+        producer = None
         if profile is not None:
             validate_profile(profile, symbol)
-            installed = self.check_capabilities()
-            if profile_version is not None and installed != profile_version:
+            caps = self._capabilities()
+            producer = caps["producer_version"]
+            if profile_version is not None and caps["model_version"] != profile_version:
                 raise Rejected("profile_mismatch")
         out = self.root / snapshot_id
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -179,7 +162,7 @@ class ExportRunner:
             rc,
             stdout,
             symbol,
-            version=version,
+            version=producer,
             profile_hash=digest(profile) if profile is not None else None,
         )
 

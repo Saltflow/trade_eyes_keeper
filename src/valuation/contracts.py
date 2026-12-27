@@ -14,17 +14,7 @@ from jsonschema import Draft202012Validator, FormatChecker
 from zoneinfo import ZoneInfo
 
 from ..data.market_calendar import resolve_market_data_cutoff
-from . import (
-    EXPORT_VERSIONS,
-    FUND_VERSIONS,
-    MAX_SYMBOLS,
-    QUOTE_VERSIONS,
-    REFERENCE_VERSION,
-    Rejected,
-    funds,
-    profiles,
-    reference,
-)
+from . import MAX_SYMBOLS, Rejected, funds, has_identifier, profiles, reference
 from .identity import fund_product, resolve
 from .profile_audit import verify_audit
 
@@ -193,11 +183,10 @@ def read_receipt(
     try:
         _require(len(stdout.splitlines()) == 1)
         receipt = decode_object(stdout)
-        # XBorder 1.7.3 includes structured source failures on rejected quotes.
+        # Quote refusals contain structured source failures.
         # Do not expose arbitrary provider payloads through the Bot.
         if (
             exit_code == 1
-            and receipt.get("producer_version") in QUOTE_VERSIONS
             and receipt.get("error_code") == "ah_quote_unavailable"
             and receipt.get("status") == "error"
         ):
@@ -212,8 +201,7 @@ def read_receipt(
         has_quotes = not exit_code and "caveats" in receipt
         if has_quotes:
             _require(
-                receipt.get("producer_version") in QUOTE_VERSIONS
-                and isinstance(receipt["caveats"], list)
+                isinstance(receipt["caveats"], list)
                 and receipt["caveats"]
                 and all(
                     isinstance(n, dict) and n.get("code") in ("AH_SOURCE", "AH_SKIP")
@@ -234,7 +222,6 @@ def read_receipt(
                 not exit_code
                 and receipt.get("schema") == reference.SCHEMA
                 and receipt.get("status") == "ok"
-                and receipt.get("producer_version") in (REFERENCE_VERSION, *FUND_VERSIONS)
                 and profile_hash is None
             )
         if profile_hash is not None and not exit_code:
@@ -262,9 +249,7 @@ def read_receipt(
         )
         producer = receipt["producer_version"]
         _require(
-            producer in EXPORT_VERSIONS
-            and (version is None or version == producer)
-            and (profile_hash is None or producer in profiles.PROFILE_MODELS),
+            has_identifier(producer) and (version is None or version == producer),
             "version_mismatch",
         )
         _require(
@@ -361,9 +346,7 @@ def read_receipt(
         _require(receipt["product"] == product, "product_unsupported")
         if product in funds.PRODUCTS:
             _require(resolve(symbol, product)["symbol"] == symbol, "identity_mismatch")
-            _require(
-                producer in FUND_VERSIONS and profile_hash is None, "version_mismatch"
-            )
+            _require(profile_hash is None, "profile_mismatch")
             if receipt["status"] == "unvalued":
                 raise funds.refusal(receipt["warnings"])
             _require(
@@ -430,11 +413,12 @@ def _verify_raw(env: dict, raw: dict) -> None:
             )
         )
     )
+    model = stock.get("model_version")
     _require(
         stock["value_kind"] == raw["charts"]["semantics"]["value_kind"]
         and stock["profile"] == raw["driver_model"]["profile"]
-        and stock.get("model_version")
-        == raw.get("workbench", {}).get("recipe", {}).get("model_version")
+        and (model is None or has_identifier(model))
+        and model == raw.get("workbench", {}).get("recipe", {}).get("model_version")
     )
     for key in ("tsr", "price_return", "dividend_contribution"):
         _require(stock.get(key) == metrics.get(key))
@@ -573,8 +557,8 @@ def _admit(env: dict, raw: dict, now: datetime) -> list[str]:
     return gaps
 
 
-def _check_known_versions(cache: Path, manifest: list) -> None:
-    """XBorder 1.5.1 cache.py keys. Never fetch or enumerate unrelated sources."""
+def _check_cached_sources(cache: Path, manifest: list) -> None:
+    """Compare source hashes without fetching or enumerating unrelated sources."""
     for row in manifest:
         key = (
             row["url"]
@@ -666,7 +650,7 @@ def read_package(
         if is_fund:
             fund = funds.verify(env, raw, markdown, now)
             if cache is not None:
-                _check_known_versions(cache, raw.get("cache_manifest", []))
+                _check_cached_sources(cache, raw.get("cache_manifest", []))
             if report_inputs is not None:
                 report_inputs["fund"] = fund
             gaps = []
@@ -680,7 +664,7 @@ def read_package(
             else:
                 _require("profile_audit" not in raw, "profile_mismatch")
             if cache is not None:
-                _check_known_versions(cache, raw["cache_manifest"])
+                _check_cached_sources(cache, raw["cache_manifest"])
             gaps = _admit(env, raw, now)
         if report_inputs is not None:
             # Share the exact bytes validated above, never reopen a mutable path.

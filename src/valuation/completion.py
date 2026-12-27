@@ -72,7 +72,7 @@ def _summary(item: dict, question: str = "") -> str:
                 "calculation_error": "XBorder 计算失败，未取得有效估值。",
                 "engine_unavailable": "估值服务当前不可用。",
                 "invalid_package": "估值原件校验失败，未发布结果。",
-                "version_mismatch": "估值引擎或原件版本与服务不匹配。",
+                "version_mismatch": "估值过程中的引擎标识或导出契约不一致。",
                 "product_unsupported": "当前模型不支持该证券类型。",
                 "not_valued": "该证券暂不具备出价条件。",
             }.get(code)

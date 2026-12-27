@@ -1,5 +1,6 @@
 """Reduced 2026-12-13 local export. Preserve quote precision, rehash reduced files."""
 
+import hashlib
 import json
 import shutil
 import sys
@@ -9,7 +10,6 @@ from pathlib import Path
 import pytest
 
 from src.core.execution import ExecutionRuntime, ExecutionStore
-from src.valuation import VERSION
 from src.valuation.contracts import ARTIFACTS
 from src.valuation.jobs import ValuationJobs
 from src.valuation.runner import ExportRunner
@@ -24,10 +24,11 @@ def now():
 
 @pytest.fixture
 def receipt():
+    env = json.loads((FIXTURE / "envelope.json").read_bytes())
     return {
         "product": "stock",
         "symbol": "601318.SS",
-        "producer_version": VERSION,
+        "producer_version": env["producer_version"],
         "artifacts": ARTIFACTS,
         "warnings": [],
         "message": None,
@@ -46,13 +47,33 @@ def package(tmp_path):
 
 
 @pytest.fixture
+def relabel_producer():
+    """Keep real export data and the schema intact, change only producer metadata."""
+
+    def relabel(folder, receipt, producer):
+        path = folder / "bundle.json"
+        raw = json.loads(path.read_bytes())
+        envelope = folder / "envelope.json"
+        env = json.loads(envelope.read_bytes())
+        receipt["producer_version"] = env["producer_version"] = producer
+        if "engine_version" in raw:
+            raw["engine_version"] = producer
+            path.write_bytes(json.dumps(raw).encode())
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            env["artifacts"]["raw"]["sha256"] = digest
+        envelope.write_bytes(json.dumps(env).encode())
+
+    return relabel
+
+
+@pytest.fixture
 def runner(tmp_path, receipt, package):
     # A separate Python process replays the fixed files; no network or host imports.
     engine = tmp_path / "engine"
     module = engine / "xborder"
     module.mkdir(parents=True)
     (engine / "requirements.txt").touch()
-    (module / "__init__.py").write_text('__version__ = "1.5.1"', encoding="utf8")
+    (module / "__init__.py").touch()
     (engine / "receipt").write_text(json.dumps(receipt), encoding="utf8")
     (module / "__main__.py").write_text(
         """

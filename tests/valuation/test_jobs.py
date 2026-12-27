@@ -129,11 +129,25 @@ def test_timeout_and_no_replay(jobs, runner, monkeypatch):
     assert not list(runner.root.glob("*/envelope.json"))
 
 
-def test_version_and_availability(jobs, runner):
-    (runner.engine / "xborder/__init__.py").write_text(
-        '__version__="1.5.0"', encoding="utf8"
-    )
+@pytest.mark.parametrize("version", ["1.8.1", "2.0.0"])
+def test_unchanged_stock_contract_accepts_new_release(
+    jobs, runner, package, receipt, version, relabel_producer
+):
+    (runner.engine / "xborder/__init__.py").write_text(f'__version__="{version}"')
+    relabel_producer(package, receipt, version)
+    (runner.engine / "receipt").write_text(json.dumps(receipt))
+    item = get(jobs)["data"]["items"][0]
+    assert item["state"] == "ready" and item["producer_version"] == version
+    assert get(jobs)["data"]["items"][0]["cache_hit"]
+
+
+def test_receipt_cannot_claim_a_different_producer(jobs, runner, receipt):
+    receipt["producer_version"] = "1.8.1"
+    (runner.engine / "receipt").write_text(json.dumps(receipt))
     assert get(jobs)["error"]["code"] == "version_mismatch"
+
+
+def test_engine_availability(jobs, runner):
     runner.python = runner.engine / "absent"
     assert get(jobs)["error"]["code"] == "engine_unavailable"
     assert not runner.root.exists()

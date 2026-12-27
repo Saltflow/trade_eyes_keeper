@@ -49,7 +49,7 @@ class Snapshots:
         self,
         scope: str,
         snapshot_id: str,
-        fingerprint: str,
+        fingerprint: str | None,
         now: datetime,
         *,
         report_inputs: dict | None = None,
@@ -91,7 +91,10 @@ class Snapshots:
                 evidence["profile_id"],
                 prepared="occurrence_id" in evidence,
             )
-            if saved["profile_hash"] != evidence["profile_hash"]:
+            if (
+                saved["profile_hash"] != evidence["profile_hash"]
+                or saved["model_version"] != evidence.get("model_version")
+            ):
                 raise Rejected("profile_mismatch")
             profile = saved["requested"]
         receipt = read_receipt(
@@ -105,13 +108,14 @@ class Snapshots:
     def _admitted(
         self,
         row,
-        fingerprint: str,
+        fingerprint: str | None,
         now: datetime,
         report_inputs: dict | None = None,
         *,
         original_report: bool = False,
     ) -> dict | None:
-        if not row or row["fingerprint"] != fingerprint:
+        # Dated reports verify the published package even if the engine has changed.
+        if not row or (not original_report and row["fingerprint"] != fingerprint):
             return None
         if (
             not timedelta(0)

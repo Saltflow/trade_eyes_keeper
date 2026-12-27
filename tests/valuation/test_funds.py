@@ -9,7 +9,7 @@ import pytest
 
 from src.interactive.assistant.valuation_tools import invoke
 from src.triggers.store import TriggerStore
-from src.valuation import FUND_VERSION, Rejected, funds
+from src.valuation import Rejected, funds
 from src.valuation.artifacts import sha
 from src.valuation.contracts import read_package, read_receipt, validate_request
 from src.valuation.identity import fund_product, resolve
@@ -64,9 +64,6 @@ def test_producer_contract(tmp_path, symbol, now):
 def test_query_report_and_trigger_boundary(jobs, monkeypatch, now, tmp_path, symbol):
     for module in ("artifacts", "reports"):
         monkeypatch.setattr(f"src.valuation.{module}.utcnow", lambda: now)
-    (jobs.runner.engine / "xborder/__init__.py").write_text(
-        f'__version__ = "{FUND_VERSION}"'
-    )
     exports = []
 
     def export(command, *_):
@@ -281,11 +278,22 @@ def test_unvalued_receipt_without_package_or_backfill():
     assert "历史不足" in caught.value.error["message"]
 
 
+@pytest.mark.parametrize("symbol", ["510300.SS", "159655.SZ", "C38U.SI"])
+def test_fund_admission_depends_on_product_and_schema(
+    tmp_path, now, symbol, relabel_producer
+):
+    folder = tmp_path / "fund"
+    receipt = unpack(folder, symbol)
+    relabel_producer(folder, receipt, "2.0.0")
+    env, _, gaps = read_package(folder, receipt, now)
+    assert not gaps and env["producer_version"] == "2.0.0"
+
+
 def test_wrong_contract_cannot_bypass_fund_gate():
     receipt = capture("159655.SZ")["receipt"]
     for change in (
         {"product": "stock"},
-        {"producer_version": "1.7.1"},
+        {"producer_version": ""},
         {"reference": 0},
         {"schema": "xborder.reference/1"},
     ):

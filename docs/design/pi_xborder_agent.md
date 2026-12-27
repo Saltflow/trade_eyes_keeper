@@ -13,7 +13,7 @@ TEK 负责请求、结果校验、归档、规则与投递。投研计算和估�
 | P1 `9e60ffac` | `valuation_get` 按需查询股票估值、查任务或取消 |
 | P2 `8ea80294` | `valuation_trigger_preview` 和 `valuation_trigger_confirm` 预览、确认静态价格线，按冻结阈值比较行情 |
 | P3 `c433d661` | `valuation_report` 生成专业报告草稿、查找归档、确认发送或重发 |
-| P4b `bc71f3aa` | `valuation_assumption` 保存固定实现油价配方或立即试算，按 1.6.0 或 1.7.2 已核验模型指纹检查逐期生效证据 |
+| P4b `bc71f3aa` | `valuation_assumption` 保存固定实现油价配方或立即试算，按引擎声明的能力和配方绑定的模型指纹检查逐期生效证据 |
 | P5 `97495a31` | 复用 P2 两个工具管理 Brent/WTI 条件，首次有效命中后才为 00883 提交一次估值 |
 | P7 `30e55a67` | 接入 [xborder.reference/1](xborder_reference_v1.schema.json)，支持 BRK.B 参考估值查询、原版报告和逐档静态价格线 |
 | P8 `fb82ea10` | 12 只基金通过 `valuation_get` 估值查询、缓存复读和 `valuation_report` 报告验收。8 只使用 [xborder.export/3](xborder_export_v3.schema.json)，4 只境内 ETF 沿用 [xborder.export/1](xborder_export_v1.schema.json) |
@@ -409,7 +409,9 @@ XBorder 现有油气模型以披露的 `realized_oil_price_usd_bbl` 为锚，逐
 
 1.5.1 的 `export --profile` 对合法对象返回 `profile_unsupported`，非法对象返回 `invalid_profile`。现有 `report --set/--driver`、REIT 的 `--assumptions` 和离线 recalculate 都不能替代本契约。禁止 TEK 修改 bundle、调整现金流或调用其他入口绕开校验。
 
-**版本选择。** 1.6.0 采用 [`xborder.profile/1` 请求](xborder_profile_v1.schema.json)及 [`xborder.export/2` 带配方快照](xborder_export_v2.schema.json)，避免向严格的 v1 根结构塞入未知键。无配方继续发布 v1。两端发布锁定的 schema、兼容版本和摘要，TEK 只读取允许清单内的版本。XBorder 在安装包中提供机器可读能力清单，声明模型、字段、单位、期间、情景及约束来源，支持挂规则前只读校验。以下为 1.6.0 请求示例。
+**契约选择。** 固定假设使用 [`xborder.profile/1` 请求](xborder_profile_v1.schema.json)及 [`xborder.export/2` 快照](xborder_export_v2.schema.json)。普通股票、基金和参考估值按产品和已识别的导出契约校验。TEK 不登记 XBorder 包版本或模型指纹白名单。新配方先用 `export-capabilities` 核对能力协议、模型、字段、单位、期间、情景、约束、内联 schema 和摘要。
+
+`producer_version` 用于追溯，同次配方调用的能力声明、回执、快照及提供 `engine_version` 的原件必须一致。`model_version` 由引擎提供，新配方记录实际指纹。重放时核对保存值、当前能力及生效证据，指纹改变须重新确认配方。以下为请求示例。
 
 ```json
 {
@@ -484,9 +486,9 @@ sequenceDiagram
 
 ### 6.1 隔离执行
 
-生产 Linux 上将 XBorder 安装到独立版本目录和虚拟环境，固定解释器、包版本、模型指纹、依赖与 schema 摘要。TEK 的估值工作进程通过固定参数列表启动子进程。宿主生成本次请求的私有包目录名和输出位置，禁用 shell 拼接、任意环境变量透传及用户指定文件。单独设置 XBorder 来源缓存目录，只给工作进程必要的可写目录、网络和来源凭据。Pi 看不到原始文件路径、认证信息或任意执行能力。
+生产 Linux 上将 XBorder 安装到独立目录和虚拟环境。部署清单记录解释器、包版本、模型指纹、依赖与 schema 摘要，供追溯和回滚。TEK 的估值工作进程通过固定参数列表启动子进程。宿主生成本次请求的私有包目录名和输出位置，禁用 shell 拼接、任意环境变量透传及用户指定文件。单独设置 XBorder 来源缓存目录，只给工作进程必要的可写目录、网络和来源凭据。Pi 看不到原始文件路径、认证信息或任意执行能力。
 
-现行入口为 `python -m xborder export <symbol> --json <new-dir>/envelope.json --out <new-dir>/report.md`。新包目录须事先不存在，两个目标同一父目录，由生产者原子发布。显式刷新可加 `--refresh`。带配方仅在 P4 版本通过能力校验后允许使用 `--profile`，其输入在包外、由宿主受控生成。不得调用 DSH 浏览器路由、使用 cookie、在 TEK 导入 engine 或回退到个人电脑。
+现行入口为 `python -m xborder export <symbol> --json <new-dir>/envelope.json --out <new-dir>/report.md`。新包目录须事先不存在，两个目标同一父目录，由生产者原子发布。显式刷新可加 `--refresh`。带配方仅在通过能力校验后允许使用 `--profile`，其输入在包外、由宿主受控生成。不得调用 DSH 浏览器路由、使用 cookie、在 TEK 导入 engine 或回退到个人电脑。
 
 ### 6.2 四个时钟
 
@@ -531,7 +533,7 @@ sequenceDiagram
 | 步骤 | TEK 必须校验的证据 | 拒绝或降级 |
 |---|---|---|
 | 进程和回执 | 退出码与单行 UTF-8 JSON 的 status、published、product、symbol、producer_version、artifacts、warnings、error_code、message 一致 | 非零、超时、格式冲突或未发布不读旧目录。1.5.1 的 usage/unsupported 可为 2，计算失败可为 1，发布成功为 0 |
-| 三件套 | 校验允许的 schema、固定文件名及相对路径、UTF-8、结构、SHA-256、来源同一性、原始 engine_version 和产品身份。TEK 另存 envelope 摘要 | 包缺损、哈希错、版本不兼容拒绝整包。章节索引缺失时可查原文，不影响独立通过校验的数值 |
+| 三件套 | 校验允许的 schema、固定文件名及相对路径、UTF-8、结构、SHA-256、来源同一性、原始 engine_version 和产品身份。TEK 另存 envelope 摘要 | 包缺损、哈希错、契约不兼容或同次导出标识冲突拒绝整包。章节索引缺失时可查原文，不影响独立通过校验的数值 |
 | 数据时点 | 核对证券市场、币种、股类、行情交易日、交易所日历、关键财务披露日期、股数依据和来源 stale/refresh_failed。日级报价按最近已完成交易日核验，盘中报价单独走 TEK 行情 | 日期精度不足、未来资料、停牌旧价、关键来源陈旧或时钟不可证时禁止作为当前可比阈值。历史查看必须显式标注。缺同行等非关键材料只影响对应面板 |
 | 可用性 | 逐项验证估值口径、现金流、终值、模型失败提示、股数敏感性、汇率、情景、利率和目标价格。v2 还校验 §5.2 | `published=true` 允许 unvalued。股票 ok 只说明有 base。缺某一档回 partial，拒估说明原因，不填零、不插值 |
 
@@ -557,7 +559,7 @@ sequenceDiagram
 
 | 阶段 | TEK | XBorder |
 |---|---|---|
-| P1 查询与任务 | `src/interactive/assistant/service.py`、`project_tools.py`、`harness.py`、`settings.py` 注册并限权，拟增同目录 `valuation_tools.py`。拟增 `src/valuation/` 下的 runner、identity、contracts、snapshots、jobs。对接 `src/core/execution.py` 和 `src/task_runtime/`。检查 `tools/feishu-pi/shared-runtime.mjs` 的预算和错误透传 | 固定 1.5.1，复用 `engine/xborder/cli.py`、`export.py`、`export_contract.py`、`export_publish.py`、`identity.py` 和 `providers/us.py`，本阶段无必要引擎修改 |
+| P1 查询与任务 | `src/interactive/assistant/service.py`、`project_tools.py`、`harness.py`、`settings.py` 注册并限权，拟增同目录 `valuation_tools.py`。拟增 `src/valuation/` 下的 runner、identity、contracts、snapshots、jobs。对接 `src/core/execution.py` 和 `src/task_runtime/`。检查 `tools/feishu-pi/shared-runtime.mjs` 的预算和错误透传 | 按 `xborder.export/1` 校验，复用引擎公开导出接口 |
 | P2 静态价格线 | 助手 `trigger_tools.py`、`service.py` 限制绕行。对接 `src/triggers/` 的 models、facts、store、evaluator、runtime、report_context，拟增 valuation_bindings。调整 `src/core/report_execution.py`、`src/notification/report_builders.py` 及 brief/daily 交付模板 | 复用 v1 股票情景，核对 `export.py` 和 `tests/test_export_stock.py` 的空档、币种、拒估样例，不增加日常任务 |
 | P3 专业报告 | 拟增 `src/valuation/` 下的 report_view、charts、renderer、artifacts 和专用 `src/templates/valuation_report.html`。对接助手 `report_tools.py` 的归档权限、`src/interactive/feishu_bot.py`、`src/notification/feishu_notifier.py` 及 receipts。单股报告与原有全池报告入口分离 | 复用 `cli.py` 的 bundle、`charts.py`、`report.py` 与 Markdown。生产者只提供可核实数据与解释 |
 | P4 固定假设 | 新增配方校验、能力适配、v2 消费与生效核对，扩展 valuation_tools、runner、snapshots、report_view。新增独立的 profile 与 v2 契约资料，保留 v1 | 拟增 `engine/xborder/export_profile.py` 及能力清单，调整 cli、pipeline、export、export_contract、export_publish、drivers、oil_reserves、report。复核 workbench、model_versions 的配方和版本语义。新增 profile/v2 Schema、导出及驱动回归样例 |
@@ -585,7 +587,7 @@ sequenceDiagram
 | 渲染与交付时延 | 取数、复杂图、中文字体、PDF 分页和飞书上传均可能超预算 | 以真实 601318 冷缓存、热缓存和两任务并发记录分段耗时、峰值资源、附件大小和失败回执。未实测前不承诺达标 |
 | 油价来源 | 已接入 Yahoo Finance 近月连续期货 BZ=F、CL=F。许可、持续供数、采样频率、延迟、日历、换月与停报行为待在目标环境核实，未观察自然命中 | 核实授权与真实样本，登记数据契约，验证有效、陈旧和切换样本。源未就绪即阻断 P5，不能删减首版范围 |
 | BRKB 身份 | 裸代码须澄清，BRK.B 可归一为 BRK-B。P7 已取得 B 级参考快照，同股类实时行情覆盖仍需核实 | 候选解析、XBorder、TEK 行情和用户预览均指向同一市场、股类及 USD。任一环节不明先澄清 |
-| XBorder profile | 1.5.1 未开放配方。1.6.0 已提供 v2、profile_audit 和能力清单，TEK 已用 00883 本地核验，Linux 目标环境仍待验证 | XBorder 先正式发布并验证，TEK 再核对生效值和版本。未通过则 P4 和 P5 的首版验收不成立 |
+| XBorder profile | 需要 v2、profile_audit 和能力清单 | TEK 核对契约、能力和逐年生效值。未通过则 P4 和 P5 的首版验收不成立 |
 | 跨进程一致性 | 现有 edge 冷却、投递合并、任务重启与渠道未知结果无法只靠提示词保障 | 通过事务中断、重复确认、相同事件并发、投递超时及恢复回放，证明无重复估值和静默漏报 |
 
 ### 决策覆盖索引
