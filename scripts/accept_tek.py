@@ -381,9 +381,11 @@ def execute(dest, config_path, symbols, records, issues):
         if symbols:
             workers.append(pool.submit(check, "valuation"))
         check("rules")
-        check("disclosures")
         for worker in workers:
             worker.result()
+    # On the 1.8 GiB host a full disclosure scan competes with XeTeX for
+    # memory. Keep every source check, even when a preceding worker failed.
+    check("disclosures")
     run_bridge(dest, env, records, issues)
     run_integration(dest, env, records, issues)
 

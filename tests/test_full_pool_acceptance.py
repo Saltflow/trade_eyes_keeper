@@ -17,6 +17,26 @@ from src.data.web_crawler import StockWebCrawler
 from src.notification.report_builders import report_data_readiness
 
 
+def test_disclosures_follow_rendering_even_on_error(tmp_path, monkeypatch):
+    from scripts import accept_tek
+
+    stages = []
+
+    def run(args, **kwargs):
+        stage = args[3]
+        stages.append(stage)
+        return SimpleNamespace(returncode=int(stage == "reports"), stdout=b"")
+
+    monkeypatch.setattr(accept_tek.subprocess, "run", run)
+    monkeypatch.setattr(accept_tek, "run_bridge", lambda *a: stages.append("bridge"))
+    monkeypatch.setattr(accept_tek, "run_integration", lambda *a: stages.append("tests"))
+    issues = []
+    accept_tek.execute(tmp_path, tmp_path / "config.yaml", ["510300.SS"], [], issues)
+    assert sorted(stages[:3]) == ["reports", "rules", "valuation"]
+    assert stages[3:] == ["disclosures", "bridge", "tests"]
+    assert issues == ["reports/exit_1"]
+
+
 def test_empty_pdf_pages_do_not_pass_as_announcement_text(tmp_path):
     from pypdf import PdfWriter
 
