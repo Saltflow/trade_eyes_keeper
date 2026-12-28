@@ -9,6 +9,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta
 
+from ..core.report_quotes import MAX_REPORT_QUOTE_AGE_SECONDS
 from ..data.market_calendar import resolve_market_session
 from ..valuation.bear_call import batch
 from .facts import LOCAL_ZONE, MAX_LIVE_QUOTE_AGE_SECONDS, FactValue
@@ -28,11 +29,22 @@ def _decision(item, option):
         raise ValueError("incomplete")
     if option["operation"] == "protect":
         rows = [r for r in item["rows"] if k in ("any", r["strategy"])]
-        hits = [r for r in rows if r["tested"] and r["meets"]]
+        tested = [r for r in rows if r["tested"]]
+        if not tested:
+            raise ValueError("incomplete")
+        hits = [r for r in tested if r["meets"]]
+        if all("comparable" in r and "eligible" in r for r in rows):
+            count = sum(r["comparable"] for r in rows)
+            total = sum(r["eligible"] for r in rows)
+            partial = count < total or len(tested) < len(rows)
+            coverage = f"可比行权价组合 {count}/{total}"
+        else:
+            partial = bool(item["omitted"]) or len(tested) < len(rows)
+            coverage = (
+                f"可比策略行 {len(tested)}/{len(rows)}，排除合约 {len(item['omitted'])}"
+            )
         if not hits:
-            if not rows or item["omitted"] or any(not r["tested"] for r in rows):
-                raise ValueError("incomplete")
-            return False, ""
+            return False, coverage + "，可比范围内未达标", partial
         lines = []
         for row in hits:
             codes = iter(row["codes"])
@@ -48,16 +60,19 @@ def _decision(item, option):
                 f"费用及滑点{row['cost']:.2f}元，敞口{params['exposure']:g}元，"
                 f"到期跌{params['shock']:.1%}盈亏{row['stress']:+.2f}元"
                 f"（容许亏损{params['loss']:.1%}），对称上涨让利{row['upside_cost']:.2f}元"
+                + ("。" + row["quote_note"] if row.get("quote_note") else "")
             )
-        gaps = (
-            f"；排除{len(item['omitted'])}个缺同步报价合约" if item["omitted"] else ""
+        return (
+            True,
+            "；".join(lines + [coverage]) + "。到期压力测试不代表最大回撤。",
+            partial,
         )
-        return True, "；".join(lines) + gaps + "。到期压力测试不代表最大回撤。"
     row = item["candidate"]
+    count, total = len(item["priced"]), item["evaluated"]
+    if not 0 < count <= total:
+        raise ValueError("incomplete")
     if not row:
-        if not item["priced"] or len(item["priced"]) != item["evaluated"]:
-            raise ValueError("incomplete")
-        return False, ""
+        return False, f"可比组合 {count}/{total}，可比范围内未达标", count < total
     if row["annual_return"] < params["hurdle"] or row["depth"] < 1:
         raise ValueError("inconsistent_candidate")
     bull = k == "bull_call"
@@ -67,13 +82,17 @@ def _decision(item, option):
     short = f"卖购{sell}({row['sell']})" if row["sell"] else ""
     long = f"买{side}{buy}({row['buy']})" if row["buy"] else ""
     limit = "最多净付" if bull else "最低净收"
-    return True, (
-        f"{item['coverage'][k]['label']} {row['expiry']} {short} {long} 各一张，"
-        f"净收{row['credit']:.2f}元（负数为付），{limit}{row['required']:.2f}元，"
-        f"费用及滑点{row['cost']:.2f}元，占用{row['peak']:.2f}元，"
-        f"{row['dte']}天期望{row['holding_return']:.2%}，简单年化{row['annual_return']:.2%}"
-        f" ≥ {params['hurdle']:.2%}，历史情景亏损占比{row['loss']:.2%}。"
-        f"同步可比{len(item['priced'])}/{item['evaluated']}。"
+    return (
+        True,
+        (
+            f"{item['coverage'][k]['label']} {row['expiry']} {short} {long} 各一张，"
+            f"净收{row['credit']:.2f}元（负数为付），{limit}{row['required']:.2f}元，"
+            f"费用及滑点{row['cost']:.2f}元，占用{row['peak']:.2f}元，"
+            f"{row['dte']}天期望{row['holding_return']:.2%}，简单年化{row['annual_return']:.2%}"
+            f" ≥ {params['hurdle']:.2%}，历史情景亏损占比{row['loss']:.2%}。"
+            f"可比组合 {count}/{total}。{row.get('quote_note', '')}"
+        ),
+        count < total,
     )
 
 
@@ -82,6 +101,7 @@ def _fact(option, data, session, mode, at):
         raise ValueError(data["error"])
     symbol = option["symbol"]
     source = session.close
+    received = at
     if mode == "intraday":
         source = datetime.fromisoformat(data["quote_time"])
         received = datetime.fromisoformat(data["observed_at"])
@@ -89,15 +109,20 @@ def _fact(option, data, session, mode, at):
             session.is_open(source) and source <= received <= at and session.is_open(at)
         ):
             raise ValueError("invalid_source_time")
-    hit, summary = _decision(data, option)
+    hit, summary, partial = _decision(data, option)
     return FactValue(
         security=symbol,
         as_of=source,
-        observed_at=at,
+        observed_at=received,
         currency="CNY",
         status="available" if mode == "intraday" else "sampled",
-        source="XBorder · 新浪同步盘口" if mode == "intraday" else "XBorder · 收盘",
-        value={"last": int(hit), "option_summary": summary, "spot": data["spot"]},
+        source="XBorder · 新浪同批盘口" if mode == "intraday" else "XBorder · 收盘",
+        value={
+            "last": int(hit),
+            "option_summary": summary,
+            "spot": data["spot"],
+            "partial_coverage": partial,
+        },
     )
 
 
@@ -177,7 +202,8 @@ def observation(rule, snapshot, now, since):
         or now - fact.observed_at > timedelta(seconds=MAX_LIVE_QUOTE_AGE_SECONDS)
         or (
             fact.status == "available"
-            and now - fact.as_of > timedelta(seconds=MAX_LIVE_QUOTE_AGE_SECONDS)
+            and fact.observed_at - fact.as_of
+            > timedelta(seconds=MAX_REPORT_QUOTE_AGE_SECONDS)
         )
         or (fact.status == "sampled" and not since)
     ):

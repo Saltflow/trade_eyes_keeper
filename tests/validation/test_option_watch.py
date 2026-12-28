@@ -30,7 +30,7 @@ def test_market_batch_to_report(tmp_path, monkeypatch, report):
     api = ValuationTriggers(trigger.store, None, lambda: cfg, clock=lambda: now)
     ctx = SimpleNamespace(cancel_event=Event())
     calls = []
-    hit, lag = True, 0
+    hit, lag, partial = True, 0, False
 
     def feed(runner, symbol, options, cancelled, deadline, mode, day):
         assert mode == "intraday" and day == now.date()
@@ -47,6 +47,9 @@ def test_market_batch_to_report(tmp_path, monkeypatch, report):
                         "strategy": "collar",
                         "name": "领口",
                         "tested": 1,
+                        "comparable": 1,
+                        "eligible": 2 if partial else 1,
+                        "quote_note": "123 09:49:58（相对ETF -2秒，买一/卖一 1/2张）",
                         "meets": hit,
                         "expiry": "2027-01-27",
                         "sold": 4.1,
@@ -111,21 +114,52 @@ def test_market_batch_to_report(tmp_path, monkeypatch, report):
     assert run["job_id"] == "reports." + report
     saved = run["payload"]["config_snapshot"]
     with trigger.store.transaction() as db:
-        db.execute("UPDATE execution_runs SET status='running' WHERE id=?", (run["id"],))
+        db.execute(
+            "UPDATE execution_runs SET status='running' WHERE id=?", (run["id"],)
+        )
     assert binding_status(saved, run_id=run["id"]) == "allowed"
     summary = valuation_summary(saved)
     assert "510300" in summary and "588000" in summary and "09:50" in summary
     assert "领口" in summary and "8200.00" in summary
+    assert "相对ETF -2秒" in summary
 
     # A real slot change, not a new option timer. Stale miss cannot re-arm the edge.
-    for minute, lag, hit, expected in [
-        (10, 125, False, 2),
-        (20, 0, True, 2),
-        (30, 0, False, 2),
-        (40, 0, True, 4),
+    for minute, lag, hit, partial, expected in [
+        (10, 1201, False, False, 2),
+        (15, 0, True, False, 2),
+        (20, 125, False, True, 2),
+        (25, 0, True, False, 2),
+        (30, 1200, False, False, 2),
+        (50, 1200, False, False, 2),
+        (55, 0, True, True, 4),
     ]:
         now = now.replace(hour=14, minute=minute)
         cfg["scheduler"]["run_time"] = now.strftime("%H:%M")
         trigger.config = cfg
         assert len(tick()) == expected
+        for result in trigger.evaluator.last_outcomes:
+            if lag > 1200:
+                assert "stale_option" in result["reasons"]
+            elif minute == 30:
+                # Within the window but older than the 14:25 observation.
+                assert "out_of_order_quote" in result["reasons"]
+            else:
+                assert result["truth"] == str(hit).lower()
+                assert ("partial_coverage" in result["reasons"]) == partial
     assert valuation_summary(saved) == summary
+
+
+def test_option_partial_coverage_and_empty_book():
+    req = {"operation": "value", "strategy": "bear_call", "params": {}}
+    item = {"status": "no_solution", "candidate": None, "evaluated": 3, "priced": [{}]}
+    hit, summary, partial = option_watch._decision(item, req)
+    assert not hit and partial and "1/3" in summary
+    with pytest.raises(ValueError, match="incomplete"):
+        option_watch._decision(dict(item, priced=[]), req)
+    req.update(operation="protect", strategy="collar")
+    row = {"strategy": "collar", "meets": False, "tested": 0}
+    item = {"status": "ok", "rows": [row], "omitted": ["123"]}
+    with pytest.raises(ValueError, match="incomplete"):
+        option_watch._decision(item, req)
+    row.update(tested=1)
+    assert option_watch._decision(item, req)[2]

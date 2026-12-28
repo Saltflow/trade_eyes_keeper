@@ -18,6 +18,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 from zoneinfo import ZoneInfo
 
+from ..core.report_quotes import MAX_REPORT_QUOTE_AGE_SECONDS
 from .catalog import (
     _RETIRED_REPORT_ROOTS,
     HISTORY_FIELDS,
@@ -341,7 +342,8 @@ def _quote_facts(code, quote, *, now, observed, session_provider, max_age, sampl
             or market_session.close <= source_time <= market_session.close
             + timedelta(minutes=10 if detect_market(code) == "hk" else 0)
         )
-        and (min(now, market_session.close) - source_time).total_seconds() <= 1200
+        and (min(now, market_session.close) - source_time).total_seconds()
+        <= MAX_REPORT_QUOTE_AGE_SECONDS
     )
     reason = (
         None if fresh or sampled else "quote is stale, future, or outside the open market session"

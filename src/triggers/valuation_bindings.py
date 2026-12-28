@@ -220,6 +220,11 @@ def evaluate_line(
         truth = "true" if satisfies(rule, observation) else "false"
         result["truth"] = truth
         updates.update(last_truth=truth, event_state=json.dumps(observation))
+        if "option" in rule and observation.get("partial_coverage"):
+            result["reasons"].append("partial_coverage")
+            # A miss in the observed subset cannot end a previous hit episode.
+            if truth == "false":
+                updates.pop("last_truth")
         if truth == "true" and state["last_truth"] != "true":
             if (
                 state["last_fired_at"]
