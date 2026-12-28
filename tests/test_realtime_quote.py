@@ -372,6 +372,27 @@ def test_us_quote_fallback_is_atomic(tmp_path, monkeypatch, failure):
     assert result["quote_time"] == "2026-12-28T11:03:42-05:00"
     assert assess_quote("BRK.B", result, now)["quote_status"] == "realtime"
 
+    from src.triggers.facts import load_trigger_facts
+    from src.triggers.valuation_bindings import observe
+
+    path = "quotes.BRK-B.last"
+    facts = load_trigger_facts(
+        {path},
+        {"stocks": ["BRK.B"]},
+        as_of=now,
+        clock=lambda: now,
+        providers={"quote": lambda _: result},
+    )
+    rule = {
+        "condition": {"field": path, "currency": "USD"},
+        "sampling": {"mode": "three_daily"},
+    }
+    observed, error = observe(rule, facts, now)
+    assert not error and observed["currency"] == "USD"
+    assert observed["source"] == "sina" and observed["last"] == result["close"]
+    rule["condition"]["currency"] = "HKD"
+    assert observe(rule, facts, now) == (None, "currency_mismatch")
+
 
 def test_sina_us_summer_session_uses_eastern_day(tmp_path, monkeypatch):
     from datetime import datetime

@@ -250,6 +250,7 @@ def fetch_sina_us(
         "stock_code": code,
         "name": fields[0],
         "source": "sina",
+        "currency": "USD",
         "source_symbol": symbol,
         "source_sha256": receipt["sha256"],
         "quote_time": stamp.isoformat(),
