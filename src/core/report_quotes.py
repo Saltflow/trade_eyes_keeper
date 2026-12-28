@@ -399,6 +399,20 @@ def prepare_report_quotes(session, fetch_quote, *, clock=None):
     for code in codes:
         quote = raw[code]
         quality = assess_quote(code, quote, observed)
+        if (
+            quality["quote_status"] != "unavailable"
+            and quote.get("source") == "sina"
+            and quote.get("fallback_reason")
+        ):
+            quality["quote_reason"] = "；".join(
+                filter(
+                    None,
+                    [
+                        f"腾讯{quote['fallback_reason']}，采用新浪报价",
+                        quality["quote_reason"],
+                    ],
+                )
+            )
         quality["quote_fetched_at"] = fetched[code]
         assessments[code] = quality
         valid = quality["quote_status"] != "unavailable"

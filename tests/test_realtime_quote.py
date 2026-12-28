@@ -166,7 +166,14 @@ def test_dotted_us_quote_checks_provider_identity(monkeypatch, returned, accepte
         "src.data_hub.quotes.require_tencent_quote",
         lambda *a, **k: SimpleNamespace(fields=fields),
     )
+    from datetime import datetime
+
+    now = datetime.fromisoformat("2026-11-03T10:00:01-05:00")
+    monkeypatch.setattr("src.data.web_crawler.datetime", MagicMock(now=lambda *_: now))
+    secondary = MagicMock(side_effect=ValueError("no alternate"))
+    monkeypatch.setattr("src.data_hub.quotes.fetch_sina_us", secondary)
     result = StockWebCrawler({}).fetch_realtime_quote("BRK.B")
+    assert secondary.call_count == (0 if accepted else 1)
     assert (result is not None) is accepted
     assert fetch.call_args.args[1].endswith("q=usBRK.B")
     if accepted:
@@ -277,4 +284,113 @@ def isolated_source_authority(tmp_path, monkeypatch):
     monkeypatch.setattr(
         "requests.sessions.Session.request",
         lambda *args, **kwargs: pytest.fail("test attempted live HTTP"),
+    )
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [
+        "range",
+        "outage",
+        "stale",
+        "wrong_code",
+        "bad_time",
+        "stale_second",
+        "bad_range",
+        "bad_price",
+        "timeout",
+        "valid",
+    ],
+)
+def test_us_quote_fallback_is_atomic(tmp_path, monkeypatch, failure):
+    from datetime import datetime
+    from types import SimpleNamespace
+
+    from src.core.report_quotes import assess_quote
+    from src.data.web_crawler import StockWebCrawler
+
+    now = datetime.fromisoformat("2026-12-28T11:03:48-05:00")
+    monkeypatch.setattr("src.data.web_crawler.datetime", MagicMock(now=lambda *_: now))
+    first = {
+        "source": "tencent",
+        "stock_code": "BRK.B",
+        "close": 590.62,
+        "low": 588.63,
+        "open": 589 if failure in ("valid", "stale") else 588.33,
+        "high": 591.53,
+        "amount": 888,
+        "quote_time": "2026-12-28T10:01:00-05:00"
+        if failure == "stale"
+        else now.isoformat(),
+    }
+    crawler = StockWebCrawler({"storage": {"authority_root": str(tmp_path)}})
+    monkeypatch.setattr(
+        crawler, "_primary_quote", lambda _: None if failure == "outage" else first
+    )
+    fields = [""] * 27
+    fields[:8] = [
+        "Berkshire",
+        "590.3332",
+        "0.42",
+        "2026-12-29 00:03:42",
+        "2.4932",
+        "588.33",
+        "591.53",
+        "588.33",
+    ]
+    fields[25:] = ["Dec 28 11:03AM EST", "587.84"]
+    if failure == "stale_second":
+        fields[3], fields[25] = "2026-12-28 23:01:00", "Dec 28 10:01AM EST"
+    if failure == "bad_time":
+        fields[25] = "Dec 27 11:03AM EST"
+    if failure == "bad_range":
+        fields[7] = "588.63"
+    if failure == "bad_price":
+        fields[1] = "nan"
+    symbol = "brk$a" if failure == "wrong_code" else "brk$b"
+    raw = f'var hq_str_gb_{symbol}="{",".join(fields)}";'.encode()
+    request = MagicMock(return_value=SimpleNamespace(status_code=200, content=raw))
+    if failure == "timeout":
+        request.side_effect = TimeoutError()
+    monkeypatch.setattr("requests.get", request)
+    result = crawler.fetch_realtime_quote("BRK.B")
+    if failure == "valid":
+        assert result is first
+        request.assert_not_called()
+        return
+    request.assert_called_once()
+    assert request.call_args.args[0].endswith("list=gb_brk$b")
+    if failure not in ("outage", "range", "stale"):
+        assert result is None
+        return
+    assert result["source"] == "sina" and result["fallback_reason"]
+    assert (
+        result["amount"] is None
+        and result["low"] == 588.33
+        and result["close"] == 590.3332
+    )
+    assert result["quote_time"] == "2026-12-28T11:03:42-05:00"
+    assert assess_quote("BRK.B", result, now)["quote_status"] == "realtime"
+
+
+def test_sina_us_summer_session_uses_eastern_day(tmp_path, monkeypatch):
+    from datetime import datetime
+    from types import SimpleNamespace
+
+    from src.data.web_crawler import StockWebCrawler
+
+    now = datetime.fromisoformat("2026-07-07T13:10:05-04:00")
+    monkeypatch.setattr("src.data.web_crawler.datetime", MagicMock(now=lambda *_: now))
+    crawler = StockWebCrawler({"storage": {"authority_root": str(tmp_path)}})
+    monkeypatch.setattr(crawler, "_primary_quote", lambda _: None)
+    fields = [""] * 27
+    fields[:8] = ["ETF", "21", "5", "2026-07-08 01:10:01", "1", "20", "21", "19"]
+    fields[25:] = ["Jul 07 1:10PM EDT", "20"]
+    raw = f'var hq_str_gb_voo="{",".join(fields)}";'.encode()
+    monkeypatch.setattr(
+        "requests.get",
+        MagicMock(return_value=SimpleNamespace(status_code=200, content=raw)),
+    )
+    assert (
+        crawler.fetch_realtime_quote("VOO")["quote_time"] == "2026-07-07T13:10:01-04:00"
     )

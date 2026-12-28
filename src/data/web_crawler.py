@@ -1314,17 +1314,58 @@ class StockWebCrawler:
         return self._sgx_source().history(symbol, days)
 
     def fetch_realtime_quote(self, stock_code):
-        """
-        获取腾讯行情或 SGX 官网延迟两分钟行情，保留各自源时间。
+        """Keep a single source for all fields. Only US quotes have a Sina retry."""
+        import time
+        from pathlib import Path
 
-        Args:
-            stock_code: 股票代码（A股/ETF/港股/美股/新加坡）
+        from ..core.report_quotes import assess_quote
+        from ..data_hub.quotes import fetch_sina_us
+        from ..platform_composition import authority_for
 
-        Returns:
-            dict: {'date','open','close','high','low','volume','amount',
-                   'change_pct','change','turnover','name','time'}
-                   失败返回 None
-        """
+        deadline = time.monotonic() + self.timeout
+        quote = self._primary_quote(stock_code)
+        if not stock_code or self._detect_market(stock_code) != "us":
+            return quote
+        check = assess_quote(stock_code, quote, datetime.now(timezone.utc))
+        if check["quote_status"] != "unavailable":
+            return quote
+        reason = check["quote_reason"]
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise TimeoutError("美股行情查询已超时")
+            alternate = fetch_sina_us(
+                str(stock_code),
+                authority=authority_for(
+                    Path(__file__).resolve().parents[2], self.config
+                ),
+                http=requests,
+                timeout=min(remaining, 10),
+                agent=self.user_agent,
+            )
+            check = assess_quote(stock_code, alternate, datetime.now(timezone.utc))
+            if check["quote_status"] == "unavailable":
+                raise ValueError(check["quote_reason"])
+            logger.warning(
+                "%s 腾讯行情不可用（%s），改用新浪整条报价", stock_code, reason
+            )
+            return {**alternate, "fallback_reason": reason}
+        except (
+            ValueError,
+            TimeoutError,
+            RuntimeError,
+            OSError,
+            requests.RequestException,
+        ) as exc:
+            logger.warning(
+                "%s 腾讯行情不可用（%s），新浪报价也不可用（%s）",
+                stock_code,
+                reason,
+                exc,
+            )
+            return None
+
+    def _primary_quote(self, stock_code):
         try:
             raw_market, qq_symbol, _, _, _ = self._normalize_stock_code(stock_code)
             if raw_market == "sg":

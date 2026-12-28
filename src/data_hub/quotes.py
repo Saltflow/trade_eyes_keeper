@@ -178,3 +178,86 @@ def fetch_tencent(get, url: str, *, authority: AuthorityRef, **kwargs):
         policy.block(url, "quote_source_access_limited")
         response.raise_for_status()
     return record_tencent(response, url, authority)
+
+
+def fetch_sina_us(
+    code: str, *, authority: AuthorityRef, http, timeout: float, agent: str
+) -> dict:
+    """One US regular-session quote. Sina field 3 is in Beijing, not New York."""
+    import math
+    from datetime import datetime
+
+    from zoneinfo import ZoneInfo
+
+    from .http import AuthorityHTTP
+    from .materials import DataHub
+
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]*(?:[.-][A-Za-z0-9]+)?", code):
+        raise ValueError("invalid US ticker")
+    symbol = "gb_" + re.sub(r"[.-]", "$", code.lower())
+    url = "https://hq.sinajs.cn/list=" + symbol
+    response = AuthorityHTTP(authority, http=http).get(
+        url,
+        headers={"User-Agent": agent, "Referer": "https://finance.sina.com.cn/"},
+        deadline=time.monotonic() + timeout,
+        timeout=timeout,
+    )
+    if response.status_code != 200:
+        raise ValueError(f"Sina HTTP {response.status_code}")
+    raw = response.content
+    wire = re.fullmatch(
+        r"var hq_str_" + re.escape(symbol) + r'="([^"]+)";',
+        raw.decode("gb18030").strip(),
+    )
+    if not wire:
+        raise ValueError("missing or mismatched Sina quote")
+    fields = wire[1].split(",")
+    if len(fields) < 27:
+        raise ValueError("incomplete Sina quote")
+    stamp = (
+        datetime.strptime(fields[3], "%Y-%m-%d %H:%M:%S")
+        .replace(tzinfo=ZoneInfo("Asia/Shanghai"))
+        .astimezone(ZoneInfo("America/New_York"))
+    )
+    # Reject a delayed trade presented under a fresh publication clock.
+    session_clock = f"{stamp:%b} {stamp.day} {stamp:%I:%M%p %Z}"
+
+    def clock_parts(value):
+        return re.sub(r"\b0(?=\d(?:\s|:))", "", value).split()
+
+    if clock_parts(fields[25]) != clock_parts(session_clock):
+        raise ValueError("Sina US source clocks disagree")
+    numbers = dict(
+        zip(
+            ("close", "open", "high", "low", "prev_close"),
+            (float(fields[i]) for i in (1, 5, 6, 7, 26)),
+            strict=True,
+        )
+    )
+    if not all(math.isfinite(v) and v > 0 for v in numbers.values()):
+        raise ValueError("invalid Sina US prices")
+
+    def optional(i):
+        try:
+            n = float(fields[i])
+            return n if math.isfinite(n) else None
+        except ValueError:
+            return None
+
+    receipt = DataHub(authority).import_bytes(raw)
+    return {
+        **numbers,
+        "stock_code": code,
+        "name": fields[0],
+        "source": "sina",
+        "source_symbol": symbol,
+        "source_sha256": receipt["sha256"],
+        "quote_time": stamp.isoformat(),
+        "date": stamp.date().isoformat(),
+        "time": stamp.strftime("%Y-%m-%d %H:%M:%S"),
+        "change": optional(4),
+        "change_pct": optional(2),
+        "volume": optional(10),
+        "amount": None,
+        "turnover": None,
+    }
