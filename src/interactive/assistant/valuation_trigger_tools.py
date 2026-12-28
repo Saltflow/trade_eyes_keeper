@@ -42,6 +42,7 @@ ETF、REIT 自身估值不支持挂线。股票参考估值使用 stock_price，
 510300、588000 的期权机会监视直接用 valuation_trigger_preview，kind=option，不先查基金。option.strategy 分别用 bear_call 认购熊市价差、bull_call 认购牛市价差、covered_call 备兑、protective_put 保护性认沽、collar 领口。
 option.operation=value 是一组单笔机会，params 给 capital 和 hurdle。现货策略先问已持有份额，备兑和领口须确认可锁定份额，填 option.locked。
 protect 是到期敞口保护，params 给 exposure、shock、loss（跌10%最多亏5%为0.1和0.05），不限策略传 any。未确认可锁定份额按零，不得从敞口推算。条件不明先问。沿用 TEK 采样与报告，不下单。
+只对 protect 的 collar 指定 option.tier。当前盘口 book（默认），目标挂单 target（允许深度不足，只提醒等待成交），混合行权价 mixed（按一档数量拆分）。每条规则只监控一档。
 BRK.B 悲观 9%、基准 7%、乐观 5%。原文要求悲观与基准均为 7% 时必须澄清，不得擅改或只挂基准。
 每条线独立，默认 once、90 天、完整 brief，edge 默认冷却 86400 秒。
 等油价下跌再估 00883 仅用 kind=oil_price，默认建议 Brent / brent (BZ=F)，WTI / wti (CL=F) 可选。
@@ -279,6 +280,10 @@ def option_summary(option: dict) -> str:
         return f"{(Decimal(str(p[key])) * 100).normalize():f}%"
 
     if option["operation"] == "protect":
+        if k == "collar":
+            from ...valuation.bear_call import COLLAR_TIERS
+
+            headline += " · " + COLLAR_TIERS[option.get("tier", "book")]
         return (
             f"{headline} · 敞口 {p['exposure']} 元，可锁定 {option['locked']} 份，"
             f"到期跌 {percent('shock')} 时损失不超过 {percent('loss')}。"
@@ -332,10 +337,15 @@ def _rule(rule: dict) -> str:
     report = "简报" if rule["report"] == "brief" else "日报"
     if option := rule.get("option"):
         p = option["params"]
+        depth = (
+            "缺报价不触发，数量不足也可提醒等待成交"
+            if option.get("tier") == "target"
+            else "缺报价或深度不足不触发"
+        )
         return (
             f"{number}{option_summary(option)}\n"
             f"每腿每次手续费 {p['fee']} 元，滑点 {p['slip']} 元/份。"
-            f"采样 {interval}，以当批盘口为准。缺报价或深度不足不触发，预览和确认不取行情。\n"
+            f"采样 {interval}，以当批盘口为准。{depth}，预览和确认不取行情。\n"
             f"{policy}，有效 {rule['valid_days']} 天，完整{report}，{status} {rule.get('expires_at', '')}"
         )
     if "series" in rule:

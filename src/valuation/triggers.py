@@ -243,6 +243,7 @@ def _oil_rule(oil: dict, config: dict, profiles, scope: str) -> dict:
 
 def _option_rule(raw: dict) -> dict:
     from ..triggers.option_watch import condition
+    from .bear_call import COLLAR_TIERS
 
     strategy, symbol = raw["strategy"], raw["symbol"]
     locked = raw.get("locked", 0)
@@ -273,12 +274,18 @@ def _option_rule(raw: dict) -> dict:
     ):
         raise Rejected("invalid_request", message="请检查期限、损失上限与到期跌幅。")
     option = dict(raw, locked=locked, params=p)
+    basis = "单笔期望简单年化" if single else "敞口到期压力损失"
+    if not single and strategy == "collar":
+        tier = option.get("tier", "book")
+        basis += " · " + COLLAR_TIERS[tier]
+        if tier == "book":
+            option.pop("tier", None)  # Keep existing condition identities.
     return {
         "kind": "option",
         "identity": {"symbol": symbol, "market": "A", "currency": "CNY"},
         "condition": condition(option),
         "option": option,
-        "model_basis": "单笔期望简单年化" if single else "敞口到期压力损失",
+        "model_basis": basis,
         "snapshot_ref": {},
         "gaps": [],
     }

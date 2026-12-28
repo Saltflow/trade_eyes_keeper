@@ -16,6 +16,65 @@ from src.triggers.runtime import TriggerRuntime
 from src.valuation.triggers import ValuationTriggers
 
 
+def test_collar_tiers_do_not_substitute_or_overpromise_depth():
+    params = {"exposure": 200000, "shock": 0.1, "loss": 0.05}
+    opt = {"operation": "protect", "strategy": "collar", "params": params}
+    row = {
+        "strategy": "collar",
+        "name": "领口",
+        "expiry": "2027-02-24",
+        "tested": 1,
+        "meets": False,
+    }
+    data = {"status": "ok", "rows": [row], "locked": 150000, "omitted": []}
+    assert not option_watch._decision(data, opt)[0]
+    with pytest.raises(ValueError, match="tier_unavailable"):
+        option_watch._decision(data, dict(opt, tier="mixed"))
+    quotes = [
+        {
+            "code": side,
+            "side": side,
+            "expiry": row["expiry"],
+            "stamp": "2026-12-28 14:56:29",
+            "strike": strike,
+            "bid": price,
+            "ask": price,
+            "lots": [depth, depth],
+        }
+        for side, strike, price, depth in [
+            ("C", 1.35, 0.0494, 1),
+            ("P", 1.25, 0.0764, 5),
+        ]
+    ]
+    data["chain"] = quotes
+    legs = [dict(x, n=15, depth=x["lots"][0], price=x["bid"]) for x in quotes]
+    target = {
+        "n": 15,
+        "coverage": 0.9615,
+        "tier": "target",
+        "legs": legs,
+        "waiting": True,
+        "stress": -9800,
+        "upside": 6740,
+        "buffer": 200,
+        "cost": 180,
+        "debit": 4050,
+        "limit": 4250,
+        "meets": True,
+    }
+    row["plans"] = {"target": target, "mixed": dict(target, tier="mixed")}
+    hit, note, _ = option_watch._decision(data, dict(opt, tier="target"))
+    assert hit and "目标挂单" in note and "等待成交" in note and "+6740.00" in note
+    with pytest.raises(ValueError, match="inconsistent_collar_plan"):
+        option_watch._decision(data, dict(opt, tier="mixed"))
+    target["waiting"] = False
+    with pytest.raises(ValueError, match="inconsistent_collar_plan"):
+        option_watch._decision(data, dict(opt, tier="target"))
+    legs[0]["depth"] = 15
+    with pytest.raises(ValueError, match="invalid_collar_leg"):
+        option_watch._decision(data, dict(opt, tier="target"))
+
+
 @pytest.mark.parametrize("report", ["brief", "daily"])
 def test_market_batch_to_report(tmp_path, monkeypatch, report):
     cfg = {

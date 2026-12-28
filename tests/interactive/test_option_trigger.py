@@ -28,6 +28,16 @@ PROTECT = {
     [
         (VALUE, "帮我盯510300，2万5认购熊市价差到年化5%提醒我", "单笔期望简单年化"),
         (
+            dict(PROTECT, tier="mixed"),
+            "588000领口盯混合行权价，敞口20万可锁15万份",
+            "混合行权价",
+        ),
+        (
+            dict(PROTECT, tier="target"),
+            "588000领口盯目标挂单，敞口20万可锁15万份",
+            "目标挂单",
+        ),
+        (
             PROTECT,
             "588000领口盯20万敞口，15万份可锁，跌10%最多亏5%时告诉我",
             "可锁定 150000 份",
@@ -45,6 +55,8 @@ def test_option_pi(valuation_bot, option, text, fragment):
     assert host._preview(bot, args, text)["expires"]
     preview, command = [c.args[1] for c in bot.send_message.call_args_list]
     assert fragment in preview and "19:12" in preview
+    if option.get("tier") == "target":
+        assert "数量不足也可提醒等待成交" in preview
     bot.handle("chat", "sender", command, "confirmed")
     assert "已提交" in bot.send_message.call_args.args[1]
     store = bot.trigger_store
@@ -82,6 +94,9 @@ def test_option_pi(valuation_bot, option, text, fragment):
 def test_option_parameter_contract(make_bot):
     service = make_bot().valuation_triggers
     for option in (
+        dict(PROTECT, tier="all"),
+        dict(PROTECT, tier="mixed", strategy="any"),
+        dict(VALUE, tier="book"),
         dict(PROTECT, locked=0),
         dict(PROTECT, params={**PROTECT["params"], "loss": 0.1}),
         dict(VALUE, strategy="any"),

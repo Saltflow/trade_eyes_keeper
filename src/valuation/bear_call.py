@@ -17,6 +17,7 @@ from .contracts import decode_object
 from .runner import ExportRunner
 
 SYMBOLS = ("510300", "588000")
+COLLAR_TIERS = {"book": "当前盘口", "target": "目标挂单", "mixed": "混合行权价"}
 STRATEGIES = {"covered_call", "protective_put", "collar", "bear_call", "bull_call"}
 
 
@@ -49,6 +50,76 @@ def _echo(actual: dict, requested: dict) -> bool:
 
 def _legs(strategy: str) -> tuple[bool, bool]:
     return strategy != "protective_put", strategy != "covered_call"
+
+
+def collar_plan(item: dict, row: dict, tier: str) -> dict:
+    """Validate the requested tier only. An older engine has only the book row."""
+    if "plans" not in row and tier == "book":
+        return row
+    plans = row.get("plans")
+    if not isinstance(plans, dict) or tier not in plans or tier not in COLLAR_TIERS:
+        raise ValueError("collar_tier_unavailable")
+    plan = plans[tier]
+    if not isinstance(plan, dict) or not (
+        plan.get("tier") == tier
+        and type(plan.get("n")) is int
+        and 0 < plan["n"] * 10_000 <= item["locked"]
+        and all(
+            _number(plan.get(f))
+            for f in (
+                "stress",
+                "debit",
+                "limit",
+                "cost",
+                "upside",
+                "buffer",
+                "coverage",
+            )
+        )
+        and 0 < plan["coverage"] <= 1
+        and plan.get("meets") is (plan["debit"] <= plan["limit"])
+        and isinstance(plan.get("legs"), list)
+        and (tier == "mixed" or len(plan["legs"]) == 2)
+    ):
+        raise ValueError("invalid_collar_plan")
+    chain = {x["code"]: x for x in item["chain"] if x["expiry"] == row["expiry"]}
+    totals, waiting = {"C": 0, "P": 0}, False
+    for leg in plan["legs"]:
+        quote = chain.pop(leg["code"])
+        side = leg["side"]
+        if not (
+            side in totals
+            and side == quote["side"]
+            and "reason" not in quote
+            and type(leg["n"]) is int
+            and leg["n"] > 0
+            and type(leg["depth"]) is int
+            and leg["depth"] > 0
+            and leg["depth"] == quote["lots"][0 if side == "C" else 1]
+            and leg["price"] == quote["bid" if side == "C" else "ask"]
+            and leg["strike"] == quote["strike"]
+            and leg["stamp"] == quote["stamp"]
+        ):
+            raise ValueError("invalid_collar_leg")
+        totals[side] += leg["n"]
+        waiting |= leg["n"] > leg["depth"]
+    if (
+        totals["C"] != plan["n"]
+        or totals["P"] != plan["n"]
+        or waiting is not plan.get("waiting")
+        or waiting
+        and tier != "target"
+        or tier == "book"
+        and not _echo(
+            plan,
+            {
+                k: row[k]
+                for k in ("codes", "n", "meets", "stress", "debit", "limit", "cost")
+            },
+        )
+    ):
+        raise ValueError("inconsistent_collar_plan")
+    return plan
 
 
 def _validate_quote(item: dict, locked: int) -> None:
@@ -257,14 +328,17 @@ def query(
 
 def batch(runner, symbol, options, cancelled, deadline, mode, day):
     """Use the normal close contract after hours. Intraday must be explicit."""
-    requests = []
+    requests, indices = [], []
     for option in options:
         entry = {"operation": option["operation"], "params": dict(option["params"])}
         if entry["operation"] == "protect":
             entry.update(mode="quote", locked=option["locked"])
         else:
             entry["params"]["strategy"] = option["strategy"]
-        requests.append(entry)
+        # All collar tiers use the same XBorder response and order book.
+        if entry not in requests:
+            requests.append(entry)
+        indices.append(requests.index(entry))
     body = {"requests": requests}
     if mode == "intraday":
         body["sampling"] = mode
@@ -301,7 +375,8 @@ def batch(runner, symbol, options, cancelled, deadline, mode, day):
         )
         if mode == "intraday":
             _require(len({x["quote_time"] for x in rows if x.get("quote_time")}) <= 1)
-        for req, row in zip(requests, rows):
+        for index in indices:
+            req, row = requests[index], rows[index]
             if row.get("status") == "error":
                 yield {"error": "option_source_or_calculation_failed"}
                 continue

@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 
 from ..core.report_quotes import MAX_REPORT_QUOTE_AGE_SECONDS
 from ..data.market_calendar import resolve_market_session
-from ..valuation.bear_call import batch
+from ..valuation.bear_call import COLLAR_TIERS, batch, collar_plan
 from .facts import LOCAL_ZONE, MAX_LIVE_QUOTE_AGE_SECONDS, FactValue
 from .models import timestamp
 
@@ -20,6 +20,26 @@ def condition(option: dict) -> dict:
     key = json.dumps(option, sort_keys=True, separators=(",", ":"), allow_nan=False)
     digest = hashlib.sha256(key.encode()).hexdigest()
     return {"field": f"options.{option['symbol']}.{digest}", "op": "eq", "value": 1}
+
+
+def _collar_text(row, plan, params):
+    legs = "，".join(
+        f"{'卖购' if x['side'] == 'C' else '买沽'}{x['strike']}({x['code']})"
+        f"×{x['n']}张 @{x['price']:.4f}（一档{x['depth']}张，{x['stamp'][11:]}）"
+        for x in plan["legs"]
+    )
+    status = (
+        "深度不足，仅理论达标，等待成交"
+        if plan["waiting"]
+        else "一档数量满足，成交未保证"
+    )
+    return (
+        f"{row['name']} · {COLLAR_TIERS[plan['tier']]} · {status} · {row['expiry']} {legs}。"
+        f"净付{plan['debit']:.2f}元，上限{plan['limit']:.2f}元（负数为收），"
+        f"余量{plan['buffer']:.2f}元，费用及滑点{plan['cost']:.2f}元。"
+        f"敞口{params['exposure']:g}元，到期跌{params['shock']:.1%}盈亏{plan['stress']:+.2f}元"
+        f"（容许亏损{params['loss']:.1%}），涨{params['shock']:.1%}盈亏{plan['upside']:+.2f}元"
+    )
 
 
 def _decision(item, option):
@@ -32,7 +52,12 @@ def _decision(item, option):
         tested = [r for r in rows if r["tested"]]
         if not tested:
             raise ValueError("incomplete")
-        hits = [r for r in tested if r["meets"]]
+        tier = option.get("tier", "book")
+        hits = []
+        for row in tested:
+            plan = collar_plan(item, row, tier) if row["strategy"] == "collar" else row
+            if plan["meets"]:
+                hits.append((row, plan))
         if all("comparable" in r and "eligible" in r for r in rows):
             count = sum(r["comparable"] for r in rows)
             total = sum(r["eligible"] for r in rows)
@@ -46,7 +71,10 @@ def _decision(item, option):
         if not hits:
             return False, coverage + "，可比范围内未达标", partial
         lines = []
-        for row in hits:
+        for row, plan in hits:
+            if plan is not row:
+                lines.append(_collar_text(row, plan, params))
+                continue
             codes = iter(row["codes"])
             legs = []
             if row["sold"] is not None:

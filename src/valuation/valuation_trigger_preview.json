@@ -145,6 +145,7 @@
       "properties": {
         "symbol": {"enum": ["510300", "588000"]},
         "operation": {"enum": ["value", "protect"]},
+        "tier": {"enum": ["book", "target", "mixed"], "description": "仅 protect 领口。默认 book 当前盘口，target 允许等量成交，mixed 按盘口拆分行权价。"},
         "strategy": {"enum": ["bear_call", "bull_call", "covered_call", "protective_put", "collar", "any"]},
         "locked": {"type": "integer", "minimum": 0, "description": "用户确认的同标的可锁定份额。单笔保护性认沽填已持有份额。不可由敞口换算。"},
         "params": {
@@ -165,6 +166,8 @@
           }
         }
       },
+      "if": {"required": ["tier"]},
+      "then": {"properties": {"operation": {"const": "protect"}, "strategy": {"const": "collar"}}},
       "oneOf": [
         {
           "properties": {
