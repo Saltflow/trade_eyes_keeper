@@ -516,7 +516,20 @@ def _admit(env: dict, raw: dict, now: datetime) -> list[str]:
             if not rows:
                 continue
             latest = max(rows, key=lambda row: row["period_end"])
-            _require(bool(latest.get(key)), "stale_source")
+            if not latest.get(key):
+                period = date.fromisoformat(latest["period_end"])
+                annual = key == "filing_date"
+                label = "年报" if annual else "中期财报"
+                hk = (target.get("source_notes") or {}).get("provider")
+                detail = (
+                    "东方财富三表缺披露日，未取得可唯一匹配的港交所年报公告。"
+                    if annual and hk == "eastmoney_hk_statements"
+                    else "缺少披露日。"
+                )
+                raise Rejected(
+                    "stale_source",
+                    message=f"{period} {label}未通过核验。{detail}本次未发布估值。",
+                )
             for row in rows:
                 if row.get(key):
                     _require(

@@ -11,6 +11,23 @@ from src.valuation.identity import identify, resolve
 from src.valuation.snapshots import select
 
 
+def test_missing_filing_identifies_period_in_completion(package, now):
+    from src.valuation.completion import _summary
+    from src.valuation.contracts import _admit
+
+    env = json.loads((package / "envelope.json").read_bytes())
+    raw = json.loads((package / "bundle.json").read_bytes())
+    target = raw["target"]
+    latest = max(target["years"], key=lambda row: row["period_end"])
+    latest["filing_date"] = None
+    target["source_notes"] = {"provider": "eastmoney_hk_statements"}
+    with pytest.raises(Rejected, match="stale_source") as caught:
+        _admit(env, raw, now)
+    text = _summary({"state": "failed", "error": caught.value.error})
+    assert latest["period_end"] in text and "港交所" in text and "披露日" in text
+    assert "股本" not in text
+
+
 @pytest.mark.parametrize(
     "change",
     [
