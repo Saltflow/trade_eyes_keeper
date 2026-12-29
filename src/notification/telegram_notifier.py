@@ -179,7 +179,10 @@ class TelegramNotifier(BaseNotifier):
     def _send_report(self, session) -> dict:
         try:
             df = session.get_all_dataframe()
-            sections = [("价格与基本面", self._price_body(df))]
+            body = self._price_body(df)
+            if options := getattr(session, "daily_options", ()):
+                body += "\n\n" + _esc("\n\n".join(options))
+            sections = [("价格与基本面", body)]
             context = announcement_telegram_blocks(self.config)
             sections = [("公告触发", block) for block in context] + sections
         except Exception as exc:  # noqa: BLE001 - no HTTP call has started

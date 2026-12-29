@@ -38,6 +38,11 @@ def test_frozen_options_all_channels(
     assessed_report, binding, monkeypatch, kind, mixed, tmp_path
 ):
     session, _ = assessed_report
+    session.daily_options = (
+        "ETF 期权估值",
+        "510300 · 认购熊差\n平均净利 -12 · P10 -70 / P90 +30 · 年化 -5%",
+        "588000 · 认购牛差\n开仓保证金约 1800 · 组合维持 0",
+    )
     hits = [
         _option_hit("510300", 20, "认购熊市价差 · 年化 5% · <at id=all>"),
         _option_hit("588000", 21, "领口 · 到期跌 10% · 损失 9458 元 & 已计摩擦"),
@@ -101,6 +106,8 @@ def test_frozen_options_all_channels(
         html.unescape("\n".join(messages)),
     ]
     for text in outputs:
+        assert text.count("ETF 期权估值") == int(kind == "daily")
+        assert ("P90 +30" in text and "组合维持 0" in text) == (kind == "daily")
         assert text.count("期权条件命中") == 1
         assert text.count("规则 #20 · 510300") == text.count("规则 #21 · 588000") == 1
         assert "2026-12-25T09:50:00+08:00" in text
@@ -109,6 +116,7 @@ def test_frozen_options_all_channels(
         for code in session.config["stocks"]:
             assert code in text
     if latex:
+        assert "P90 +30" in latex[0] and "组合维持 0" in latex[0]
         assert latex[0].count("期权条件命中") == 1
         assert r"规则 \#20 · 510300" in latex[0] and r"年化 5\%" in latex[0]
         assert r"规则 \#21 · 588000" in latex[0] and r"元 \& 已计摩擦" in latex[0]

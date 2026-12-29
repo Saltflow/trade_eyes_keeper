@@ -254,6 +254,7 @@ class SessionContext(BaseModel):
     stocks_data: dict[str, StockPriceData] = Field(default_factory=dict)
     errors: list[str] = Field(default_factory=list)
     report_quote_quality: Optional[dict] = None
+    daily_options: tuple[str, ...] = ()  # One XBorder snapshot shared by all daily channels.
     # 扩展字段
     announcements: dict[str, list] = Field(default_factory=dict)
     placements: dict[str, dict] = Field(default_factory=dict)  # {code: 定增数据}

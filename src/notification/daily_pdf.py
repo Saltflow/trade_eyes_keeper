@@ -367,7 +367,18 @@ def generate_daily_pdf(
         html = html.replace("\\VAR{kpi_s}", kpi_s)
         html = html.replace("\\VAR{kpi_color_s}", kpi_color_s)
         html = html.replace("\\VAR{readiness_section}", readiness_section)
-        html = html.replace("\\VAR{events_section}", events_section)
+        sections = []
+        for block in getattr(session, "daily_options", ()):
+            heading, _, details = block.partition("\n")
+            sections.append(
+                r"\par\medskip\noindent\begin{minipage}{\linewidth}\footnotesize\raggedright "
+                + r"\textbf{\color{navy}"
+                + _esc(heading)
+                + r"}\par "
+                + _esc(details).replace("\n", r"\par ")
+                + r"\end{minipage}\par"
+            )
+        html = html.replace("\\VAR{events_section}", "\n".join([*sections, events_section]))
         html = html.replace("\\VAR{table_section}", table_section)
         html = html.replace("\\VAR{fundamental_note}", bt_text)
         if valuation:

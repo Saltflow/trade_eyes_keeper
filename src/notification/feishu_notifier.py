@@ -84,13 +84,19 @@ class FeishuNotifier(BaseNotifier):
         try:
             stock_data = session.get_all_dataframe()
             summary = valuation_markdown(self.config)
+            elements = [self._fundamental_table(stock_data)]
+            for block in getattr(session, "daily_options", ()):
+                heading, _, lines = block.partition("\n")
+                elements.append(
+                    {"tag": "markdown", "content": f"**{heading}**\n{lines}".strip()}
+                )
             sections = [
                 (
                     "价格与基本面",
                     (summary + "\n\n" if summary else "")
                     + "**完整监控股票池**\n"
                     + quote_status_summary(stock_data),
-                    [self._fundamental_table(stock_data)],
+                    elements,
                 )
             ]
             context = announcement_markdown(self.config)

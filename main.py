@@ -468,6 +468,13 @@ def run_daily_task(
         except Exception:  # Optional trigger observations cannot interrupt reports.
             logger.exception("Unable to save public daily trigger snapshot")
 
+        try:
+            from src.valuation.daily_options import daily_options
+
+            session.daily_options = daily_options(config)
+        except Exception:  # Optional engine contracts may be absent at import time.
+            logger.exception("期权估值模块加载失败，继续发送股票日报")
+            session.daily_options = ("ETF 期权估值", "模块不可用，未估值")
         if progress:
             progress("daily_notifications")
         delivery = notifier.send_daily_report_from_session(session)

@@ -138,6 +138,7 @@ class EmailNotifier(BaseNotifier):
                 dividend_events=getattr(session, "dividend_events", None),
                 report_as_of=getattr(session, "created_at", None),
                 has_daily_pdf=bool(pdf_bytes),
+                options=getattr(session, "daily_options", ()),
                 announcement_diagnostics=getattr(
                     session, "announcement_diagnostics", None
                 ),
@@ -457,6 +458,33 @@ class EmailNotifier(BaseNotifier):
         )
         return "".join(lines)
 
+    @staticmethod
+    def _daily_options_html(options: tuple[str, ...]) -> str:
+        if not options:
+            return ""
+        title, *blocks = options
+        parts = [f'<section class="daily-section"><div class="section-heading">{_html_escape(title)}</div>']
+        for block in blocks:
+            head, _, body = block.partition("\n")
+            if not head[:6].isdigit():
+                note = _html_escape(block).replace("\n", "<br>")
+                parts.append(f'<div class="muted-note">{note}</div>')
+                continue
+            parts.append(
+                '<div style="border:1px solid #dce7ef;margin:10px 0;border-radius:8px">'
+                '<div style="background:#12344d;color:white;padding:8px 12px">'
+                f"<strong>{_html_escape(head)}</strong></div>"
+            )
+            for group in body.split("\n\n"):
+                label, _, values = group.partition("\n")
+                lines = _html_escape(values, "").replace("\n", "<br>")
+                parts.append(
+                    '<div style="padding:10px 12px;border-top:1px solid #dce7ef">'
+                    f'<strong style="color:#006859">{_html_escape(label)}</strong><br>{lines}</div>'
+                )
+            parts.append("</div>")
+        return "".join(parts) + "</section>"
+
     def _build_email_body(
         self,
         stock_data,
@@ -466,6 +494,7 @@ class EmailNotifier(BaseNotifier):
         report_as_of=None,
         announcement_diagnostics=None,
         has_daily_pdf: bool | None = None,
+        options: tuple[str, ...] = (),
     ):
         template_dir = Path(__file__).parent.parent / "templates"
         template = (template_dir / "daily_email_mobile.html").read_text(
@@ -497,7 +526,8 @@ class EmailNotifier(BaseNotifier):
             attachment_status=attachment_status,
             deployment_status=deployment_status,
             summary_section=self._build_daily_summary_section(watchlist_rows),
-            watchlist_section=self._build_daily_watchlist_section(watchlist_rows),
+            watchlist_section=self._build_daily_watchlist_section(watchlist_rows)
+            + self._daily_options_html(options),
             events_section=self._build_daily_events_section(
                 announcements,
                 placements,
