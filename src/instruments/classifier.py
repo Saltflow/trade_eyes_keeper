@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from ..ah_quotes import reit_candidate
 from .models import InstrumentType
 
 US_ETF_SYMBOLS = {
@@ -58,9 +59,7 @@ def classify_instrument(
     normalized = str(code).upper().strip()
     upper_name = (name or "").upper()
 
-    # Public infrastructure REITs trade in the 508xxx range.  They are not
-    # exchange-traded index funds even though the legacy ETF detector said so.
-    if normalized.isdigit() and normalized.startswith("508"):
+    if reit_candidate(normalized):
         return InstrumentType.REIT
     if "REIT" in upper_name or "房地产投资信托" in (name or ""):
         return InstrumentType.REIT

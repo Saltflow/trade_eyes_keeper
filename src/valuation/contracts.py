@@ -349,6 +349,16 @@ def read_receipt(
             _require(profile_hash is None, "profile_mismatch")
             if receipt["status"] == "unvalued":
                 raise funds.refusal(receipt["warnings"])
+            if (
+                product == "reit"
+                and not v3
+                and not is_reference
+                and symbol not in funds.V3_SYMBOLS
+            ):
+                if receipt["status"] in ("partial_output", "unavailable"):
+                    raise funds.refusal(receipt["warnings"])
+                _require(receipt["status"] == "conditional")
+                return receipt
             _require(
                 (v3 and symbol in funds.V3_SYMBOLS)
                 or (
@@ -490,7 +500,26 @@ def _admit(env: dict, raw: dict, now: datetime) -> list[str]:
     code = resolve(env["symbol"])["quote_code"]
     try:
         session = resolve_market_data_cutoff(code, date.max, as_of=now)
-        if not refused or env["quote_as_of"] is not None:
+        if not refused and env["price"] is None:
+            _require(
+                env["quote_as_of"] is None
+                and target["current_price_fin"] is None
+                and any(
+                    c["code"] == "AH_UNPRICED"
+                    and c["original_input"] == env["symbol"]
+                    and c["as_of"] == session.effective_end.isoformat()
+                    and c["action"] == "omit_comparison"
+                    for c in raw["caveats"]
+                )
+                and all(
+                    v["zone"] == "unknown"
+                    and v["distance"] is None
+                    and v["current_irr"] is v["implied_discount_rate"] is None
+                    for v in raw["valuations"].values()
+                ),
+                "stale_source",
+            )
+        elif not refused or env["quote_as_of"] is not None:
             _require(
                 env["quote_as_of"] == session.effective_end.isoformat()
                 and _positive(env["price"])

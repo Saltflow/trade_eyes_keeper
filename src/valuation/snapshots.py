@@ -184,8 +184,16 @@ class Snapshots:
             "cache_hit": hit,
             "gaps": gaps,
             "warnings": json.loads(row["receipt"])["warnings"],
+            "research_kind": "complete",
         }
         if fund is not None:
+            if fund["reference"]:
+                common["research_kind"] = "reference"
+            elif fund.get("conditional"):
+                common.update(
+                    research_kind="conditional",
+                    conditions=["仅比较折现率，未核实全部现金流"],
+                )
             common["warnings"].append(funds.UNSUPPORTED)
             return dict(
                 common,
@@ -195,6 +203,7 @@ class Snapshots:
                 trigger_supported=False,
             )
         if env["schema"] == reference.SCHEMA:
+            common["research_kind"] = "reference"
             return dict(
                 common,
                 reference=True,
@@ -229,6 +238,23 @@ class Snapshots:
                 "effective_overrides": audit["effective_overrides"],
                 "evidence_ref": row["id"] + "#/profile_audit",
             }
+        conditions = []
+        if env["price"] is None:
+            conditions.append("缺合格收盘价，暂停现价比较与隐含回报率反解")
+        basis = inputs["bundle"]["target"].get("share_basis") or {}
+        if (basis.get("bridge") or {}).get("conditional_shares"):
+            conditions.append(
+                f"停转提示未披露最终股数，假设按 {basis['as_of']} 的 "
+                f"{basis['selected_value']:,.0f} 股计算，后续稀释未核实"
+            )
+        if conditions:
+            common.update(
+                research_kind="conditional",
+                conditions=conditions,
+                trigger_supported=False,
+            )
+        if "base" not in stock["scenarios"] or "not_comparable" in gaps:
+            common["research_kind"] = "insufficient"
         return {
             **common,
             **extra,
@@ -369,7 +395,7 @@ def select(view: dict, args: dict) -> dict:
     if "base" not in scenarios or "not_comparable" in gaps:
         if brief.get("reason"):
             item["refusal_detail"] = brief["reason"]
-        return dict(item, state="unvalued")
+        return dict(item, state="unvalued", research_kind="insufficient")
     for name in args.get("scenarios", ("low", "base", "high")):
         if name not in scenarios or name + ":not_comparable" in gaps:
             gaps.append(name + ":scenario_missing")

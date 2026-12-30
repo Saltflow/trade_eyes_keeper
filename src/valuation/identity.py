@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+from ..ah_quotes import fund_listing
 from ..instruments.classifier import InstrumentType, classify_instrument
 from . import Rejected
 
@@ -23,14 +24,14 @@ def fund_product(symbol: str) -> str | None:
 
 
 def _fund(symbol: str, product: str) -> dict:
-    code, _, suffix = symbol.partition(".")
+    code, _, _suffix = symbol.partition(".")
     if symbol.endswith(".SI"):
         listing, market, currency = symbol, "SG", "SGD"
     elif code.isdigit():
-        venue = "SS" if code.startswith("5") else "SZ"
-        if suffix and suffix.replace("SH", "SS") != venue:
-            raise Rejected("identity_mismatch", "parse")
-        listing = code if product == "reit" else f"{code}.{venue}"
+        try:
+            listing, _ = fund_listing(symbol)
+        except ValueError as exc:
+            raise Rejected("identity_mismatch", "parse") from exc
         market, currency = "A", "CNY"
     else:
         listing, market, currency = symbol, "US", "USD"

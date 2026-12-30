@@ -104,11 +104,36 @@ def verify(env: dict, raw: dict, markdown: str, now: datetime) -> None:
     day = date.fromisoformat(env["as_of"])
     cutoff = resolve_market_data_cutoff(env["symbol"], date.max, as_of=now)
     cover = inputs["cover"]
+    quote_url = "https://query1.finance.yahoo.com/v8/finance/chart/BRK-B"
+    close = inputs.get("us_close")
+    if close:
+        from ..ah_quotes import KLINE
+
+        quote_url = KLINE
+        if not (
+            close["code"] == "usBRK.B.N"
+            and close["day"] == env["quote_as_of"]
+            and close["price"] == env["price"]
+            and close["directory"] == cover["url"]
+            and any("BRK.B.N" in text for text in q["limitations"])
+        ):
+            raise Rejected("identity_mismatch")
+    fixed = cover["status"] == "fixed_reference"
+    if fixed and not (
+        cover["current_shares"] is None
+        and cover["fixed_observation"] == inputs["fixed_shares"] > 0
+        and cover["age_days"] > cover["max_age_days"]
+        and cover["disclosure"] in q["limitations"]
+        and cover["record_period"] in cover["disclosure"]
+        and not cover["submissions"]["stale"]
+        and not cover["submissions"]["refresh_failed"]
+    ):
+        raise Rejected("invalid_package")
     if not (
         cutoff.effective_end.isoformat() == env["quote_as_of"] <= env["as_of"]
         and day <= now.astimezone(ZoneInfo("Asia/Shanghai")).date()
         and cover["quote_date"] == env["quote_as_of"]
-        and cover["status"] == "ok"
+        and (fixed or cover["status"] == "ok")
         and all(
             evidence["stale"] is False and evidence["refresh_failed"] is False
             for evidence in (cover, cover["companyfacts"])
@@ -141,8 +166,7 @@ def verify(env: dict, raw: dict, markdown: str, now: datetime) -> None:
         }
         <= evidence
         and any(
-            s["observed"] == env["quote_as_of"]
-            and s["url"] == "https://query1.finance.yahoo.com/v8/finance/chart/BRK-B"
+            s["observed"] == env["quote_as_of"] and s["url"] == quote_url
             for s in q["sources"]
         )
     ):

@@ -817,7 +817,17 @@ def test_official_00883(make_bot, real_pi_bridge):
         assert paths[0] == paths[2]
         assert paths[0]["price"] == record["original_value"]
         assert paths[1]["price"] == record["effective_value"] == 50
-        assert paths[0]["fcf"] != paths[1]["fcf"]
+        # The year-end stub can have no remaining production after the
+        # volume already sold. Repricing cannot change that period's cash.
+        assert paths[0]["production"] == paths[1]["production"] >= 0
+        assert paths[0]["oil_delta"] != paths[1]["oil_delta"]
+        if paths[0]["production"] == 0:
+            assert paths[0]["upstream_cash"] == paths[1]["upstream_cash"] == 0
+            assert paths[0]["fcf"] == paths[1]["fcf"]
+        else:
+            assert (paths[0]["fcf"] - paths[1]["fcf"]) * (
+                paths[0]["price"] - paths[1]["price"]
+            ) > 0
         assert (
             original["workbench"]["traces"][name]["terminal_pv"]
             != fixed["workbench"]["traces"][name]["terminal_pv"]

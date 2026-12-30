@@ -21,6 +21,50 @@ SCOPE = scope_for("chat", "alice")
 INDEX = ("510300.SS", "515180.SS", "510500.SS", "512810.SS")
 
 
+def test_shared_fund_listing_and_closed_session():
+    from datetime import date
+
+    from src.ah_quotes import daily_close, fund_listing
+
+    assert fund_product("180603.SZ") == "reit"
+    assert resolve("180603.SZ", "reit")["symbol"] == "180603"
+    assert fund_listing("180603") == ("180603", "SZSE")
+    assert fund_listing("588510") == ("588510.SS", "SSE")
+    with pytest.raises(Rejected, match="identity_mismatch"):
+        resolve("180603.SS", "reit")
+    rows = [(20261229, 2.0), (20261230, 1.9)]
+    assert daily_close(rows, date(2026, 12, 29)) == 2
+    for bad in (rows[1:], rows + rows, [(20261229, float("nan"))]):
+        with pytest.raises(ValueError):
+            daily_close(bad, date(2026, 12, 29))
+
+
+def test_conditional_not_a_trigger_or_a_market_call():
+    from src.valuation.completion import _summary
+    from src.valuation.triggers import _expand
+
+    item = {
+        "state": "ready",
+        "identity": {"symbol": "180603"},
+        "quote_as_of": None,
+        "research_kind": "conditional",
+        "conditions": ["现金流有待核实"],
+        "snapshot_id": "fixture",
+        "fund": {
+            "hurdle_basis": "discount_only",
+            "meaning": "仅供研究",
+            "unit": "CNY/份",
+            "scenarios": {"base": {"price": 2, "rate": 0.07}},
+            "quality": {"limitations": ["缺报价"]},
+        },
+    }
+    text = _summary(item)
+    assert "条件估值" in text and "仅改变折现率" in text and "2.0000" in text
+    assert "报价日" not in text and "基准" not in text
+    with pytest.raises(Rejected, match="threshold_unusable"):
+        _expand(item, {})
+
+
 @pytest.fixture
 def now():
     return datetime(2026, 12, 13, 15, tzinfo=timezone.utc)

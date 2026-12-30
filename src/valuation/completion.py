@@ -88,7 +88,13 @@ def _summary(item: dict, question: str = "") -> str:
             or "；".join(item.get("gaps", []))
         )
         return f"{header} · 未能出价\n{(reason or '缺少有效证据')[:350]}"
-    rows = [f"{header} · 报价日 {item['quote_as_of']}"]
+    rows = [
+        f"{header} · 报价日 {item['quote_as_of']}"
+        if item.get("quote_as_of")
+        else header
+    ]
+    if item.get("research_kind") == "conditional":
+        rows.append("条件估值 · " + "。".join(item["conditions"]) + "。不能挂线。")
     if "fund" in item or item.get("reference"):
         view = item.get("fund", item)
         if item.get("reference"):
@@ -99,15 +105,22 @@ def _summary(item: dict, question: str = "") -> str:
             except Rejected as exc:
                 return f"{header} · {exc.error['message']}"
             rows.append(reference.disclosure(view["quality"]))
-        else:
+        elif view.get("hurdle_basis") != "discount_only":
             rows.append(
                 "参考估值，非完整内在价值"
                 if view.get("reference")
                 else view["valuation_basis"]
             )
-        for key, point in view["scenarios"].items():
+        discount_only = view.get("hurdle_basis") == "discount_only"
+        if discount_only:
             rows.append(
-                f"{LABELS[key]} {point['rate']:.2%} → {point['price']:.4f} {view['unit']}"
+                ("参考估值 · " if view.get("reference") else "")
+                + "同一现金流，仅改变折现率"
+            )
+        for key, point in view["scenarios"].items():
+            label = "折现率" if discount_only else LABELS[key]
+            rows.append(
+                f"{label} {point['rate']:.2%} → {point['price']:.4f} {view['unit']}"
             )
         if "fund" in item:
             rows.append(view["meaning"])
@@ -130,6 +143,7 @@ def _summary(item: dict, question: str = "") -> str:
                 or warning.startswith(("目标", "同行 ", "A/H "))
                 and ("行情" in warning or "已跳过" in warning)
                 or "月报普通股净额" in warning
+                or "与东方财富 HK_SHARES 一致" in warning
             ):
                 rows.append(warning[:220])
     rows.append("快照 " + item["snapshot_id"])

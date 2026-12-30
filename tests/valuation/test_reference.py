@@ -296,3 +296,18 @@ def test_reference_rule_and_hit(item, jobs, tmp_path, now, monkeypatch):
     assert "悲观 · 参考折现率 9%" in summary and "基准 · 参考折现率 7%" in summary
     assert "要求年回报率" not in summary
     assert item["quality"]["reject_if"][0] in valuation_html(config)
+
+
+def test_reference_rejects_other_class_quote_and_forged_fixed_shares(package, now):
+    raw = json.loads((package / "bundle.json").read_bytes())
+    env = json.loads((package / "envelope.json").read_bytes())
+    text = (package / "report.md").read_text(encoding="utf8")
+    inputs = raw["inputs"]
+    inputs["us_close"] = {"code": "usBRK.A.N"}
+    with pytest.raises(Rejected, match="identity_mismatch"):
+        reference.verify(env, raw, text, now)
+    del inputs["us_close"]
+    cover = inputs["cover"]
+    cover.update(status="fixed_reference", current_shares=None, fixed_observation=1)
+    with pytest.raises(Rejected, match="invalid_package"):
+        reference.verify(env, raw, text, now)

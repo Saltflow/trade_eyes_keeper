@@ -75,6 +75,8 @@ def _reference_warnings(rules: list[dict]) -> list[str]:
 
 
 def _expand(view: dict, line: dict) -> list[dict]:
+    if view.get("research_kind") == "conditional":
+        raise Rejected("threshold_unusable", message="条件估值仅供研究，不能挂线。")
     if "fund" in view or view.get("product") in funds.PRODUCTS:
         raise Rejected("fund_trigger_unsupported", message=funds.UNSUPPORTED)
     if view.get("reference"):

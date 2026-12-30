@@ -181,6 +181,18 @@ class ExportRunner:
             TMP=str(self.root),
             TEMP=str(self.root),
         )
+        if (
+            args[0] == "export"
+            and args[1].isdigit()
+            and fund_product(args[1]) == "reit"
+        ):
+            from datetime import date
+
+            from ..ah_quotes import tencent_symbol
+            from ..data.market_calendar import resolve_market_data_cutoff
+
+            day = resolve_market_data_cutoff(args[1], date.max).effective_end
+            env["XBORDER_REIT_SESSION"] = f"{tencent_symbol(args[1])}:{day}"
         if args[0] == "export" and args[1] in ("G3B.SI", "C38U.SI"):
             from ..data.sgx import SGXSource
 
@@ -197,7 +209,11 @@ class ExportRunner:
         if (
             len(args) > 1
             and args[0] == "export"
-            and (args[1].endswith(".HK") or re.fullmatch("[A-Z]{1,10}", args[1]))
+            and (
+                args[1].endswith(".HK")
+                or args[1] == "BRK-B"
+                or re.fullmatch("[A-Z]{1,10}", args[1])
+            )
             and not fund_product(args[1])
         ):
             from datetime import date

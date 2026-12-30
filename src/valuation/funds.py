@@ -31,7 +31,7 @@ _SCHEMA = json.loads(
 )
 if (
     digest(_SCHEMA)
-    != "fa5d89e3c18b7265116bdcbf2229e36fc421c2a12d56285da5cd00cd41b46e05"
+    != "897ca3de631b1b2a5de6935a582633de2b229097277538bdb58010a186fed998"
 ):
     raise RuntimeError("XBorder fund schema digest mismatch")
 VALIDATOR = Draft202012Validator(_SCHEMA, format_checker=FormatChecker())
@@ -52,6 +52,13 @@ def not_valued(*, short_history: bool = False) -> Rejected:
 
 def refusal(reasons: list[str]) -> Rejected:
     # Retain a stable diagnostic without passing arbitrary subprocess text to Pi.
+    for fragment, message in (
+        ("股息率", "指数股息率缺失或与估值日不一致，无法推算分配。"),
+        ("清算", "项目期限、剩余现金或清算成本证据不足，无法给出条件折现价。"),
+        ("成分资料", "持仓成分资料缺失，无法复核每份盈利。"),
+    ):
+        if any(fragment in reason for reason in reasons):
+            return Rejected("not_valued", message=message)
     return not_valued(
         short_history=any(
             "完整年度历史，少于" in reason or "历史不足" in reason for reason in reasons
@@ -318,10 +325,106 @@ def _trust(env: dict, raw: dict, text: str) -> None:
     _check(env["hurdles"]["buy"] == env["scenarios"]["base"])
 
 
+def _conditional_reit(env: dict, raw: dict, markdown: str, now: datetime) -> dict:
+    """Read only the issuer's finite lifecycle grid. Never infer a sale price."""
+    from ..ah_quotes import fund_listing
+
+    symbol, d, fund = env["symbol"], env["reit"], raw["fund"]
+    path, a = raw["lifecycle"], d["assumptions"]
+    _check(
+        raw["schema_version"] == "reit-valuation-3"
+        and raw["instrument_type"] == "reit"
+        and not raw.get("data_errors")
+        and raw["code"] == fund["code"] == symbol
+        and fund_listing(symbol) == (symbol, d["exchange"])
+        and fund["exchange"] == d["exchange"]
+        and fund["name"] == env["name"]
+        and symbol in markdown
+        and fund["shares"] == d["shares"]
+        and d["shares"] > 0
+        and raw["status"] == d["status"] == path["status"] == "conditional"
+        and raw["as_of"] == d["as_of"] < path["horizon"] == d["lifecycle"]["horizon"]
+        and raw["hurdles"] == env["hurdles"]
+        and d["gaps"] == raw["gaps"]
+        and all(raw["assumptions"][k] == v for k, v in a.items())
+        and env["currency"] == raw["quote"]["currency"] == "CNY"
+        and env["price"] == raw["price"]
+        and env["quote_as_of"] == raw["quote"]["timestamp"]
+        and not raw["quote"].get("conflict")
+        and env["sources"]
+    )
+    _observed(d["as_of"], now)
+    for s in env["sources"]:
+        _observed(s["retrieved_at"], now)
+        _check(
+            not s["stale"]
+            and not s.get("refresh_failed")
+            and s["sha256"]
+            and any(
+                all(src.get(k) == v for k, v in s.items())
+                for src in raw["input_sources"]
+            )
+        )
+    if env["price"] is not None:
+        cutoff = resolve_market_data_cutoff(symbol, date.max, as_of=now)
+        _observed(env["quote_as_of"], now)
+        _check(
+            env["quote_as_of"][:10] == cutoff.effective_end.isoformat()
+            and float(raw["quote"]["price"]) == env["price"]
+            and raw["quote"]["source"] in raw["input_sources"]
+        )
+    else:
+        _check(
+            env["quote_as_of"] is None
+            and path["irr"] is None
+            and raw["quote"]["status"] == "unavailable"
+        )
+    points = {}
+    for role in ROLES:
+        rate = env["hurdles"][role]
+        row = d["lifecycle"]["hurdle_prices"][str(rate)]
+        _check(
+            not row["cost_exceeds_value"]
+            and row["price"] > 0
+            and path["hurdle_prices"][str(rate)]["price"] == row["price"]
+        )
+        points[role] = {"rate": rate, "price": row["price"]}
+    stress, buy, sell = points.values()
+    _check(
+        stress["rate"] > buy["rate"] > sell["rate"] > 0
+        and stress["price"] < buy["price"] < sell["price"]
+    )
+    warning = "合同期与剩余现金采用研究假设，详见报告。"
+    return {
+        "product": env["product"],
+        "symbol": symbol,
+        "currency": env["currency"],
+        "price": env["price"],
+        "quote_as_of": env["quote_as_of"],
+        "reference": False,
+        "conditional": True,
+        "unit": "CNY/份",
+        "valuation_basis": "lifecycle",
+        "hurdle_basis": "discount_only",
+        "as_of": d["as_of"],
+        "scenarios": dict(zip(KEYS, points.values())),
+        "hurdles": points,
+        "inputs": a,
+        "quality": {
+            "grade": raw["quality"]["grade"],
+            "sources": env["sources"],
+            "limitations": [raw["quality"]["reason"], *d["gaps"]],
+        },
+        "meaning": f"仅按存续期至 {path['horizon']}、增长 {a['growth']:.1%}、分派 {a['payout']:.1%} 折现。{warning}",
+    }
+
+
 def verify(env: dict, raw: dict, markdown: str, now: datetime) -> dict:
     """Verify original evidence, then expose an independent fund view."""
     symbol, product = env["symbol"], env["product"]
     identity = resolve(symbol, product)
+    if product == "reit" and env["schema"] == "xborder.export/1":
+        return _conditional_reit(env, raw, markdown, now)
     q = raw["quality"]
     basis = raw["valuation_basis"]
     if (
@@ -430,8 +533,30 @@ def verify(env: dict, raw: dict, markdown: str, now: datetime) -> dict:
         f = _legacy(env, raw, grid)
     a, b, c = (f["hurdles"][k] for k in ROLES)
     _check(a["rate"] > b["rate"] > c["rate"] and a["price"] < b["price"] < c["price"])
-    _observed(f["quote_as_of"], now)
     _observed(f["as_of"], now)
+    if f["price"] is None:
+        _check(
+            f["quote_as_of"] is None
+            and f["reference"]
+            and "暂停现价比较" in markdown
+            and any("暂停现价比较" in s for s in f["quality"]["limitations"])
+            and (
+                (
+                    basis == "partial_holdings"
+                    and t["source_notes"].get("quote_unavailable")
+                )
+                or (
+                    basis == "lifecycle_distributions"
+                    and raw["inputs"]["quote_status"] == "unavailable"
+                    and any(
+                        c.get("action") == "omit_comparison" and c["code"] == "A08"
+                        for c in raw["caveats"]
+                    )
+                )
+            )
+        )
+        return f
+    _observed(f["quote_as_of"], now)
     cutoff = resolve_market_data_cutoff(identity["quote_code"], date.max, as_of=now)
     if f["quote_as_of"][:10] != cutoff.effective_end.isoformat():
         raise Rejected("stale_source")
@@ -470,7 +595,12 @@ def report_view(key: str, snapshot: dict) -> dict:
     }
     lines = [
         f"{snapshot['identity']['name']}（{snapshot['identity']['symbol']}）· {f['product'].upper()} · {q['grade']} 级 · reference={str(f['reference']).lower()}",
-        f"{f['valuation_basis']} · 依据日 {f['as_of']} · 报价 {f['price']} {unit}（{f['quote_as_of']}）",
+        f"{f['valuation_basis']} · 依据日 {f['as_of']} · "
+        + (
+            f"报价 {f['price']} {unit}（{f['quote_as_of']}）"
+            if f["price"] is not None
+            else "暂停现价比较"
+        ),
         q.get("reference_basis"),
         modes[f["hurdle_basis"]],
         "情景　" + points(f["scenarios"], {"low": "低", "base": "中", "high": "高"}),

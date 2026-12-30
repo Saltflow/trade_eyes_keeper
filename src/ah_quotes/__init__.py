@@ -16,6 +16,35 @@ EAST_HISTORY = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
 QUOTE_TTL = 15 * 60
 
 
+def reit_candidate(raw: str) -> bool:
+    """SSE 508xxx / SZSE 180xxx. Issuer metadata still verifies the listing."""
+    return bool(
+        re.fullmatch(r"(?:508|180)\d{3}(?:\.(?:SH|SS|SZ))?", raw.strip().upper())
+    )
+
+
+def fund_listing(symbol: str) -> tuple[str, str]:
+    """One canonical research key and exchange for mainland funds."""
+    code = tencent_symbol(symbol)
+    if code.startswith("hk"):
+        raise ValueError("需要境内基金代码")
+    suffix, venue = ("SS", "SSE") if code.startswith("sh") else ("SZ", "SZSE")
+    digits = code[2:]
+    return (digits if reit_candidate(digits) else f"{digits}.{suffix}", venue)
+
+
+def daily_close(rows, day: date) -> float:
+    """Select exactly the requested closed session, never the latest partial bar."""
+    prices = [
+        _price(row[1])
+        for row in rows
+        if str(row[0]).replace("-", "") == day.strftime("%Y%m%d")
+    ]
+    if len(prices) != 1:
+        raise ValueError(f"{day} 收盘价缺失或重复")
+    return prices[0]
+
+
 def tencent_symbol(code: str) -> str:
     """Accept TEK plain codes and listed securities, never change a listing."""
     code = code.strip().upper()

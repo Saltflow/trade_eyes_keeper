@@ -147,8 +147,8 @@
     "schema": {"const": "xborder.export/3"},
     "producer_version": {"type": "string", "pattern": "\\S"},
     "name": {"type": "string", "pattern": "\\S"},
-    "price": {"type": "number", "exclusiveMinimum": 0},
-    "quote_as_of": {"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}]},
+    "price": {"type": ["number", "null"], "exclusiveMinimum": 0},
+    "quote_as_of": {"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}, {"type":"null"}]},
     "as_of": {"type": "string", "format": "date"},
     "meaning": {"const": "基金估值仅供研究，参考门槛不是交易建议，不提供交易区或目标价。"},
     "quality": {
@@ -224,6 +224,9 @@
     "artifacts"
   ],
   "additionalProperties": false,
+  "if": {"properties": {"price": {"type": "null"}}},
+  "then": {"properties": {"quote_as_of": {"type":"null"}, "valuation_basis": {"enum":["partial_holdings","lifecycle_distributions"]}}},
+  "else": {"properties": {"quote_as_of": {"anyOf": [{"type": "string", "format": "date"}, {"type": "string", "format": "date-time"}]}}},
   "oneOf": [
     {
       "properties": {
