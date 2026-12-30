@@ -318,8 +318,20 @@ class DataSource:
         获取数据 + 复权交叉验证
         如果验证不通过，走备用源重试
         """
+        from ..instruments.classifier import detect_market
+
         MAX_RETRIES = 2
         last_data = None
+        expected = None
+        if detect_market(stock_code) == "a_share":
+            from .market_calendar import resolve_market_data_cutoff
+
+            # The same exchange cutoff as the report history check, including
+            # holidays and intraday runs. Never manufacture a missing bar.
+            now = pd.Timestamp.now(tz="Asia/Shanghai")
+            expected = resolve_market_data_cutoff(
+                stock_code, now.date(), as_of=now
+            ).effective_end
 
         for attempt in range(MAX_RETRIES):
             if attempt == 0:
@@ -349,6 +361,14 @@ class DataSource:
                 )
                 continue  # 继续重试，不 return
 
+            if expected is not None and expected not in set(data["date"].dt.date):
+                logger.warning(
+                    "%s %s 缺少已收盘交易日 %s，拒绝该历史序列",
+                    stock_code,
+                    self.web_crawler._last_source_name,
+                    expected,
+                )
+                continue
             last_data = data
 
             # 交叉验证
@@ -431,21 +451,30 @@ class DataSource:
             return True  # 无备用复权源，跳过
 
         # 从备用源取少量数据
-        alt_data = self.web_crawler.fetch_stock_data(
-            stock_code, 5, source_name=alt_source
-        )
+        # The probe changes the crawler's last source. A full retry must
+        # still start from the original source's alternate.
+        try:
+            alt_data = self.web_crawler.fetch_stock_data(
+                stock_code, 5, source_name=alt_source
+            )
+        finally:
+            self.web_crawler._last_source_name = primary_source
         if alt_data is None or alt_data.empty or len(alt_data) < 3:
             return True  # 备用源不可用，跳过验证
 
-        # 比对最后 3 行收盘价
-        primary_closes = primary_data.tail(3)["close"].values
-        alt_closes = alt_data.tail(3)["close"].values
-
-        for i, (p, a) in enumerate(zip(primary_closes, alt_closes)):
+        # Match trading dates, never compare yesterday's bar to today's.
+        primary = dict(zip(primary_data["date"].dt.date, primary_data["close"]))
+        alternate = dict(zip(alt_data["date"].dt.date, alt_data["close"]))
+        common = sorted(primary.keys() & alternate.keys())
+        if not common:
+            logger.warning(f"{stock_code} 备用源无共同交易日，无法交叉验证")
+            return False
+        for day in common[-3:]:
+            p, a = primary[day], alternate[day]
             diff = abs(float(p) - float(a))
             if diff > 0.01:
                 logger.warning(
-                    f"{stock_code} 复权不一致（第{-3 + i}日): "
+                    f"{stock_code} 复权不一致（{day}): "
                     f"主源={float(p):.2f}, 备用={float(a):.2f}, 差值={diff:.4f}"
                 )
                 return False
