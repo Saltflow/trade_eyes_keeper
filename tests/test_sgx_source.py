@@ -274,6 +274,36 @@ def test_sgx_half_day_holiday_and_completed_bar_cutoff():
     assert resolve_market_session("G3B.SI", as_of=noon.replace(day=25)) is None
 
 
+@pytest.mark.parametrize(
+    "change",
+    [{}, {"pv": 2.28}, {"vl": 0}, {"trading_time": "20261103_091559"}],
+)
+def test_exact_close_snapshot_when_chart_lags(source, change, monkeypatch):
+    client, http, clock = source
+    clock.current = clock.current.replace(hour=18)
+    from src.data.market_calendar import resolve_market_data_cutoff
+
+    def cutoff(code, day):
+        return resolve_market_data_cutoff(code, day, as_of=clock.current)
+
+    monkeypatch.setattr("src.data.market_calendar.resolve_market_data_cutoff", cutoff)
+    current = row(n="CapLand IntCom T", trading_time="20261103_091600")
+    previous = dict(current, trading_time="20261102_091600", lt=2.29)
+    http.get.side_effect = [
+        response("prices", [dict(current, **change)]),
+        response("historic", [previous]),
+    ]
+    if change:
+        with pytest.raises(ValueError):
+            client.valuation_close("C38U.SI")
+    else:
+        receipt = client.valuation_close("C38U.SI")
+        assert receipt["url"] == sgx.SGX_PRICES
+        assert receipt["row"]["close"] == 2.3
+        assert receipt["row"]["previous_history_day"] == "2026-11-02"
+        assert receipt["cutoff"] == "2026-11-03T17:16:00+08:00"
+
+
 def test_xborder_only_gets_completed_session_from_same_sgx_cache(source, monkeypatch):
     client, http, clock = source
     monkeypatch.setattr(

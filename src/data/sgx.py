@@ -10,6 +10,7 @@ from pathlib import Path
 import pandas as pd
 from zoneinfo import ZoneInfo
 
+from ..ah_quotes import SGX_PRICES
 from ..data_hub.http import AuthorityHTTP
 from ..data_hub.parsing import hash_lock
 from ..data_hub.storage import atomic_write, fingerprint, load
@@ -167,7 +168,7 @@ class SGXSource:
             raise ValueError("SGX symbols require the .SI suffix")
         symbol = normalized[:-3]
         rows = self._read(
-            BASE + "?params=nc,n,lt,o,h,l,vl,v,cur,trading_time,pv,c,p,type",
+            SGX_PRICES,
             "prices",
         )
         matches = [row for row in rows if row.get("nc") == symbol]
@@ -302,7 +303,7 @@ class SGXSource:
         return rows
 
     def valuation_close(self, code: str) -> dict:
-        """Reuse the official history and actual retrieval clock, never a live bar."""
+        """Prefer daily history, then an exact SGX closing snapshot on publication lag."""
         from ..ah_quotes import sgx_receipt
         from .market_calendar import resolve_market_data_cutoff
 
@@ -312,7 +313,25 @@ class SGXSource:
         url = f"{BASE}/charts/historic/{current['type']}/code/{current['nc']}/1y"
         fetched, _ = self._memo[url]
         stamp = end.astimezone(timezone.utc).strftime("%Y%m%d_%H%M%S")
-        (raw,) = [r for r in data if r["trading_time"] == stamp]
+        matches = [r for r in data if r["trading_time"] == stamp]
+        # The same SGX prices feed used by history() publishes the closing
+        # snapshot before the chart. Never replace a conflicting or duplicate bar.
+        if not matches and current["trading_time"] == stamp:
+            prior = resolve_market_data_cutoff(code, end.date() - timedelta(days=1))
+            previous = prior.session_close.astimezone(timezone.utc).strftime(
+                "%Y%m%d_%H%M%S"
+            )
+            if max(r["trading_time"] for r in data) != previous:
+                raise ValueError("sgx_missing_previous_session")
+            (last,) = [r for r in data if r["trading_time"] == previous]
+            row = self._row(current)
+            row.update(
+                previous_history_close=self._row(last)["close"],
+                previous_history_day=prior.effective_end.isoformat(),
+            )
+            retrieved, _ = self._memo[SGX_PRICES]
+            return sgx_receipt(code, row, end.isoformat(), retrieved.isoformat())
+        (raw,) = matches
         row = self._row(raw)
         if current["cur"] != "SGD" or row["name"] not in (None, current["n"]):
             raise ValueError("SGX directory mismatch")

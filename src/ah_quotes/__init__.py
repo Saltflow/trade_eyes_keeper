@@ -14,6 +14,7 @@ ADJUSTED_KLINE = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get"
 EAST_HISTORY = "https://push2his.eastmoney.com/api/qt/stock/kline/get"
 # Existing chart lifetime in both hosts. Never renew it by replaying a receipt.
 QUOTE_TTL = 15 * 60
+SGX_PRICES = "https://api.sgx.com/securities/v1.1?params=nc,n,lt,o,h,l,vl,v,cur,trading_time,pv,c,p,type"
 
 
 def reit_candidate(raw: str) -> bool:
@@ -288,7 +289,7 @@ def resolve_close(
 
 
 def sgx_receipt(symbol: str, row: dict, cutoff: str, retrieved: str) -> dict:
-    """Canonical SGX completed daily bar, as supplied by the TEK market calendar."""
+    """Official history or the exchange's exact end-of-session snapshot."""
     import hashlib
     import json
 
@@ -321,9 +322,19 @@ def sgx_receipt(symbol: str, row: dict, cutoff: str, retrieved: str) -> dict:
         and max(row["close"], row["open"]) <= row["high"]
     ):
         raise ValueError("SGX closed session or listing mismatch")
+    url = f"https://api.sgx.com/securities/v1.1/charts/historic/{category}/code/{symbol[:-3]}/1y"
+    if row.get("timestamp_kind") == "delayed_market_snapshot":
+        if not (
+            fetched.astimezone(zone).date() == stamp.date()
+            and row["prev_close"] == row["previous_history_close"] > 0
+            and row["volume"] > 0
+            and row["previous_history_day"] < row["date"]
+        ):
+            raise ValueError("SGX final snapshot conflicts with prior close")
+        url = SGX_PRICES
     digest = hashlib.sha256(json.dumps(row, sort_keys=True, allow_nan=False).encode())
     return {
-        "url": f"https://api.sgx.com/securities/v1.1/charts/historic/{category}/code/{symbol[:-3]}/1y",
+        "url": url,
         "sha256": digest.hexdigest(),
         "retrieved": retrieved,
         "cutoff": cutoff,
