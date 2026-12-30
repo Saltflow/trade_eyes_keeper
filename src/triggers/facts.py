@@ -19,6 +19,7 @@ from urllib.parse import urlsplit, urlunsplit
 from zoneinfo import ZoneInfo
 
 from ..core.report_quotes import MAX_REPORT_QUOTE_AGE_SECONDS
+from .announcement_rule_schema import canonical_symbol
 from .catalog import (
     _RETIRED_REPORT_ROOTS,
     HISTORY_FIELDS,
@@ -148,7 +149,12 @@ def _finite(value):
 
 
 def _symbol(value):
-    code = str(value).strip().upper().replace(".", "-")
+    code = str(value).strip().upper()
+    # HK listings share the announcement pool's five-digit identity. Validate
+    # the suffix first so a six-digit mainland code cannot change markets.
+    if re.fullmatch(r"[0-9]{1,5}\.HK", code):
+        return canonical_symbol(code)
+    code = code.replace(".", "-")
     if not re.fullmatch(r"(?:\d{5,6}|[A-Z][A-Z0-9-]{0,14})", code):
         raise ValueError(f"invalid security identity: {value}")
     return code

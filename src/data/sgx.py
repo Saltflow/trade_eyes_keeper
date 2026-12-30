@@ -83,7 +83,9 @@ class SGXSource:
         self.cache_until = cache_until
         self._memo = {}
 
-    def _read(self, url: str, field: str, *, daily=False) -> list[dict]:
+    def _read(
+        self, url: str, field: str, *, daily=False, required_close=None
+    ) -> list[dict]:
         now = datetime.now(ZONE)
         until = self.cache_until(now) if self.cache_until else now
         if daily:
@@ -100,12 +102,27 @@ class SGXSource:
                 cached
                 and (self.cache_until or daily)
                 and now < datetime.fromisoformat(cached["valid_until"])
+                and (
+                    not daily
+                    or cached.get("error")
+                    or not required_close
+                    or (
+                        cached.get("fetched_at")
+                        and datetime.fromisoformat(cached["fetched_at"])
+                        >= required_close
+                    )
+                )
             ):
                 if cached.get("error"):
                     raise ValueError(cached["error"])
                 # Check fetched_at as well, including legacy entries that
                 # would otherwise survive until the next scheduled collection.
                 if daily:
+                    if cached.get("fetched_at"):
+                        self._memo[url] = (
+                            datetime.fromisoformat(cached["fetched_at"]),
+                            cached["data"],
+                        )
                     return cached["data"]
                 fetched = cached.get("fetched_at")
                 if (
@@ -270,7 +287,7 @@ class SGXSource:
             "source": "sgx_public_directory",
         }
 
-    def _history_rows(self, current: dict) -> list[dict]:
+    def _history_rows(self, current: dict, *, required_close=None) -> list[dict]:
         category = current["type"]
         if not str(category).isalnum():
             raise ValueError("sgx_invalid_security_category")
@@ -278,10 +295,34 @@ class SGXSource:
             f"{BASE}/charts/historic/{category}/code/{current['nc']}/1y",
             "historic",
             daily=True,
+            required_close=required_close,
         )
         if any(row.get("nc") != current["nc"] for row in rows):
             raise ValueError("sgx_history_security_mismatch")
         return rows
+
+    def valuation_close(self, code: str) -> dict:
+        """Reuse the official history and actual retrieval clock, never a live bar."""
+        from ..ah_quotes import sgx_receipt
+        from .market_calendar import resolve_market_data_cutoff
+
+        end = resolve_market_data_cutoff(code, date.max).session_close.astimezone(ZONE)
+        current = self._security(code)
+        data = self._history_rows(current, required_close=end)
+        url = f"{BASE}/charts/historic/{current['type']}/code/{current['nc']}/1y"
+        fetched, _ = self._memo[url]
+        stamp = end.astimezone(timezone.utc).strftime("%Y%m%d_%H%M%S")
+        (raw,) = [r for r in data if r["trading_time"] == stamp]
+        row = self._row(raw)
+        if current["cur"] != "SGD" or row["name"] not in (None, current["n"]):
+            raise ValueError("SGX directory mismatch")
+        row.update(
+            name=current["n"], currency=current["cur"], timestamp_kind="daily_close"
+        )
+        result = sgx_receipt(code, row, end.isoformat(), fetched.isoformat())
+        if result["url"] != url or raw.get("cur") not in (None, "SGD"):
+            raise ValueError("SGX history mismatch")
+        return result
 
     def history(self, code: str, days: int = 120) -> pd.DataFrame:
         current = self._security(code)

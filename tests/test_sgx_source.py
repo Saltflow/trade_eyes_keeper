@@ -272,3 +272,37 @@ def test_sgx_half_day_holiday_and_completed_bar_cutoff():
     cutoff = resolve_market_data_cutoff("G3B.SI", noon.date(), as_of=noon)
     assert cutoff.effective_end == noon.date()
     assert resolve_market_session("G3B.SI", as_of=noon.replace(day=25)) is None
+
+
+def test_xborder_only_gets_completed_session_from_same_sgx_cache(source, monkeypatch):
+    client, http, clock = source
+    monkeypatch.setattr(
+        "src.data.market_calendar.resolve_market_data_cutoff",
+        lambda *_: Mock(session_close=clock.current.replace(day=2, hour=17, minute=16)),
+    )
+    current = row(n="CapLand IntCom T")
+    close = dict(current, trading_time="20261102_091600", lt=2.29)
+    http.get.side_effect = [
+        response("prices", [current]),
+        response("historic", [close, current]),
+    ]
+    receipt = client.valuation_close("C38U.SI")
+    assert receipt["row"]["close"] == 2.29
+    assert receipt["cutoff"] == "2026-11-02T17:16:00+08:00"
+    assert client.valuation_close("C38U.SI") == receipt
+    assert http.get.call_count == 2
+    from src.ah_quotes import sgx_receipt
+
+    for change in (
+        {"currency": "CNY"},
+        {"stock_code": "G3B.SI"},
+        {"close": -1},
+        {"quote_time": "2026-11-03T10:00:00+08:00"},
+    ):
+        with pytest.raises(ValueError):
+            sgx_receipt(
+                "C38U.SI",
+                receipt["row"] | change,
+                receipt["cutoff"],
+                receipt["retrieved"],
+            )

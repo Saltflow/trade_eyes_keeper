@@ -241,6 +241,10 @@ class FeishuApp:
         from ..notification.feishu_notifier import _build_interactive_card
 
         card = _build_interactive_card("TEK 监控助手", text)
+        if text.startswith("【XBorder 估值结果】"):
+            from ..valuation.brief import card_elements
+
+            card["body"]["elements"] = card_elements(text)
         try:
             response = requests.post(
                 f"{FEISHU_API}/im/v1/messages?receive_id_type=chat_id",

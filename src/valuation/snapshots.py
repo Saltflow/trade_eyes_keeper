@@ -9,6 +9,7 @@ from pathlib import Path
 
 from ..core.execution import ExecutionStore
 from . import REUSE, Rejected, funds, reference
+from .brief import snapshot_brief
 from .contracts import read_package, read_receipt
 from .identity import resolve
 from .profiles import Profiles
@@ -142,7 +143,7 @@ class Snapshots:
             if str(exc) == "stale_source":
                 return None
             raise
-        return self._view(env, dict(row), gaps, True, report_inputs.get("fund"))
+        return self._view(env, dict(row), gaps, True, report_inputs)
 
     def recover(self, scope: str, run: str) -> dict | None:
         """A worker may die between the immutable insert and runtime.finish."""
@@ -163,12 +164,13 @@ class Snapshots:
             profile=profile,
             report_inputs=inputs,
         )
-        return self._view(env, dict(row), gaps, False, inputs.get("fund"))
+        return self._view(env, dict(row), gaps, False, inputs)
 
     @staticmethod
     def _view(
-        env: dict, row: dict, gaps: list, hit: bool, fund: dict | None = None
+        env: dict, row: dict, gaps: list, hit: bool, inputs: dict
     ) -> dict:
+        fund = inputs.get("fund")
         common = {
             "schema": env["schema"],
             "identity": {**resolve(env["symbol"], env["product"]), "name": env["name"]},
@@ -230,6 +232,8 @@ class Snapshots:
         return {
             **common,
             **extra,
+            "price": env["price"],
+            "brief": snapshot_brief(inputs["bundle"], stock),
             "source_count": len(env["sources"]),
             "model_version": stock.get("model_version"),
             "generated_at": stock["generated_at"],
@@ -336,7 +340,7 @@ class Snapshots:
                 "(:id,:scope,:symbol,:fingerprint,:published_at,:digest,:receipt,:run,:evidence)",
                 row,
             )
-        view = self._view(env, row, gaps, False, inputs.get("fund"))
+        view = self._view(env, row, gaps, False, inputs)
         if occurrence_id:
             view["realized_prices"] = extra["realized_prices"]
         return view
@@ -359,8 +363,12 @@ def select(view: dict, args: dict) -> dict:
     grid = item.pop("grid")
     gaps = item["gaps"] = list(item["gaps"])
     scenarios = item.pop("scenarios")
+    brief = item.get("brief") or {}
+    item["brief"] = {"logic": brief.get("logic")}
     item["scenarios"] = {}
     if "base" not in scenarios or "not_comparable" in gaps:
+        if brief.get("reason"):
+            item["refusal_detail"] = brief["reason"]
         return dict(item, state="unvalued")
     for name in args.get("scenarios", ("low", "base", "high")):
         if name not in scenarios or name + ":not_comparable" in gaps:
@@ -375,13 +383,19 @@ def select(view: dict, args: dict) -> dict:
                 gaps.append(f"{name}:{key}:hurdle_missing")
                 value = None
             chosen[key] = value
+        case = brief.get("cases", {}).get(name, {})
         item["scenarios"][name] = {
+            "assumptions": dict(case.get("fields", [])),
+            "business_case": case.get("note"),
+            "implied_discount_rate": row.get("implied_discount_rate"),
             "label": row["label"],
             "warnings": row["warnings"],
             "cash_flow_basis": row["cash_flow_basis"],
             "terminal_mode": row["terminal_mode"],
             "hurdle_prices_quote": chosen,
         }
+    if {"low", "base"} <= item["scenarios"].keys() and brief.get("contrast"):
+        item["brief"]["contrast"] = brief["contrast"]
     if any(g.endswith(":hurdle_missing") for g in gaps):
         item["error"] = Rejected("hurdle_missing").error
     return dict(item, state="partial" if gaps else "ready")

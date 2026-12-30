@@ -13,12 +13,38 @@ from src.triggers.facts import (
     FactSnapshot,
     FactValue,
     load_trigger_facts,
+    monitored_symbols,
     normalize_q3_event,
 )
 
 ZONE = ZoneInfo("Asia/Shanghai")
 NOW = datetime(2026, 10, 30, 10, 0, tzinfo=ZONE)
 CONFIG = {"stocks": ["601088", "00700"]}
+
+
+def test_pool_hk_aliases_match_announcement_identity():
+    stocks = [
+        "00700.HK",
+        {"code": "700.hk"},
+        "00700",
+        {"stock_code": "1339.HK"},
+        "000958",
+        "BRK.B",
+        "G3B.SI",
+    ]
+    assert monitored_symbols({"stocks": stocks}) == [
+        "00700",
+        "01339",
+        "000958",
+        "BRK-B",
+        "G3B-SI",
+    ]
+
+
+@pytest.mark.parametrize("bad", ["000958.HK", "00700-HK", "700.HK.HK", "00700.SI"])
+def test_pool_rejects_ambiguous_market_suffix(bad):
+    with pytest.raises(ValueError, match="invalid security identity"):
+        monitored_symbols({"stocks": [bad]})
 
 
 def open_session(code, *, as_of):

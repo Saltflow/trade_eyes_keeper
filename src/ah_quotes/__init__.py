@@ -1,4 +1,4 @@
-"""A/H pricing shared by TEK and XBorder. No host, network or storage imports."""
+"""A/H and SGX pricing shared by TEK and XBorder. No host, network or storage imports."""
 
 from __future__ import annotations
 
@@ -256,3 +256,47 @@ def resolve_close(
         ) as exc:
             failures.append(f"{source} {failure_reason(exc)}")
     raise ValueError(f"{listing} {day} 行情不可用，" + "，".join(failures))
+
+
+def sgx_receipt(symbol: str, row: dict, cutoff: str, retrieved: str) -> dict:
+    """Canonical SGX completed daily bar, as supplied by the TEK market calendar."""
+    import hashlib
+    import json
+
+    from zoneinfo import ZoneInfo
+
+    zone = ZoneInfo("Asia/Singapore")
+    stamp = datetime.fromisoformat(row["quote_time"])
+    fetched = datetime.fromisoformat(retrieved)
+    category, name = {
+        "C38U.SI": ("reits", "CapLand IntCom T"),
+        "G3B.SI": ("etfs", "Amova STI ETF S$D"),
+    }[symbol]
+    if not (
+        row["stock_code"] == symbol
+        and row["currency"] == "SGD"
+        and row["name"] == name
+        and row["source"] == "sgx_public_delayed"
+        and row["date"] == stamp.date().isoformat()
+        and stamp.isoformat() == cutoff
+        # SGX calendar includes the closing routine and trade-at-close.
+        # TEK selects the exact regular or half-day session for this date.
+        and stamp.strftime("%H:%M:%S") in {"17:16:00", "12:16:00"}
+        and stamp.utcoffset() == stamp.astimezone(zone).utcoffset()
+        and stamp <= fetched <= datetime.now(zone)
+        and all(
+            type(row[k]) in (float, int) and isfinite(row[k])
+            for k in ("low", "open", "high", "close")
+        )
+        and 0 < row["low"] <= min(row["close"], row["open"])
+        and max(row["close"], row["open"]) <= row["high"]
+    ):
+        raise ValueError("SGX closed session or listing mismatch")
+    digest = hashlib.sha256(json.dumps(row, sort_keys=True, allow_nan=False).encode())
+    return {
+        "url": f"https://api.sgx.com/securities/v1.1/charts/historic/{category}/code/{symbol[:-3]}/1y",
+        "sha256": digest.hexdigest(),
+        "retrieved": retrieved,
+        "cutoff": cutoff,
+        "row": row,
+    }

@@ -28,6 +28,7 @@ QUOTE_ENDPOINTS = {urlsplit(url).netloc: url for url in (EAST_HISTORY, KLINE)}
 PUBLIC_TTL = {
     **dict.fromkeys(QUOTE_ENDPOINTS, QUOTE_TTL),
     "query1.finance.yahoo.com": QUOTE_TTL,
+    "investor.cict.com.sg": 3600,
     "stockanalysis.com": 86400,
     "data.sec.gov": 86400,
     "www.sec.gov": 86400,
@@ -57,11 +58,20 @@ def validate(name: str, body: bytes, now: datetime) -> datetime:
         url.scheme != "https"
         or url.netloc not in PUBLIC_TTL
         or QUOTE_ENDPOINTS.get(url.netloc, meta["url"]) != meta["url"]
+        or (
+            url.netloc == "investor.cict.com.sg"
+            and (
+                url.path not in ("/newsroom.html", "/distribution_history.html")
+                or params
+            )
+        )
         or url.query
         or url.fragment
         or not isinstance(params, dict)
         or any(
-            re.search("token|secret|password|authorization|cookie|api.?key", k, re.I)
+            re.search(
+                "token|secret|password|authorization|cookie|api.?key", k, re.IGNORECASE
+            )
             for k in params
         )
         or meta["status"] != 200

@@ -181,6 +181,19 @@ class ExportRunner:
             TMP=str(self.root),
             TEMP=str(self.root),
         )
+        if args[0] == "export" and args[1] in ("G3B.SI", "C38U.SI"):
+            from ..data.sgx import SGXSource
+
+            try:
+                env["XBORDER_SGX_CLOSE"] = json.dumps(
+                    SGXSource({}).valuation_close(args[1])
+                )
+            except Exception as exc:
+                raise Rejected(
+                    "stale_source",
+                    "calculation",
+                    "SGX 最新完整交易日的官方收盘价未通过核对。",
+                ) from exc
         if (
             len(args) > 1
             and args[0] == "export"

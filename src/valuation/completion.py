@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from uuid import uuid4
 
+from .brief import LABELS, stock_lines
+
 logger = logging.getLogger(__name__)
 
 
@@ -79,10 +81,14 @@ def _summary(item: dict, question: str = "") -> str:
             if code == error.get("message")
             else None
         )
-        reason = reason or error.get("message") or "；".join(item.get("gaps", []))
+        reason = (
+            reason
+            or error.get("message")
+            or item.get("refusal_detail")
+            or "；".join(item.get("gaps", []))
+        )
         return f"{header} · 未能出价\n{(reason or '缺少有效证据')[:350]}"
     rows = [f"{header} · 报价日 {item['quote_as_of']}"]
-    labels = {"low": "悲观", "base": "基准", "high": "乐观"}
     if "fund" in item or item.get("reference"):
         view = item.get("fund", item)
         if item.get("reference"):
@@ -101,7 +107,7 @@ def _summary(item: dict, question: str = "") -> str:
             )
         for key, point in view["scenarios"].items():
             rows.append(
-                f"{labels[key]} {point['rate']:.2%} → {point['price']:.4f} {view['unit']}"
+                f"{LABELS[key]} {point['rate']:.2%} → {point['price']:.4f} {view['unit']}"
             )
         if "fund" in item:
             rows.append(view["meaning"])
@@ -109,18 +115,16 @@ def _summary(item: dict, question: str = "") -> str:
             if view["quality"].get("reject_if"):
                 rows.append("拒算条件 " + "、".join(view["quality"]["reject_if"]))
     else:
-        rows.append(f"要求年回报率 → 对应价格（{item['currency']}/股）")
-        for key, scenario in item["scenarios"].items():
-            grid = scenario["hurdle_prices_quote"]
-            points = [
-                f"{float(k):.2%} → {v:.2f}" for k, v in grid.items() if v is not None
-            ]
-            rows.append(f"{labels[key]}　" + ("　".join(points) or "缺数据"))
+        rows.extend(stock_lines(item))
         if item["state"] == "partial":
             rows.append("仅部分可用 · " + "、".join(item["gaps"])[:180])
         if item.get("profile_id"):
             rows.append("自定义假设 " + item["profile_id"])
         for warning in item.get("warnings", []):
+            if "未取得复权序列，不提供历史全收益" in warning:
+                if warning.startswith("同行 ") and "已跳过" not in warning:
+                    continue
+                warning = warning.split("日线使用通过收盘和有效期校验的缓存")[0]
             if (
                 warning.startswith(("质量等级", "港股行情", "港股股本", "美股行情"))
                 or warning.startswith(("目标", "同行 ", "A/H "))
@@ -130,6 +134,26 @@ def _summary(item: dict, question: str = "") -> str:
                 rows.append(warning[:220])
     rows.append("快照 " + item["snapshot_id"])
     return "\n".join(rows)
+
+
+def foreground(answer: dict, question: str) -> str | None:
+    """Use the same receipt for cache hits and the eventual completion."""
+    data = answer.get("data", {})
+    if answer.get("state") in ("queued", "running") and data.get(
+        "notify_on_completion"
+    ):
+        symbols = "、".join(data["request"]["symbols"])
+        return f"正在估算 {symbols}，完成后会在这里回复。"
+    items = data.get("items")
+    if items and all(
+        i.get("state") in ("ready", "partial")
+        and not (i.get("fund") or i.get("reference"))
+        for i in items
+    ):
+        return "【XBorder 估值结果】\n" + "\n\n".join(
+            _summary(i, question) for i in items
+        )
+    return None
 
 
 def deliver(assistant, app, job: str) -> dict:

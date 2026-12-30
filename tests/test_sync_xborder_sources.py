@@ -2,9 +2,9 @@
 
 import gzip
 import hashlib
+import json
 from datetime import datetime, timedelta, timezone
 from io import BytesIO
-import json
 
 import pytest
 
@@ -14,17 +14,17 @@ from scripts.sync_xborder_sources import receive, validate
 def fixture(now, host="query1.finance.yahoo.com", *, url=None):
     url = url or f"https://{host}/v8/finance/chart/510300.SS"
     name = hashlib.sha256((url + "?{}").encode()).hexdigest()[:24] + ".cache.json"
-    meta = dict(
-        url=url,
-        params={},
-        retrieved_at=now.isoformat(),
-        status=200,
-        ttl_seconds=900,
-        schema_version=2,
-        bytes=2,
-        sha256=hashlib.sha256(b"{}").hexdigest(),
-    )
-    return name, json.dumps(dict(meta=meta, payload={})).encode()
+    meta = {
+        "url": url,
+        "params": {},
+        "retrieved_at": now.isoformat(),
+        "status": 200,
+        "ttl_seconds": 900,
+        "schema_version": 2,
+        "bytes": 2,
+        "sha256": hashlib.sha256(b"{}").hexdigest(),
+    }
+    return name, json.dumps({"meta": meta, "payload": {}}).encode()
 
 
 def transfer(root, name, body):
@@ -67,3 +67,15 @@ def test_only_public_quote_endpoints_with_original_lifetime(tmp_path):
                 validate(*fixture(now, url=bad), now)
         with pytest.raises(ValueError):
             validate(*fixture(now - timedelta(minutes=15), url=url), now)
+
+
+def test_cict_transport_only_accepts_two_public_pages():
+    now = datetime.now(timezone.utc)
+    for path in ("newsroom.html", "distribution_history.html", "account"):
+        name, body = fixture(now, url=f"https://investor.cict.com.sg/{path}")
+        body = body.replace(b'"ttl_seconds": 900', b'"ttl_seconds": 3600')
+        if path == "account":
+            with pytest.raises(ValueError):
+                validate(name, body, now)
+        else:
+            assert validate(name, body, now) == now
