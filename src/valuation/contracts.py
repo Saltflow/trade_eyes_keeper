@@ -601,13 +601,18 @@ def _admit(env: dict, raw: dict, now: datetime) -> list[str]:
 
 def _check_cached_sources(cache: Path, manifest: list) -> None:
     """Compare source hashes without fetching or enumerating unrelated sources."""
+    seen = {}
     for row in manifest:
         key = (
             row["url"]
             + "?"
             + json.dumps(row.get("params") or {}, sort_keys=True, ensure_ascii=False)
         )
-        path = cache / (hashlib.sha256(key.encode()).hexdigest()[:24] + ".cache.json")
+        digest = hashlib.sha256(key.encode()).hexdigest()[:24]
+        if row.get("response_type") == "text":
+            digest += "-text"
+        _require(seen.setdefault(digest, row["sha256"]) == row["sha256"], "stale_source")
+        path = cache / (digest + ".cache.json")
         if path.is_file():
             _require(not path.is_symlink(), "invalid_package")
             meta = json.loads(path.read_bytes())["meta"]

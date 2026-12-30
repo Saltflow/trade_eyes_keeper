@@ -11,6 +11,21 @@ from src.valuation.identity import identify, resolve
 from src.valuation.snapshots import select
 
 
+def test_snapshot_checks_text_and_json_separately_and_rejects_conflicts(tmp_path):
+    from src.valuation.contracts import _check_cached_sources
+
+    row = {"url": "https://example.org/filing", "sha256": "a" * 64}
+    text = dict(row, response_type="text", sha256="b" * 64)
+    _check_cached_sources(tmp_path, [row, text, dict(row)])
+    with pytest.raises(Rejected, match="stale_source"):
+        _check_cached_sources(tmp_path, [row, dict(row, sha256="c" * 64)])
+    key = hashlib.sha256((row["url"] + "?{}").encode()).hexdigest()[:24]
+    (tmp_path / (key + "-text.cache.json")).write_text(json.dumps({"meta": row}))
+    _check_cached_sources(tmp_path, [row])
+    with pytest.raises(Rejected, match="stale_source"):
+        _check_cached_sources(tmp_path, [text])
+
+
 def test_missing_filing_identifies_period_in_completion(package, now):
     from src.valuation.completion import _summary
     from src.valuation.contracts import _admit

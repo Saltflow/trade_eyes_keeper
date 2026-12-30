@@ -18,6 +18,57 @@ from src.valuation.reports import scope_for
 SCOPE = scope_for("original", "sender")
 
 
+@pytest.mark.parametrize(
+    "symbol,env_name,total",
+    [("G3B.SI", "XBORDER_G3B_EVENTS", 3), ("C38U.SI", "XBORDER_SGX_DISCLOSURES", 2)],
+)
+def test_sgx_directory_and_close_are_scoped(
+    runner, monkeypatch, symbol, env_name, total
+):
+    from datetime import datetime
+
+    provider = Mock(observed_at=datetime.fromisoformat("2026-12-30T18:00:00+08:00"))
+    provider.fetch.return_value = [
+        {
+            "document_id": day,
+            "date": day,
+            "published_at": day,
+            "url": "https://links.sgx.com/",
+            "type": category,
+            "title": "Notice",
+            "security_identity": {"isin_code": "ISIN"},
+            "source_record": "must not pass",
+        }
+        for day, category in [
+            ("2026-12-01", "General"),
+            ("2026-05-01", "Cash Dividend/ Distribution"),
+            ("2026-04-01", "General"),
+        ]
+    ]
+    monkeypatch.setattr(
+        "src.data.sgx_disclosures.SGXDisclosureProvider", Mock(return_value=provider)
+    )
+    monkeypatch.setattr(
+        "src.data.sgx.SGXSource.valuation_close", lambda self, code: {"code": code}
+    )
+    popen = Mock()
+    popen.return_value.returncode = 0
+    popen.return_value.__enter__ = Mock(return_value=popen.return_value)
+    popen.return_value.__exit__ = Mock(return_value=False)
+    popen.return_value.communicate.return_value = (b"", None)
+    monkeypatch.setattr("subprocess.Popen", popen)
+    runner._run(["export", symbol], time.monotonic() + 30, lambda: False)
+    env = popen.call_args.kwargs["env"]
+    data = json.loads(env[env_name])
+    assert data["symbol"] == symbol and len(data["rows"]) == total
+    assert "source_record" not in env[env_name]
+    assert data["start"] == ("2025-11-01" if total == 3 else "2026-04-01")
+    provider.fetch.side_effect = ValueError("incomplete")
+    with pytest.raises(Rejected, match="stale_source"):
+        runner._run(["export", symbol], time.monotonic() + 30, lambda: False)
+    assert popen.call_count == 1
+
+
 def ask(jobs, symbols=None):
     with jobs.store.connection() as db:
         db.execute(
@@ -83,9 +134,7 @@ def test_export_passes_calendar_day_only_to_matching_equities(runner, monkeypatc
         key = popen.call_args.kwargs["env"].get("XBORDER_HK_CLOSED_SESSION")
         assert key == ("0006.HK:2026-12-11" if symbol.endswith(".HK") else None)
         us = popen.call_args.kwargs["env"].get("XBORDER_US_CLOSED_SESSION")
-        assert us == (
-            f"{symbol}:2026-12-11" if symbol in ("NVDA", "BRK-B") else None
-        )
+        assert us == (f"{symbol}:2026-12-11" if symbol in ("NVDA", "BRK-B") else None)
     assert cutoff.call_count == 3
     cutoff.assert_any_call("BRK-B", date.max)
     cutoff.assert_any_call("0006", date.max)

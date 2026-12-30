@@ -28,6 +28,47 @@ def check_budget(deadline: float, cancelled: Callable[[], bool]) -> None:
         raise Rejected("cancelled", "calculation")
 
 
+def _sgx_disclosures(
+    symbol: str, deadline: float, cancelled: Callable[[], bool]
+) -> str:
+    from datetime import date
+
+    from ..data.sgx_disclosures import SGXDisclosureProvider
+
+    provider = SGXDisclosureProvider(deadline=deadline, cancelled=cancelled)
+    # CICT's reviewed half-year distribution bridge starts with the April notices.
+    end = provider.observed_at.date()
+    fund = symbol == "G3B.SI"
+    # G3B's January ex-date was announced in November, before the TTM window.
+    start = date(2025, 11, 1) if fund else date(2026, 4, 1)
+    records = provider.fetch(symbol, start, end)
+    fields = ("document_id", "url", "published_at", "title", "type")
+    if fund:
+        fields = ("document_id", "url", "date", "title", "type")
+    return json.dumps(
+        {
+            "symbol": symbol,
+            "retrieved": provider.observed_at.isoformat(),
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "rows": [
+                {
+                    **{key: row[key] for key in fields},
+                    "isin": row["security_identity"]["isin_code"],
+                }
+                for row in records
+                # Keep all distributions, plus every notice from the latest
+                # verified unit count. Avoid exceeding Windows' env value limit.
+                if fund
+                or row["date"] >= "2026-11-23"
+                or re.search(r"distribution|dividend", row["type"], re.IGNORECASE)
+            ],
+        },
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
 def _terminate_tree(child: subprocess.Popen) -> None:
     if os.name == "nt":
         try:
@@ -205,6 +246,18 @@ class ExportRunner:
                     "stale_source",
                     "calculation",
                     "SGX 最新完整交易日的官方收盘价未通过核对。",
+                ) from exc
+            key = (
+                "XBORDER_G3B_EVENTS"
+                if args[1] == "G3B.SI"
+                else "XBORDER_SGX_DISCLOSURES"
+            )
+            try:
+                env[key] = _sgx_disclosures(args[1], deadline, cancelled)
+            except Exception as exc:
+                check_budget(deadline, cancelled)
+                raise Rejected(
+                    "stale_source", "calculation", "SGX 公告目录读取或完整性核对失败。"
                 ) from exc
         if (
             len(args) > 1
