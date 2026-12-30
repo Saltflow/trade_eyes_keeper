@@ -305,6 +305,7 @@ def execute(dest, config_path, symbols, records, issues):
             "HOME",
             "LANG",
             "LC_ALL",
+            "TEK_XBORDER_ENGINE",
             "SYSTEMROOT",
             "WINDIR",
             "TEMP",

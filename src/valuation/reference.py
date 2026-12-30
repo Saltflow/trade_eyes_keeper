@@ -201,8 +201,6 @@ def verify(env: dict, raw: dict, markdown: str, now: datetime) -> None:
             row["basis"] == q["selected_route"]
             and row["rate"] == src["rate"] == rate
             and row["price"] == src["price"] > previous
-            and f"折现率 {rate:.2%} · 参考值 {row['price']:.6f} {env['unit']}"
-            in markdown
         ):
             raise Rejected(
                 "invalid_package", message=f"参考原件与三档不符，预期{RATE_GUIDE}。"

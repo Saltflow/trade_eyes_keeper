@@ -14,6 +14,7 @@ from . import Rejected
 from .identity import resolve
 from .profiles import digest
 
+GRID = "xborder.grid/1"
 SCHEMA = "xborder.export/3"
 PRODUCTS = ("etf", "reit")
 TEMPLATE = "tek.fund/1"
@@ -121,7 +122,7 @@ def _sources(env: dict, raw: dict, now: datetime) -> None:
             _observed(source["observed"], now)
 
 
-def _index_grid(raw: dict, markdown: str) -> dict:
+def _index_grid(raw: dict) -> dict:
     m, evidence = raw["etf_metrics"], raw["quality"]["evidence"]
     year = date.fromisoformat(raw["target"]["current_price_date"]).year
     years = list(range(year - HISTORY_YEARS, year))
@@ -138,7 +139,6 @@ def _index_grid(raw: dict, markdown: str) -> dict:
         and evidence["index_code"] == m["index_code"]
         and evidence["quote_date"] == raw["target"]["current_price_date"]
         and evidence["as_of"] == m["as_of"]
-        and evidence["summary"] in markdown
     )
     if set(raw["valuations"]) != set(KEYS):
         raise not_valued()
@@ -152,7 +152,6 @@ def _index_grid(raw: dict, markdown: str) -> dict:
                 and price > 0
                 and 0 < rate < 1
                 and price == row["hurdle_prices_quote"][str(rate)]
-                and f"{price:,.2f}" in markdown
             )
             grid[key][role] = {"price": price, "rate": rate}
     return grid
@@ -271,8 +270,6 @@ def _discount(env: dict, raw: dict, text: str) -> None:
             point == env["hurdles"][role]
             and rate == original["rate"]
             and price == original[field]
-            and f"{rate:.2%}" in text
-            and (f"{price:.4f}" if field == "value_sgd" else f"{price:.6f}") in text
         )
         if env["reference"]:
             _check(
@@ -313,7 +310,6 @@ def _trust(env: dict, raw: dict, text: str) -> None:
         point, case = env["scenarios"][key], model["scenarios"][key]
         _check(
             point["price"] == case["value_sgd"]
-            and f"{point['price']:.4f}" in text
             and point["rate"]
             == case["discount"]
             == raw["discount_rates"][n]
@@ -419,8 +415,129 @@ def _conditional_reit(env: dict, raw: dict, markdown: str, now: datetime) -> dic
     }
 
 
+def _published_grid(env: dict, raw: dict, now: datetime) -> dict:
+    """Inspect the signed-off outputs. Forecasts and evidence policy live in XBorder."""
+    from math import isfinite
+
+    def number(value):
+        return type(value) in (int, float) and isfinite(value)
+
+    r, q, target = env["research"], env["quality"], raw["target"]
+    identity = resolve(env["symbol"], env["product"])
+    _check(
+        env["product"] == raw["instrument_type"] == "etf"
+        and env["symbol"] == target["company"] == identity["symbol"]
+        and env["name"] == target["name"]
+        and env["reference"] is False
+        and env["currency"] == identity["currency"] == target["price_currency"]
+        and env["unit"] == env["currency"] + "/份"
+        and number(env["price"])
+        and env["price"] == target["current_price"] > 0
+        and env["quote_as_of"] == target["current_price_date"]
+        and env["generated_at"] == raw["generated_at"]
+        and env["producer_version"] == raw["engine_version"]
+        and q["grade"] == raw["quality"]["grade"] == "B"
+        and raw["quality"]["status"] == "qualified"
+        and raw["quality"]["missing"] == []
+        and env["valuation_basis"] == q["selected_route"] == raw["valuation_basis"]
+        and env["as_of"] == raw["quality"]["evidence"]["as_of"]
+        and not raw.get("model_failure")
+        and r == raw["research"]
+        and r["capability"] == "scenario_grid"
+        and r["active"] == raw["model_id"]
+        and set(raw["valuations"]) == set(KEYS)
+        and env["meaning"].strip()
+        and q["limitations"]
+        and q["sources"]
+    )
+    for stamp in ("generated_at", "as_of", "quote_as_of"):
+        _observed(env[stamp], now)
+    cutoff = resolve_market_data_cutoff(identity["quote_code"], date.max, as_of=now)
+    if env["quote_as_of"] != cutoff.effective_end.isoformat():
+        raise Rejected("stale_source")
+    _check(len(raw["cache_manifest"]) == len(q["sources"]))
+    for src, record in zip(q["sources"], raw["cache_manifest"], strict=True):
+        _check(
+            all(record[k] == src[k] for k in ("url", "sha256", "retrieved_at", "stale"))
+        )
+        if (
+            not src["sha256"]
+            or src["stale"] is not False
+            or record.get("refresh_failed")
+        ):
+            raise Rejected("stale_source")
+        _observed(src["retrieved_at"], now)
+    primary = r["models"][r["active"]]
+    _check(primary["snapshot_id"])
+    for key, model in r["models"].items():
+        _check(
+            model["name"].strip()
+            and model["version"].strip()
+            and model["result_id"]
+            and model["snapshot_id"] == primary["snapshot_id"]
+            and model["formulas"]
+            and set(model["grid"]) == set(model["assumptions"]) == set(KEYS)
+        )
+        params = model["parameters"]
+        keys = {
+            p["key"]
+            for p in params
+            if p["label"].strip() and isinstance(p["unit"], str)
+        }
+        _check(keys and len(keys) == len(params))
+        for values in model["assumptions"].values():
+            _check(set(values) == keys)
+            for v in values.values():
+                _check(number(v) or (isinstance(v, list) and v and all(map(number, v))))
+        for case, points in model["grid"].items():
+            _check(set(points) == set(ROLES) and model["assumptions"][case])
+            for role, point in points.items():
+                price, rate = point["price"], point["rate"]
+                _check(
+                    number(price)
+                    and number(rate)
+                    and rate == raw["hurdles"][role]
+                    and 0 < rate < 1
+                )
+                if key == r["active"]:
+                    row = raw["valuations"][case]
+                    _check(
+                        price
+                        == row[role + "_price_quote"]
+                        == row["hurdle_prices_quote"][str(rate)]
+                        and row["assumptions"] == model["assumptions"][case]
+                    )
+    grid = primary["grid"]
+    return dict(
+        env,
+        model=r["active"],
+        model_name=primary["name"],
+        profile=env["product"],
+        hurdle_basis=r["capability"],
+        base_assumptions=describe_base(primary),
+        inputs={"grid": grid},
+        scenarios={k: grid[k]["buy"] for k in KEYS},
+        hurdles=grid["base"],
+    )
+
+
+def describe_base(model: dict) -> str:
+    def display(value, unit):
+        if isinstance(value, list):
+            return "→".join(display(v, unit) for v in value)
+        return f"{value:.2%}" if unit == "%" else f"{value:g}{unit}"
+
+    base = model["assumptions"]["base"]
+    return "基准假设　" + "　".join(
+        p["label"] + " " + display(base[p["key"]], p["unit"])
+        for p in model["parameters"]
+    )
+
+
 def verify(env: dict, raw: dict, markdown: str, now: datetime) -> dict:
     """Verify original evidence, then expose an independent fund view."""
+    if env["schema"] == GRID:
+        return _published_grid(env, raw, now)
     symbol, product = env["symbol"], env["product"]
     identity = resolve(symbol, product)
     if product == "reit" and env["schema"] == "xborder.export/1":
@@ -483,7 +600,7 @@ def verify(env: dict, raw: dict, markdown: str, now: datetime) -> dict:
         if row["stale"] is not False or row.get("refresh_failed") or not row["sha256"]:
             raise Rejected("stale_source")
         _observed(row["retrieved_at"], now)
-    grid = _index_grid(raw, markdown) if basis == "etf_index" else None
+    grid = _index_grid(raw) if basis == "etf_index" else None
     if env["schema"] == SCHEMA:
         f = env
         _check(
@@ -574,7 +691,16 @@ def select(view: dict, args: dict) -> dict:
         )
         return {"state": exc.state, "error": exc.error, "trigger_supported": False}
     scenarios = {k: f["scenarios"][k] for k in args.get("scenarios", KEYS)}
-    return dict(view, state="ready", fund=dict(f, scenarios=scenarios, hurdles=hurdles))
+    result = dict(f, scenarios=scenarios, hurdles=hurdles)
+    if rates and f.get("research"):
+        grid = f["inputs"]["grid"]
+        result["selected_points"] = {
+            case: [grid[case][role] for role in hurdles] for case in scenarios
+        }
+        result["scenarios"] = {
+            case: points[0] for case, points in result["selected_points"].items()
+        }
+    return dict(view, state="ready", fund=result)
 
 
 def report_view(key: str, snapshot: dict) -> dict:
@@ -612,6 +738,15 @@ def report_view(key: str, snapshot: dict) -> dict:
         UNSUPPORTED,
         "限制　" + " ".join(q["limitations"]),
     ]
+    comparison = []
+    if research := f.get("research"):
+        for model in research["models"].values():
+            prices = points(
+                {k: row["buy"] for k, row in model["grid"].items()},
+                {"low": "低", "base": "中", "high": "高"},
+            )
+            comparison.extend([model["name"] + "　" + prices, describe_base(model)])
+        lines.extend(comparison)
     if q.get("reject_if"):
         lines.append("拒算条件　" + "、".join(q["reject_if"]))
     return dict(
@@ -621,5 +756,6 @@ def report_view(key: str, snapshot: dict) -> dict:
         as_of=f["as_of"],
         quality=q,
         reference=f["reference"],
+        comparison=comparison,
         summary="\n".join(filter(None, lines)),
     )

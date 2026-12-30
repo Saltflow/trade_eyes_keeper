@@ -274,6 +274,13 @@ def test_authority():
 )
 def test_tampered_rehashed_package(change, tmp_path):
     env, raw, md, receipt = _fixture()
+    # This legacy capture predates producer-bound receipts. Bind the original
+    # package before independently altering and rehashing its artifacts.
+    _write(tmp_path, env, raw, md)
+    receipt["envelope_sha256"] = hashlib.sha256(
+        (tmp_path / "envelope.json").read_bytes()
+    ).hexdigest()
+    assert read_package(tmp_path, receipt, NOW, profile=build_profile(ARGS))[0] == env
     profile = build_profile(ARGS)
     audit = env["profile_audit"]
     if change == "env_only":

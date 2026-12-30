@@ -92,7 +92,8 @@ def _terminate_tree(child: subprocess.Popen) -> None:
 
 class ExportRunner:
     def __init__(self, python: Path, engine: Path, root: Path):
-        self.python, self.engine, self.root = python, engine, root.resolve()
+        self.python, self.root = python, root.resolve()
+        self.engine = Path(os.environ.get("TEK_XBORDER_ENGINE") or engine)
 
     def _verify_installation(self) -> None:
         source = self.engine / "xborder"
@@ -105,9 +106,9 @@ class ExportRunner:
             raise Rejected("engine_unavailable", "calculation")
 
     def check_capabilities(self) -> str:
-        return self._capabilities()["model_version"]
+        return self.capabilities()["model_version"]
 
-    def _capabilities(self) -> dict:
+    def capabilities(self) -> dict:
         self._verify_installation()
         self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
         rc, stdout = self._run(
@@ -169,7 +170,7 @@ class ExportRunner:
         producer = None
         if profile is not None:
             validate_profile(profile, symbol)
-            caps = self._capabilities()
+            caps = self.capabilities()
             producer = caps["producer_version"]
             if profile_version is not None and caps["model_version"] != profile_version:
                 raise Rejected("profile_mismatch")
@@ -199,13 +200,21 @@ class ExportRunner:
                 rc, stdout = self._run(
                     [*command, "--profile", str(path)], deadline, cancelled
                 )
-        return read_receipt(
+        receipt = read_receipt(
             rc,
             stdout,
             symbol,
             version=producer,
             profile_hash=digest(profile) if profile is not None else None,
         )
+
+        if (
+            profile is not None
+            and caps.get("capabilities", {}).get("profile_envelope_sha256")
+            and not receipt.get("envelope_sha256")
+        ):
+            raise Rejected("invalid_receipt", "calculation")
+        return receipt
 
     def _run(
         self, args: list[str], deadline: float, cancelled: Callable[[], bool]

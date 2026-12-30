@@ -109,7 +109,7 @@ def _summary(item: dict, question: str = "") -> str:
             rows.append(
                 "参考估值，非完整内在价值"
                 if view.get("reference")
-                else view["valuation_basis"]
+                else view.get("model_name") or view["valuation_basis"]
             )
         discount_only = view.get("hurdle_basis") == "discount_only"
         if discount_only:
@@ -119,10 +119,13 @@ def _summary(item: dict, question: str = "") -> str:
             )
         for key, point in view["scenarios"].items():
             label = "折现率" if discount_only else LABELS[key]
-            rows.append(
-                f"{label} {point['rate']:.2%} → {point['price']:.4f} {view['unit']}"
-            )
+            for selected in view.get("selected_points", {}).get(key, [point]):
+                rows.append(
+                    f"{label} {selected['rate']:.2%} → {selected['price']:.4f} {view['unit']}"
+                )
         if "fund" in item:
+            if view.get("base_assumptions"):
+                rows.append(view["base_assumptions"])
             rows.append(view["meaning"])
             rows.extend(view["quality"]["limitations"][:2])
             if view["quality"].get("reject_if"):
@@ -161,7 +164,8 @@ def foreground(answer: dict, question: str) -> str | None:
     items = data.get("items")
     if items and all(
         i.get("state") in ("ready", "partial")
-        and not (i.get("fund") or i.get("reference"))
+        and not i.get("reference")
+        and ("fund" not in i or i["fund"].get("research"))
         for i in items
     ):
         return "【XBorder 估值结果】\n" + "\n\n".join(

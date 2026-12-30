@@ -85,11 +85,11 @@ def verify_capabilities(caps: dict, version: str | None = None) -> None:
         "tail_policy": "model_default",
         "minimum": 0,
         "finite": True,
-        "constraint_source": "oil_reserves.project_oil + xborder.profile/1",
         "schemas": {PROFILE: _REQUEST.schema, EXPORT: EXPORT_VALIDATOR.schema},
         "schema_sha256": HASHES,
     }
-    if digest(caps) != digest(expected):
+    # Providers can add other capabilities without invalidating the requested one.
+    if digest({key: caps.get(key) for key in expected}) != digest(expected):
         raise Rejected("profile_unsupported")
 
 

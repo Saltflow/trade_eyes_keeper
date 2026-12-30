@@ -153,12 +153,13 @@ def _get_ssh_key():
     return default.replace("\\", "/")  # 不存在也返回，让SSH报错
 
 
-def _build_runtime_systemd_command():
+def _build_runtime_systemd_command(engine=None):
     """Retire the web service and install the outbound scheduler/Bot host."""
     migration_code = (
         "from src.core.schedule_migration import migrate_legacy_cron; "
         "print(migrate_legacy_cron('config/config.yaml', " + repr(REMOTE_DIR) + "))"
     )
+    engine_env = f"Environment=TEK_XBORDER_ENGINE={engine}" if engine else ""
     unit = f"""[Unit]
 Description=Trade Eyes Keeper scheduler and outbound Bots
 After=network-online.target
@@ -174,6 +175,7 @@ KillMode=control-group
 TimeoutStopSec=30
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONUTF8=1
+{engine_env}
 
 [Install]
 WantedBy=multi-user.target"""
@@ -197,7 +199,7 @@ systemctl is-active --quiet trade-eyes.service
 systemctl show trade-eyes.service -p MainPID -p ActiveState -p SubState"""
 
 
-def _build_runtime_verify_command():
+def _build_runtime_verify_command(engine=None):
     """Verify both systemd and a fresh local heartbeat from its current PID."""
     return f"""set -e
 cd {shlex.quote(REMOTE_DIR)}
@@ -209,9 +211,13 @@ from src.core.runtime_service import read_service_status
 status = read_service_status(load_config())
 pid = subprocess.check_output(["systemctl", "show", "trade-eyes.service", "--property=MainPID", "--value"], text=True).strip()
 ready = status.get("ready") and str(status.get("pid")) == pid
+if ready and len(sys.argv) > 1:
+    from pathlib import Path
+    expected = ("TEK_XBORDER_ENGINE=" + sys.argv[1]).encode()
+    ready = expected in (Path("/proc") / pid / "environ").read_bytes().split(bytes(1))
 print("[SERVICE_READY]" if ready else "[SERVICE_WAIT]")
 sys.exit(0 if ready else 1)
-'; then
+' {shlex.quote(engine) if engine else ''}; then
         exit 0
     fi
     sleep 2
@@ -660,6 +666,12 @@ def deploy():
             "Backup server config.yaml",
         )
 
+        from pathlib import Path
+
+        from scripts.xborder_release import archive, stage_engine
+        repo = Path(os.getenv("XBORDER_REPO") or Path(PROJECT_DIR).parent / "dsh-xborder")
+        candidate = None if dry_run else archive(repo)
+
         # ── 1. git push 本地代码到远程 ──
         release_commit = "0" * 40 if dry_run else subprocess.check_output(
             ["git", "rev-parse", os.environ.get("DEPLOY_SOURCE_REF", "master")],
@@ -771,11 +783,19 @@ def deploy():
             )
             return _print_summary(steps, cleaning_performed)
 
+        engine = None
+        if not dry_run:
+            ssh = ["ssh", "-i", _get_ssh_key(), "-o", "BatchMode=yes", "-o", "ConnectTimeout=20",
+                   f"{REMOTE_SSH_USER}@{REMOTE_HOST}"]
+            engine = stage_engine(candidate, REMOTE_DIR, ssh, PROJECT_DIR)
+            _info(f"XBorder candidate for acceptance and runtime: {engine}")
+        _step("xborder", True if engine else None, engine or "dry run")
+        engine_env = f"TEK_XBORDER_ENGINE={shlex.quote(engine)} " if engine else ""
         # A zero exit, log text or an old mail archive alone cannot prove coverage.
         # The worker snapshots rules, isolates all output and captures transport.
         cmd = (
             f"cd {shlex.quote(REMOTE_DIR)} && "
-            "python3 -B -u scripts/accept_tek.py"
+            f"{engine_env}python3 -B -u scripts/accept_tek.py"
         )
         ok, out, _ = _ssh_checked(cmd, "System test", timeout=10800)
         marker = f"[TEK_ACCEPTED] {release_commit}"
@@ -806,7 +826,7 @@ def deploy():
         # Install the only long-running host; no HTTP/HTTPS listener remains.
         _info("Installing scheduler/Bot systemd service...")
         ok, out, err = _ssh_cmd(
-            _build_runtime_systemd_command(),
+            _build_runtime_systemd_command(engine) if engine else _build_runtime_systemd_command(),
             "Install and restart scheduler/Bot service",
             timeout=90,
         )
@@ -814,7 +834,7 @@ def deploy():
         if not ok:
             return _print_summary(steps, cleaning_performed)
         ok, out, err = _ssh_cmd(
-            _build_runtime_verify_command(), "Verify local service readiness", timeout=45
+            _build_runtime_verify_command(engine), "Verify local service readiness", timeout=45
         )
         ready = ok and "[SERVICE_READY]" in (out or "").splitlines()
         _step(

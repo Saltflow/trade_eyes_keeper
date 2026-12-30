@@ -60,7 +60,19 @@ def test_same_filtered_valuation_and_native_table():
 
 
 @pytest.mark.parametrize(
-    "model", ["holding", "coal", "nuclear", "nuclear_platform", "unit_sales", "oil_gas"]
+    "model",
+    [
+        "holding",
+        "coal",
+        "nuclear",
+        "nuclear_platform",
+        "unit_sales",
+        "oil_gas",
+        "statement",
+        "insurance_sotp",
+        "insurance",
+        "future",
+    ],
 )
 def test_business_scenarios_use_the_original_model(model):
     card = {"description": "原文", "scenarios": {"base": "本次模型假设"}}

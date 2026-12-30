@@ -209,8 +209,24 @@ def read_receipt(
                 )
             )
         v3 = receipt.get("schema") == funds.SCHEMA
-        is_reference = receipt.get("reference") is True and not v3
-        if v3:
+        grid = receipt.get("schema") == funds.GRID
+        sealed = "envelope_sha256" in receipt
+        if sealed:
+            _require(
+                not exit_code
+                and (grid or profile_hash is not None)
+                and re.fullmatch("[0-9a-f]{64}", receipt["envelope_sha256"])
+            )
+        is_reference = receipt.get("reference") is True and not v3 and not grid
+        if grid:
+            _require(
+                sealed
+                and receipt["status"] == "ok"
+                and receipt["reference"] is False
+                and receipt["product"] == "etf"
+                and profile_hash is None
+            )
+        elif v3:
             _require(
                 not exit_code
                 and receipt.get("status") == "ok"
@@ -239,7 +255,8 @@ def read_receipt(
                 "error_code",
                 "message",
             }
-            | ({"reference", "schema"} if is_reference or v3 else set())
+            | ({"reference", "schema"} if is_reference or v3 or grid else set())
+            | ({"envelope_sha256"} if sealed else set())
             | ({"caveats"} if has_quotes else set())
             | (
                 {"profile_hash"}
@@ -360,9 +377,11 @@ def read_receipt(
                 _require(receipt["status"] == "conditional")
                 return receipt
             _require(
-                (v3 and symbol in funds.V3_SYMBOLS)
+                grid
+                or (v3 and symbol in funds.V3_SYMBOLS)
                 or (
                     not v3
+                    and not grid
                     and not is_reference
                     and product == "etf"
                     and symbol not in funds.V3_SYMBOLS
@@ -650,6 +669,7 @@ def read_package(
             files[key] = path.read_bytes()
         actual = hashlib.sha256(files["envelope"]).hexdigest()
         _require(digest is None or digest == actual, "hash_mismatch")
+        _require(receipt.get("envelope_sha256", actual) == actual, "hash_mismatch")
         env = decode_object(files["envelope"])
         _require(env["product"] == receipt["product"], "product_unsupported")
         is_fund = env["product"] in funds.PRODUCTS
@@ -663,7 +683,10 @@ def read_package(
             "version_mismatch",
         )
         _require(env["symbol"] == receipt["symbol"], "identity_mismatch")
-        if expected == funds.SCHEMA:
+        if expected == funds.GRID:
+            _require(receipt.get("envelope_sha256") == actual, "hash_mismatch")
+            _require(env["reference"] is False and env["product"] == "etf")
+        elif expected == funds.SCHEMA:
             _require(funds.VALIDATOR.is_valid(env))
             _require(receipt["reference"] is env["reference"])
         elif is_reference:
@@ -707,7 +730,7 @@ def read_package(
         else:
             _verify_raw(env, raw)
             if profile is not None:
-                verify_audit(profile, receipt, env, raw, markdown)
+                verify_audit(profile, receipt, env, raw)
             else:
                 _require("profile_audit" not in raw, "profile_mismatch")
             if cache is not None:

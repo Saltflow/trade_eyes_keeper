@@ -1,12 +1,6 @@
 """Render the admitted XBorder workbench. Never infer parameters from prices."""
 
 LABELS = {"low": "悲观", "base": "基准", "high": "乐观"}
-LOGIC = {
-    "insurance_sotp": "财险、寿险和健康险利润按持股比例归属，加集团对账差额。留存按同等盈利能力再投资，折现股息，未模拟偿付能力约束。",
-    "bank": "净息差与资本约束后的资产规模决定盈利，调整信用减值后按派息率分红，折现股息及期后价值。",
-    "insurance": "期初权益乘集团ROE估算利润，折现分红及稳态可分配现金。未模拟偿付能力约束。",
-    "statement": "收入乘净利率估算利润，扣除新增利润所需再投资，资金不足时先动用储备再增发，按摊薄后每股可分配现金折现。",
-}
 FIRST_PERIOD = {
     "coal": {
         "price": "自产煤价（元/吨）",
@@ -69,11 +63,7 @@ def _extract(bundle, stock):
     ):
         return {}
     card = bench.get("business") or {}
-    logic = (
-        LOGIC.get(profile)
-        or card.get("description")
-        or "。".join(model.get("formulas", []))
-    )
+    logic = card.get("description") or "。".join(model.get("formulas", []))
     if profile == "insurance_sotp":
         base = (bench.get("traces") or {}).get("base") or {}
         if base.get("terminal_mode") == "finite_explicit_zero" and base.get("years"):
@@ -83,7 +73,7 @@ def _extract(bundle, stock):
         note = (card.get("scenarios") or {}).get(key)
         drivers = (recipe.get("parameters") or {}).get(key) or {}
         fields = {}
-        if not note or profile in (*LOGIC, "nuclear", "nuclear_platform"):
+        if not note or profile not in FIRST_PERIOD:
             for spec in model.get("parameters", []):
                 name = spec["key"]
                 if name not in drivers:
@@ -117,7 +107,6 @@ def _extract(bundle, stock):
                 fields[f"首年股息（{stock['financial_currency']}/股）"] = (
                     f"{first['cash_per_share']:.4f}"
                 )
-            note = None
         if profile == "bank":
             constraint = calc.get("capital_constraint") or {}
             if "effective_growth" in constraint:

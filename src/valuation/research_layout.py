@@ -31,7 +31,8 @@ def illustrate_fund(view: dict) -> None:
             "key": "overview",
             "unit": unit,
             "price": str(f["price"]),
-            "basis": {
+            "basis": f.get("model_name")
+            or {
                 "etf_index": "跟踪指数现金流",
                 "etf_holdings": "持仓穿透",
                 "partial_holdings": "部分持仓穿透",
@@ -162,6 +163,8 @@ def html(view: dict, folder: Path) -> str:
                 f"{base['price']:.6f} {overview['unit']}。"
             )
         ]
+        if fund.get("base_assumptions"):
+            opening.append(fund["base_assumptions"])
         if lead and len(lead[0]) <= 230:
             opening.append(lead[0])
     elif not view["unvalued"]:
@@ -242,6 +245,9 @@ def html(view: dict, folder: Path) -> str:
         )
     if fund:
         q = fund["quality"]
+        if view.get("comparison"):
+            appendix.append("<h3>同一资料下各模型的悲观、基准、乐观估值</h3>")
+            appendix.extend(f"<p>{inline(t)}</p>" for t in view["comparison"])
         for note in (q.get("reference_basis"), *q["limitations"]):
             if note:
                 appendix.append(f'<p class="bullet">{inline(note)}</p>')
