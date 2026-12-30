@@ -78,13 +78,16 @@ def test_export_passes_calendar_day_only_to_matching_equities(runner, monkeypatc
     monkeypatch.setattr(subprocess, "Popen", popen)
     monkeypatch.setenv("XBORDER_HK_CLOSED_SESSION", "unexpected")
     monkeypatch.setenv("XBORDER_US_CLOSED_SESSION", "unexpected")
-    for symbol in ("0006.HK", "601318.SS", "NVDA", "BRK-B"):
+    for symbol in ("0006.HK", "601318.SS", "NVDA", "BRK-B", "BRK-A"):
         runner._run(["export", symbol], time.monotonic() + 5, lambda: False)
         key = popen.call_args.kwargs["env"].get("XBORDER_HK_CLOSED_SESSION")
         assert key == ("0006.HK:2026-12-11" if symbol.endswith(".HK") else None)
         us = popen.call_args.kwargs["env"].get("XBORDER_US_CLOSED_SESSION")
-        assert us == ("NVDA:2026-12-11" if symbol == "NVDA" else None)
-    assert cutoff.call_count == 2
+        assert us == (
+            f"{symbol}:2026-12-11" if symbol in ("NVDA", "BRK-B") else None
+        )
+    assert cutoff.call_count == 3
+    cutoff.assert_any_call("BRK-B", date.max)
     cutoff.assert_any_call("0006", date.max)
     cutoff.assert_any_call("NVDA", date.max)
 
